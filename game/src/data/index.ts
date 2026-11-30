@@ -165,7 +165,8 @@ for (const [path, url] of Object.entries(portraitData)) portraitUrl.set(path.sli
 /** 肖像の差分(Version 68):<人物ID>--<年代>-<姿>.webp。年代は youth(18〜34歳)・prime(35〜59歳)・old(60歳〜)、姿は king(即位の前)・emperor(即位のあと・宮廷)・battle(軍団の指揮) */
 const portraitVariants = new Map<string, Map<string, string>>();
 for (const file of portraitManifest.files as string[]) {
-  const v = /^([a-z0-9_]+)--([a-z]+-[a-z]+)\.[a-z]+$/i.exec(file);
+  // Version 69:年代だけの差分 <人物ID>--<年代>.webp(child 0〜17歳・youth・prime・old。皇族の成長の絵)
+  const v = /^([a-z0-9_]+)--([a-z]+-[a-z]+|child|youth|prime|old)\.[a-z]+$/i.exec(file);
   if (v) { const mm = portraitVariants.get(v[1]) ?? new Map<string, string>(); mm.set(v[2], file); portraitVariants.set(v[1], mm); continue; }
   const m = /^([a-z0-9_]+)(?:@(\d+))?\.[a-z]+$/i.exec(file);
   if (!m) continue;
@@ -176,12 +177,20 @@ for (const file of portraitManifest.files as string[]) {
 /** その人物の肖像の場所。シナリオの開始年以前で、いちばん新しい年の絵を選ぶ(無ければ undefined) */
 export function portraitOf(personId: string): string | undefined {
   const list = portraitFiles.get(personId);
-  if (!list) return undefined;
+  if (!list) return ageOnlyVariant(personId, "prime");
   const best = list.filter((x) => x.year <= scenario.year).sort((a, b) => b.year - a.year)[0];
   return best ? portraitUrl.get(best.file) ?? `portraits/${best.file}` : undefined;
 }
 
-export type PortraitAge = "youth" | "prime" | "old";
+export type PortraitAge = "child" | "youth" | "prime" | "old";
+/** 年代だけの差分(Version 69):望む年代 → 近い年代の順。同じ人物の絵だけを使う */
+const AGE_NEAR: Record<PortraitAge, PortraitAge[]> = { child: ["child", "youth", "prime", "old"], youth: ["youth", "prime", "child", "old"], prime: ["prime", "youth", "old", "child"], old: ["old", "prime", "youth", "child"] };
+function ageOnlyVariant(personId: string, age: PortraitAge): string | undefined {
+  const mm = portraitVariants.get(personId);
+  if (!mm) return undefined;
+  for (const a of AGE_NEAR[age]) { const f = mm.get(a); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
+  return undefined;
+}
 export type PortraitDress = "king" | "emperor" | "battle";
 /** 画面の使い方(Version 69):court=宮廷の姿(即位の前は楚王、即位のあとは皇帝)・battle=戦場の姿 */
 export type PortraitScene = PortraitDress | "court";
@@ -197,6 +206,10 @@ export function portraitVariantOf(personId: string, age: PortraitAge, dress: Por
   const mm = portraitVariants.get(personId);
   if (!mm || !mm.size) return portraitOf(personId);
   const url = (k: string): string | undefined => { const f = mm.get(k); return f ? portraitUrl.get(f) ?? `portraits/${f}` : undefined; };
+  // 年代だけの差分の人物(皇族の成長の絵):その年代の絵 → 基本の絵 → 近い年代の絵
+  if ([...mm.keys()].every((k) => !k.includes("-"))) return url(age) ?? (portraitFiles.has(personId) ? portraitOf(personId) : ageOnlyVariant(personId, age));
+  // 姿の差分は青年から(幼年は青年の絵で)
+  if (age === "child") age = "youth";
   const ages: PortraitAge[] = age === "youth" ? ["youth", "prime", "old"] : age === "prime" ? ["prime", "youth", "old"] : ["old", "prime", "youth"];
   // Version 69:即位の前(楚王の姿)は、皇帝の冕冠の絵を決して使わない(楚王 → 戦場の姿 → 基本の絵)。
   // 皇帝の姿は、皇帝 → 同じ年代の戦場 → 同じ年代の楚王 → 基本の絵。戦場の姿は、戦場 → 同じ年代の宮廷の姿 → 基本の絵

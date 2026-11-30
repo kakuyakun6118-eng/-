@@ -31,12 +31,12 @@ Game.create(root)
   .then((game) => {
     // 動作確認用:ブラウザの開発者ツールから __goko.focus(経度, 緯度, 距離) で移動できる
     if (OBSERVE) game.startObserve();
-    // 肖像の差分(Version 68):年齢(18〜34歳は青年・35〜59歳は壮年・60歳から老年)と、姿(軍団を率いていれば武装、皇帝なら皇帝の姿、即位の前は王の姿)
+    // 肖像の差分(Version 68):年齢(17歳までは幼年〔Version 69〕・18〜34歳は青年・35〜59歳は壮年・60歳から老年)と、姿(軍団を率いていれば武装、皇帝なら皇帝の姿、即位の前は王の姿)
     setPortraitContext((p) => {
       const c = game.campaign;
       const age = c.court.age(p);
       if (age === null) return null;
-      const a = age < 35 ? "youth" : age < 60 ? "prime" : "old";
+      const a = age < 18 ? "child" : age < 35 ? "youth" : age < 60 ? "prime" : "old";
       const battle = c.armies.some((s) => s.army.commanderId === p.id);
       const emperor = /^漢/.test(p.title ?? "") || (p.role === "ruler" && c.court.rankOf(p.factionId) === "emperor");
       return { age: a, dress: battle ? "battle" : emperor ? "emperor" : "king", court: emperor ? "emperor" : "king" };

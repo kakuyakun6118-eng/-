@@ -82,12 +82,26 @@ const { chromium } = require('playwright');
     r5.areas && Object.keys(r5.areas).length === 6 && Object.values(r5.areas).every(v => v >= 0 && v <= 100) && r5.title === '開国の英主' && r5.age > 0 && r5.lv1 <= 150 && r5.lv3 >= 3, r5);
 
   // ---------- 6. 肖像の差分:年代と姿で選び、無い差分は同じ人物のいちばん近い絵 ----------
-  const r6 = await p.evaluate(() => { const P = window.__gokoPortrait; const f = (a, d) => (P.portraitVariantOf('vh_liu_hao', a, d) ?? '').replace(/^.*\//, '').slice(0, 60);
+  // 【変更の理由】Version 69 で、ご依頼主から劉皓の「青年・楚王」「青年・漢皇帝」「老年・戦場」の絵と、
+  //   劉承・劉威・劉睿・劉瑛・劉弘の年代の絵(幼年・青年・壮年・老年)を受け取り、取り込んだため。
+  // 【旧仕様】劉皓の差分は4つ(青年・戦場/壮年・戦場/壮年・皇帝/老年・皇帝)。未制作の青年・楚王は青年・戦場の絵、
+  //   老年・戦場は壮年・戦場の絵で代わりに出す。差分の無い人物(劉承など)は、これまでどおりの絵。
+  // 【新仕様】劉皓の差分は7つで、それぞれ自分の絵を使う(7つとも別の絵)。まだ無い差分(壮年・楚王)は、同じ人物の楚王の絵
+  //   (皇帝の冕冠の絵は使わない)。年代の絵のある皇族(劉承)は年代ごとに自分の絵を使い、別の人物(劉威)の絵は使わない。
+  //   差分の無い人物は、これまでどおりの絵。
+  //   基準はゆるめていない:「別人の絵は使わない」「楚王の時代に皇帝の絵を使わない」「差分は使い分ける」は同じに確かめる。
+  const r6 = await p.evaluate(() => { const P = window.__gokoPortrait;
     const inl = (a, d) => P.portraitVariantOf('vh_liu_hao', a, d);
-    return { list: P.portraitVariantList('vh_liu_hao').sort(), yb: inl('youth', 'battle') === inl('youth', 'battle'), diff: new Set([inl('youth', 'battle'), inl('prime', 'battle'), inl('prime', 'emperor'), inl('old', 'emperor')]).size,
-      youthKing: inl('youth', 'king') === inl('youth', 'battle'), oldBattle: inl('old', 'battle') === inl('prime', 'battle'), other: P.portraitVariantOf('vh_liu_cheng', 'youth', 'battle') === P.portraitOf('vh_liu_cheng') }; });
-  check('6 劉皓の肖像は4つの差分(青年・戦場/壮年・戦場/壮年・皇帝/老年・皇帝)を使い分ける。未制作の青年・楚王は同じ年代の戦場の絵、老年・戦場は壮年・戦場の絵を使う。差分の無い人物は、これまでどおりの絵(別人の絵は使わない)',
-    r6.list.join() === 'old-emperor,prime-battle,prime-emperor,youth-battle' && r6.diff === 4 && r6.youthKing && r6.oldBattle && r6.other, r6);
+    const seven = [['youth', 'king'], ['youth', 'emperor'], ['youth', 'battle'], ['prime', 'battle'], ['prime', 'emperor'], ['old', 'emperor'], ['old', 'battle']].map(([a, d]) => inl(a, d));
+    const emperorUrls = new Set([inl('youth', 'emperor'), inl('prime', 'emperor'), inl('old', 'emperor')]);
+    const cheng = ['child', 'youth', 'prime', 'old'].map(a => P.portraitVariantOf('vh_liu_cheng', a, 'king'));
+    const wei = ['child', 'youth', 'prime', 'old'].map(a => P.portraitVariantOf('vh_liu_wei', a, 'king'));
+    return { list: P.portraitVariantList('vh_liu_hao').sort(), all: seven.every(Boolean), diff: new Set(seven).size,
+      primeKing: inl('prime', 'king') === inl('youth', 'king'), kingNotEmperor: ['youth', 'prime', 'old'].every(a => !emperorUrls.has(inl(a, 'king'))),
+      cheng: cheng.every(Boolean) && new Set(cheng).size === 4, notOther: cheng.every(u => !wei.includes(u)),
+      other: P.portraitVariantOf('shi_le', 'youth', 'battle') === P.portraitOf('shi_le') }; });
+  check('6 劉皓の肖像は7つの差分(青年・楚王/青年・漢皇帝/青年・戦場/壮年・戦場/壮年・皇帝/老年・皇帝/老年・戦場)をそれぞれ使い分ける。無い差分(壮年・楚王)は同じ人物の楚王の絵で、楚王に皇帝の絵は使わない。年代の絵のある皇族は年代ごとに自分の絵を使い、別人の絵は使わない。差分の無い人物は、これまでどおりの絵',
+    r6.list.join() === 'old-battle,old-emperor,prime-battle,prime-emperor,youth-battle,youth-emperor,youth-king' && r6.all && r6.diff === 7 && r6.primeKing && r6.kingNotEmperor && r6.cheng && r6.notOther && r6.other, r6);
 
   // ---------- 7. 破軍:相手の士気を下げて戦う ----------
   const r7 = await p.evaluate(() => { const V = window.__gokoVirtual; return { hagun: V.enemyMoraleMult({ traits: ['破軍'] }), none: V.enemyMoraleMult({ traits: [] }) }; });
