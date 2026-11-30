@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
           c.speed = 8; c.update(0.25); } };
       // 国の補正をまとめて読む(上限つきの実際の値)
       window.__fx = (f) => { const c = window.__goko.campaign, V = window.__gokoVirtual; V.clearTraitCache(); const l = V.factionTraitEffects(f, Math.floor(c.day)); const inc = V.incomeMult(l);
-        return { legit: l.filter(e => /漢の皇帝/.test(e.label)).length, battle: +V.factionMult(l, 'armyBattle', 1, 2).toFixed(3), con: +V.factionMult(l, 'conscript', 1, 1.6).toFixed(3), food: +V.factionMult(l, 'armyFood', 0.5, 1).toFixed(3), reb: +V.factionMult(l, 'rebellion', 0.2, 1).toFixed(3), growth: +V.factionMult(l, 'growth', 1, 2.5).toFixed(3), lm: V.factionFlat(l, 'loyaltyMonthly'), om: V.factionFlat(l, 'orderMonthly'), rec: +V.sumOf(l, 'recruit').toFixed(3), gold: +inc.gold.toFixed(3), amity: +V.prodOf(l, 'amity').toFixed(3) }; };
+        return { legit: l.filter(e => /漢の皇帝/.test(e.label)).length, battle: +V.factionMult(l, 'armyBattle', 1, 2).toFixed(3), con: +V.factionMult(l, 'conscript', 1, 1.6).toFixed(3), food: +V.factionMult(l, 'armyFood', 0.5, 1).toFixed(3), reb: +V.factionMult(l, 'rebellion', 0.2, 1).toFixed(3), growth: +V.factionMult(l, 'growth', 1, 2.5).toFixed(3), lm: V.factionFlat(l, 'loyaltyMonthly'), om: V.factionFlat(l, 'orderMonthly'), rec: +V.sumOf(l, 'recruit').toFixed(3), gold: +inc.gold.toFixed(3), amity: +V.prodOf(l, 'amity').toFixed(3), cultureGrowth: +(l.filter(e => /^文化/.test(e.label ?? '')).reduce((m, e) => m * (e.growth ?? 1), 1)).toFixed(4) }; };
       // 徴兵:1,000人を集める金(同じ都市・同じ状態で比べる)
       window.__recruitCost = () => { const c = window.__goko.campaign, D = window.__gokoData; const k = c.cities.find(x => x.id === 'xiangyang'); const saved = JSON.parse(JSON.stringify(c.cityStates[k.id] ?? c.cityState(k))); const st = c.factionStates.chu; const g0 = st.gold, gr0 = st.grain;
         c.cityStates[k.id] = { ...c.cityState(k), garrison: 1000, order: 80, support: 80, recruitRecent: 0, recruitDay: undefined }; st.gold = 1e6; st.grain = 1e6; const r = c.recruit(k.id, 1000); const cost = 1e6 - st.gold; st.gold = g0; st.grain = gr0; c.cityStates[k.id] = saved; return { r, cost: Math.round(cost) }; };
@@ -40,8 +40,11 @@ const { chromium } = require('playwright');
     return { before, after, costBefore, costAfter, royals, rank: c.court.rankOf('chu'), legit: c.court.isLegitEmperor('chu'), hanZhao: c.court.isLegitEmperor('han_zhao'), hanZhaoFx: window.__fx('han_zhao').legit, rec: rec && { type: rec.type, legit: rec.legit, traits: rec.traits, goals: rec.goals } }; });
   check('1 漢の正統:即位の前は無く、漢の皇帝に即位すると国に1つだけかかる(皇族が何人いても重ならない)。劉淵の漢には付かない',
     r1.before.legit === 0 && r1.after.legit === 1 && r1.royals >= 3 && r1.rank === 'emperor' && r1.legit && !r1.hanZhao && r1.hanZhaoFx === 0 && r1.rec?.legit === true, { before: r1.before.legit, after: r1.after.legit, royals: r1.royals, hz: r1.hanZhao });
+  // Version 69 で変えたこと:国の文化(文化の効果「文化N・威信N」)が皇族の伸びを少し上げる(1+文化/500)ようになったため、
+  // 皇族の伸びは、その文化の効果の分を割ってから1.5倍か調べる(前の版:国の皇族の伸びの倍率がちょうど1.5。新しい版:文化の分を除いて1.5)。
+  // 漢の正統の効果の値そのもの(×1.5)は変えていない
   check('2 漢の正統の効果の値:全軍の戦闘力×1.3・徴兵の効率×1.25・兵糧の消費×0.75・反乱×0.5・皇族の伸び×1.5・忠誠と治安が毎月+2・登用+0.25・金の収入は上限の2倍まで・外交×1.3以上',
-    r1.after.battle === 1.3 && r1.after.con === 1.25 && r1.after.food === 0.75 && r1.after.reb === 0.5 && r1.after.growth === 1.5 && r1.after.lm === 2 && r1.after.om === 2 && Math.abs(r1.after.rec - r1.before.rec - 0.25) < 0.001 && r1.after.gold <= 2 && r1.after.amity >= 1.3, { before: r1.before, after: r1.after });
+    r1.after.battle === 1.3 && r1.after.con === 1.25 && r1.after.food === 0.75 && r1.after.reb === 0.5 && Math.abs(r1.after.growth / r1.after.cultureGrowth - 1.5) < 0.01 && r1.after.lm === 2 && r1.after.om === 2 && Math.abs(r1.after.rec - r1.before.rec - 0.25) < 0.001 && r1.after.gold <= 2 && r1.after.amity >= 1.3, { before: r1.before, after: r1.after });
   check('3 徴兵の効率が実際の計算に効く:同じ都市で1,000人を集める金が、即位のあと約0.8倍になる', r1.costBefore.r === null && r1.costAfter.r === null && Math.abs(r1.costAfter.cost / r1.costBefore.cost - 0.8) < 0.02, { before: r1.costBefore, after: r1.costAfter });
   check('4 劉皓は既存の8つの固有能力を保ち、型は覇王型、国家目標を持つ', r1.rec?.type === '覇王型' && r1.rec.traits.length === 8 && r1.rec.traits.includes('天命覇王') && r1.rec.goals.length >= 3, r1.rec);
 
@@ -88,11 +91,19 @@ const { chromium } = require('playwright');
     const again = c.court.assignEmperorTraits('chu', a); out.again = { type: again.type, traits: [...a.traits] };
     const sv = JSON.parse(JSON.stringify(g.buildSave())); a.traits = ['なにか']; g.applySave(sv);
     out.reload = [...(D.persons.find(x => x.id === 'test_emp_a')?.traits ?? [])];
-    const TYPES = ['覇王型', '武帝型', '仁君型', '明君型', '賢帝型', '智帝型', '富国型', '中興型', '守成型'];
+    // Version 69 で変えたこと:型は指示書の9種類になり、能力の形に合わせて「基準の出現率×向き」で選ぶ(必ず一番の型、ではない)。
+    // そのため、1人ずつの型を決め打ちで調べるのをやめ、同じ能力の形の皇族を120人ずつ作って、得意の型に寄るかを数で調べる。
+    // 前の版:武の高い1人が覇王型・武帝型、政治の高い1人が富国型・仁君型・賢帝型。新しい版:武の高い120人の6割以上が覇王型・軍神型、
+    // 政治・魅力の高い120人の5割以上が明君型・賢帝型・守成型・外交型、平らな能力の300人では9種類すべてが出る。特性の数・2回目・ロードの確かめは前と同じ
+    const TYPES = ['万能型', '覇王型', '軍神型', '智帝型', '明君型', '賢帝型', '守成型', '文化型', '外交型'];
     out.ok = [a, bq, cq].every(q => TYPES.includes(out[q.id].type) && out[q.id].traits.length >= 3 && out[q.id].traits.length <= 5);
+    const tally = (pref, n, st) => { const m = {}; for (let i = 0; i < n; i++) { const q = mk(pref + i, st.map((v, j) => Math.max(60, Math.min(120, v + ((i * 7 + j * 13) % 11) - 5))), []); const t = c.court.assignEmperorTraits('chu', q).type; m[t] = (m[t] ?? 0) + 1; } return m; };
+    out.war = tally('test_w', 120, [117, 118, 80, 72, 90]); out.civ = tally('test_v', 120, [72, 65, 96, 118, 112]); out.flat = tally('test_f', 300, [98, 98, 98, 98, 98]);
     return out; });
-  check('8 自動で生まれた皇族:能力・特性から型が決まり(武の高い者は覇王型・武帝型、政治の高い者は富国型・仁君型など)、固有特性は3〜5。2回目も同じで、セーブ・ロードで変わらない',
-    r8.ok && ['覇王型', '武帝型'].includes(r8.test_emp_a.type) && ['富国型', '仁君型', '賢帝型'].includes(r8.test_emp_b.type) && JSON.stringify(r8.again.traits) === JSON.stringify(r8.test_emp_a.traits) && JSON.stringify(r8.reload) === JSON.stringify(r8.test_emp_a.traits), r8);
+  const TYPES9 = ['万能型', '覇王型', '軍神型', '智帝型', '明君型', '賢帝型', '守成型', '文化型', '外交型'];
+  const share = (m, ks) => ks.reduce((n, k) => n + (m[k] ?? 0), 0) / Object.values(m).reduce((x, y) => x + y, 0);
+  check('8 自動で生まれた皇族:能力の形から型が選ばれる(武の高い皇族の多くは覇王型・軍神型、政治・魅力の高い皇族の多くは民生・人材・安定・外交の型。平らな能力では9種類すべて出る)、固有特性は3〜5。2回目も同じで、セーブ・ロードで変わらない',
+    r8.ok && share(r8.war, ['覇王型', '軍神型']) >= 0.6 && share(r8.civ, ['明君型', '賢帝型', '守成型', '外交型']) >= 0.5 && TYPES9.every(k => (r8.flat[k] ?? 0) > 0) && JSON.stringify(r8.again.traits) === JSON.stringify(r8.test_emp_a.traits) && JSON.stringify(r8.reload) === JSON.stringify(r8.test_emp_a.traits), { war: r8.war, civ: r8.civ, flat: r8.flat, a: r8.test_emp_a, again: r8.again });
 
   // ---------- 9. 国家発展AI:戦争がなくても「外交」で止まらず、国家目標で動く。届かない戦争は数えない ----------
   const r9 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, D = window.__gokoData;

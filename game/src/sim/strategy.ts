@@ -19,18 +19,20 @@ import { acceptSubmission, collectTribute, submissionOffer } from "./tribute";
 
 /** 皇帝の型ごとの戦略AIの性格(仮想シナリオの漢。Version 67) */
 const TYPE_PERSONALITY: Record<string, Omit<Personality, "label">> = {
+  // Version 69:指示書の9種類(万能型・明君型は Version 68 の明君型・仁君型の値を受け継ぐ)。武帝型・富国型・中興型・仁君型は前の版のセーブのため
+  万能型: { aggr: 0.4, caution: 0.3, logistics: 0.6, mobility: 0.4, diplomacy: 0.3, unify: 0.8 },
   覇王型: { aggr: 0.7, caution: 0.1, logistics: 0.5, mobility: 0.6, diplomacy: 0.1, unify: 0.9 },
-  武帝型: { aggr: 0.6, caution: 0.2, logistics: 0.6, mobility: 0.5, diplomacy: 0.1, unify: 0.7 },
-  仁君型: { aggr: 0.15, caution: 0.5, logistics: 0.5, mobility: 0.2, diplomacy: 0.45, unify: 0.45 },
-  明君型: { aggr: 0.4, caution: 0.3, logistics: 0.6, mobility: 0.4, diplomacy: 0.3, unify: 0.8 },
-  賢帝型: { aggr: 0.25, caution: 0.4, logistics: 0.5, mobility: 0.3, diplomacy: 0.4, unify: 0.55 },
-  智帝型: { aggr: 0.3, caution: 0.5, logistics: 0.5, mobility: 0.4, diplomacy: 0.55, unify: 0.6 },
-  富国型: { aggr: 0.25, caution: 0.4, logistics: 0.7, mobility: 0.3, diplomacy: 0.4, unify: 0.5 },
-  中興型: { aggr: 0.55, caution: 0.2, logistics: 0.5, mobility: 0.5, diplomacy: 0.2, unify: 0.8 },
-  守成型: { aggr: 0.2, caution: 0.6, logistics: 0.6, mobility: 0.3, diplomacy: 0.4, unify: 0.45 },
   軍神型: { aggr: 0.6, caution: 0.3, logistics: 0.6, mobility: 0.7, diplomacy: 0.1, unify: 0.7 },
+  智帝型: { aggr: 0.3, caution: 0.5, logistics: 0.5, mobility: 0.4, diplomacy: 0.55, unify: 0.6 },
+  明君型: { aggr: 0.15, caution: 0.5, logistics: 0.5, mobility: 0.2, diplomacy: 0.45, unify: 0.45 },
+  賢帝型: { aggr: 0.25, caution: 0.4, logistics: 0.5, mobility: 0.3, diplomacy: 0.4, unify: 0.55 },
+  守成型: { aggr: 0.2, caution: 0.6, logistics: 0.6, mobility: 0.3, diplomacy: 0.4, unify: 0.45 },
   文化型: { aggr: 0.15, caution: 0.5, logistics: 0.5, mobility: 0.2, diplomacy: 0.45, unify: 0.4 },
   外交型: { aggr: 0.2, caution: 0.5, logistics: 0.5, mobility: 0.3, diplomacy: 0.7, unify: 0.5 },
+  仁君型: { aggr: 0.15, caution: 0.5, logistics: 0.5, mobility: 0.2, diplomacy: 0.45, unify: 0.45 },
+  武帝型: { aggr: 0.6, caution: 0.2, logistics: 0.6, mobility: 0.5, diplomacy: 0.1, unify: 0.7 },
+  富国型: { aggr: 0.25, caution: 0.4, logistics: 0.7, mobility: 0.3, diplomacy: 0.4, unify: 0.5 },
+  中興型: { aggr: 0.55, caution: 0.2, logistics: 0.5, mobility: 0.5, diplomacy: 0.2, unify: 0.8 },
 };
 /** 劉皓の建国の段階(Version 68):荊州の安定 → 中原進出 → 漢室再興。即位のあとは皇帝の国家目標(中国統一 → 大漢帝国の発展) */
 const FOUNDING = (hanDynastyData as unknown as { founding: { phase: number; label: string; goals: string[] }[] }).founding;
@@ -449,7 +451,7 @@ export class StrategyAi {
     if (!scenario.virtual) return null;
     const r = this.c.rulerOf(f);
     if (!r || r.bloodline !== "xuandi") return null;
-    return this.c.court.emperorTypes[r.id] ?? HAN_FIXED_TYPE[r.id]?.type ?? "明君型";
+    return this.c.court.emperorTypes[r.id] ?? HAN_FIXED_TYPE[r.id]?.type ?? "万能型";
   }
 
   /** 仮想シナリオの漢:いまの皇帝の国家目標(即位前は型の目標) */
@@ -601,7 +603,7 @@ export class StrategyAi {
     // 漢の皇帝になってからは、型と能力値を半分ずつ合わせ、固有特性の傾き(ai)を足す
     const ht = this.hanType(f);
     if (ht && this.c.court.openReign(f)?.personId === ruler?.id) {
-      const t = TYPE_PERSONALITY[ht] ?? TYPE_PERSONALITY["明君型"];
+      const t = TYPE_PERSONALITY[ht] ?? TYPE_PERSONALITY["万能型"];
       const b = aiBias(factionTraitEffects(f, Math.floor(this.c.day)));
       const clamp1 = (x: number) => Math.max(-1, Math.min(1, x));
       const mix = (k: "aggr" | "caution" | "logistics" | "mobility" | "diplomacy" | "unify") => (t[k] + base[k]) / 2;
@@ -851,6 +853,22 @@ export class StrategyAi {
     if ((goals.includes("軍事力の強化") || goals.includes("軍制改革")) && !broke && rep.net > 0) this.buildUp[f] = true;
     // 国内安定:国内が揺れているあいだ(安定50未満)は、攻めずに内を固める
     if (goals.includes("国内安定") && stability < 50 && !enemies.length && posture !== "defend") { posture = "develop"; reason = `国家目標「国内安定」:安定${Math.round(stability)}のため、内を固める`; }
+    // 治世の基本方針(Version 69):皇帝の型の方針を、国の情勢で調整して行いに反映する(不自然な固執をしない)
+    const pol = scenario.virtual ? this.c.court.policyOf(f) : undefined;
+    if (pol) {
+      const invaded = threat > power * 0.35 || (enemies.length > 0 && enemyPower > power * 0.6);
+      // 侵攻を受けていれば、文化・外交・民生の方針の皇帝でも軍備を整える
+      if (invaded && pol.military < 0.6) {
+        if (!this.buildUp[f]) this.note(f, `侵攻を受けているため、方針(${pol.label})を改め、軍備を整える`);
+        this.buildUp[f] = true;
+      }
+      // 財政難なら、外征の方針の皇帝でも新しい戦争を控えて、内政を立て直す(財政が破綻するまで戦い続けない)
+      if (broke && pol.expansion >= 0.7 && posture !== "defend" && !enemies.length) { posture = "develop"; reason = `財政が苦しいため、方針(${pol.label})を改め、内政を立て直す`; }
+      // 拡大を重んじない方針(民生・安定・文化・外交):拡大の国家目標が無く、平時なら、内を固める
+      if (pol.expansion <= 0.3 && !enemies.length && !invaded && (posture === "unify" || posture === "expand") && !goals.some((x) => EXPAND_GOALS.includes(x))) { posture = "develop"; reason = `治世の方針「${pol.label}」のため、内を固める`; }
+      // 軍事を重んじる方針(覇王型・軍神型):財政に余裕があれば、平時も軍備を増やす
+      if (pol.military >= 0.9 && !broke && rep.net > 0) this.buildUp[f] = true;
+    }
     // 戦況の悪化(Version 68):戦っている相手の総力が自国の1.4倍を超え、2年で都市を3つ以上失っていれば、いちばん強い相手に和平・停戦を申し入れる(半年に1度)
     if (scenario.virtual && this.hanType(f) && enemies.length && enemyPower > power * 1.4 && day % 180 < 30) {
       const lostRecent = (this.c.court.lostCities[f] ?? []).length;
@@ -990,7 +1008,8 @@ export class StrategyAi {
         .sort((a, b) => a.pw / (power + 1) + a.near / 1000 - this.warOpportunity(f, a.g.id) - (this.goalRegion(f, a.g.id) ? 0.35 : 0) - (b.pw / (power + 1) + b.near / 1000 - this.warOpportunity(f, b.g.id) - (this.goalRegion(f, b.g.id) ? 0.35 : 0)));
       const t = cands[0];
       // 仮想シナリオの漢(Version 68):拡大の国家目標があれば、宣戦の見込みを月25%以上にする(能力値から決まる性格では、何年も「機が熟さない」が続いた)
-      const hanOdds = scenario.virtual && this.hanGoals(f).some((g) => EXPAND_GOALS.includes(g)) ? 0.25 : 0;
+      // 治世の方針(Version 69):拡大を重んじない方針の皇帝は、宣戦の見込みを半分にする
+      const hanOdds = scenario.virtual && this.hanGoals(f).some((g) => EXPAND_GOALS.includes(g)) ? ((this.c.court.policyOf(f)?.expansion ?? 0.5) >= 0.5 ? 0.25 : 0.12) : 0;
       const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify));
       if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds && this.trySubmission(f, t.g.id, day)) {
         // 攻める前に朝貢・称藩を申し出て、属国になった(戦争にしない)
@@ -1037,7 +1056,8 @@ export class StrategyAi {
       for (const city of [...mine].sort((a, b) => (a.id === capC?.id ? -1e9 : front(a)) - (b.id === capC?.id ? -1e9 : front(b)))) {
         const build = this.buildUp[factionId];
         const richExtra = scenario.virtual && this.hanType(factionId) && purse.gold > rep.expense.total * 8 ? 3 : 0;
-        if (recruited >= (posture === "defend" || posture === "unify" ? 3 : 2) + (build ? 2 : 0) + richExtra) break;
+        const milExtra = scenario.virtual && (this.c.court.policyOf(factionId)?.military ?? 0) >= 0.9 ? 1 : 0;
+        if (recruited >= (posture === "defend" || posture === "unify" ? 3 : 2) + (build ? 2 : 0) + richExtra + milExtra) break;
         // 仮想シナリオの漢(Version 68):蓄えが支出の8か月分を超えていれば、守備兵を上限の85%まで集める(金を眠らせない)。首都は先に
         const hanRich = scenario.virtual && !!this.hanType(factionId) && purse.gold > rep.expense.total * 8;
         const want = garrisonCap(city) * (build || hanRich ? 0.85 : 0.6) - this.c.cityState(city).garrison;
@@ -1055,9 +1075,33 @@ export class StrategyAi {
     for (const target of ready.slice(0, projects)) {
       const st = this.c.cityState(target);
       const e = cityEcon(target, st);
-      const kind = e.order < 50 ? "order" : st.wallDamage > 0.3 ? "walls" : e.pop < (target.population ?? 0) * 0.85 ? "population" : e.commerce <= e.agri ? "commerce" : "agri";
+      // 治世の方針(Version 69):民生なら人口、経済なら商業・農業、安定なら城壁・倉を先に
+      const polA = scenario.virtual ? this.c.court.policyOf(factionId) : undefined;
+      const kind = e.order < 50 ? "order" : st.wallDamage > 0.3 ? "walls"
+        : polA && polA.people >= 0.9 && e.pop < (target.population ?? 0) * 1.3 ? "population"
+        : polA && polA.stability >= 0.9 && e.fortify < 20 ? "walls"
+        : e.pop < (target.population ?? 0) * 0.85 ? "population" : e.commerce <= e.agri ? "commerce" : "agri";
       const done = (kind === "agri" && e.agri >= 100) || (kind === "commerce" && e.commerce >= 100);
       this.c.economy.develop(target.id, done ? (e.fortify < 20 ? "walls" : "granary") : kind);
+    }
+    // 治世の方針(Version 69):文化振興の方針なら文化事業に金を使い(3か月に1度)、国際関係の方針なら隣国と親善・交易を結ぶ(3か月に1度)
+    const polB = scenario.virtual ? this.c.court.policyOf(factionId) : undefined;
+    const dayB = Math.floor(this.c.day);
+    if (polB && dayB % 90 < p.interval) {
+      if (polB.culture >= 0.7 && spare > rep.expense.total * 6) {
+        const g = Math.min(spare * 0.05, 2000 + 100 * mine.length);
+        purse.gold -= g;
+        this.c.court.cultureWorks_(factionId, g);
+        this.note(factionId, `治世の方針「${polB.label}」:文化事業に金${Math.round(g)}を使う(文化${Math.round(this.c.court.culture[factionId] ?? 0)})`);
+      }
+      if (polB.diplomacy >= 0.9 && purse.gold > 500) {
+        const nb = scenario.factions.filter((g) => g.id !== factionId && !g.passive && this.isLive(g.id) && g.id !== this.c.playerFactionId && this.c.diplo.neighbors(factionId, g.id) && !["war", "vassal"].includes(this.c.relationOf(factionId, g.id))).slice(0, 2);
+        for (const g of nb) {
+          const tr = this.c.trade.linked(factionId, g.id) && !this.c.trade.hasPact(factionId, g.id);
+          const r = this.c.diplo.act(factionId, g.id, tr ? "trade" : "goodwill");
+          this.note(factionId, `治世の方針「${polB.label}」:${g.name}と${tr ? "交易" : "親善"}(${r.ok ? "成った" : "断られた"})`);
+        }
+      }
     }
     // 軍団の維持費をまかなえないなら、新しい軍団は作らない
     // (小国でも、収支に見合えば軍団を持てるように:支出の8%か25の、大きいほうの黒字があればよい)

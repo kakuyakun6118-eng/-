@@ -36,11 +36,16 @@ export interface TraitEffect {
   vassal?: number;
   /** 相手の軍の士気の倍率(破軍など。会戦の計算で相手の士気を下げる) */
   enemyMorale?: number;
+  /** Version 69:文化の伸び・威信の伸び・継承の争いと諸侯王の反乱の起こりやすさ・盛世に入るまでの年月の倍率 */
+  culture?: number;
+  prestige?: number;
+  dynasty?: number;
+  goldenAge?: number;
   /** 戦略AIの性格への足し算(攻撃性・統一志向・外交志向。-1〜1) */
   ai?: { aggr?: number; unify?: number; diplomacy?: number };
 }
 const TRAITS = (rules as unknown as { traits: Record<string, TraitEffect> }).traits;
-export const LIMITS = (rules as unknown as { limits: { battle: number; income: number; order: number; recruitMax: number; plotMax: number; amity: number; affection: number; loyalty: number; conscript: number; armyFood: number; monthly: number; growth: number; rebellion: number; pop: number; talent: number } }).limits;
+export const LIMITS = (rules as unknown as { limits: { battle: number; income: number; order: number; recruitMax: number; plotMax: number; amity: number; affection: number; loyalty: number; conscript: number; armyFood: number; monthly: number; growth: number; rebellion: number; pop: number; talent: number; culture: number; prestige: number; dynasty: number; goldenAge: number } }).limits;
 
 /**
  * 漢の正統(Version 67):劉皓と、その直系の子孫が、漢の正式な皇帝として在位しているあいだだけ、国に一度だけかかる。
@@ -50,6 +55,12 @@ export const HAN_LEGITIMACY = "漢の正統";
 let legitHook: (f: string) => boolean = () => false;
 export function setLegitimacyHook(fn: (f: string) => boolean): void { legitHook = fn; clearTraitCache(); }
 export const isLegitimate = (f: string | undefined): boolean => !!f && scenario.virtual === true && legitHook(f);
+/**
+ * 王朝の効果(Version 69):宮廷が、国の状態から生まれる効果(盛世など)を国に1つずつ渡す。
+ * 特性と同じ上限の中で計算する(上限を超えて国力が増えない)
+ */
+let dynastyHook: (f: string) => TraitEffect[] = () => [];
+export function setDynastyHook(fn: (f: string) => TraitEffect[]): void { dynastyHook = fn; clearTraitCache(); }
 
 /** その人物の特殊能力(効果表にあるものだけ) */
 export function effectsOf(p: Person | null | undefined, scope?: TraitEffect["scope"]): { name: string; e: TraitEffect }[] {
@@ -127,6 +138,7 @@ function factionEffects(f: string, status?: (id: string) => string): TraitEffect
   }
   // 漢の正統:国に1つだけ(皇族が何人いても重ならない)
   if (legitHook(f) && TRAITS[HAN_LEGITIMACY]) out.push(TRAITS[HAN_LEGITIMACY]);
+  out.push(...dynastyHook(f));
   return out;
 }
 /** 速く引くための控え(毎月の計算で何度も呼ぶため、日ごとに作り直す) */
@@ -162,7 +174,7 @@ export function orderMult(list: TraitEffect[]): number {
   return Math.min(LIMITS.order, m);
 }
 /** 国の効果の倍率(上下限つき) */
-export function factionMult(list: TraitEffect[], k: "armyBattle" | "armyAttack" | "armyDefend" | "conscript" | "armyFood" | "growth" | "rebellion" | "pop" | "talent" | "vassal", min: number, max: number): number {
+export function factionMult(list: TraitEffect[], k: "armyBattle" | "armyAttack" | "armyDefend" | "conscript" | "armyFood" | "growth" | "rebellion" | "pop" | "talent" | "vassal" | "culture" | "prestige" | "dynasty" | "goldenAge", min: number, max: number): number {
   const m = list.reduce((s, e) => s * (e[k] ?? 1), 1);
   return Math.max(min, Math.min(max, m));
 }

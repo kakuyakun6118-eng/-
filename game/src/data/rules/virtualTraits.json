@@ -15,7 +15,11 @@
   "growth": 2.5,
   "rebellion": 0.2,
   "pop": 1.6,
-  "talent": 2.0
+  "talent": 2.0,
+  "culture": 2.0,
+  "prestige": 2.0,
+  "dynasty": 0.3,
+  "goldenAge": 0.5
  },
  "traits": {
   "天命覇王": {
@@ -77,7 +81,12 @@
   "経世済民": {
    "scope": "governor",
    "cityIncome": 1.2,
-   "label": "太守の都市の収入20%増"
+   "label": "太守の都市の収入20%増。君主のとき金の収入10%増・兵糧15%増・人口1.1倍(経済・農業)",
+   "ruler": {
+    "income": 1.1,
+    "grain": 1.15,
+    "pop": 1.1
+   }
   },
   "老練": {
    "scope": "command",
@@ -498,7 +507,74 @@
    "vassal": 1.5,
    "amity": 1.2,
    "label": "君主のとき朝貢や称藩の申し出1.5倍・外交1.2倍(周辺の国の服属)"
+  },
+  "雄才大略": {
+   "scope": "ruler",
+   "armyBattle": 1.08,
+   "income": 1.08,
+   "amity": 1.1,
+   "ai": {
+    "unify": 0.2
+   },
+   "label": "君主のとき全軍の戦闘力8%増・金の収入8%増・外交1.1倍(軍事・政治・外交の総合)"
+  },
+  "文治天下": {
+   "scope": "ruler",
+   "culture": 1.4,
+   "talent": 1.15,
+   "ai": {
+    "aggr": -0.05
+   },
+   "label": "君主のとき文化の伸び1.4倍・新しい人材1.15倍(文化・教育)"
+  },
+  "万邦来朝": {
+   "scope": "ruler",
+   "prestige": 1.3,
+   "vassal": 1.4,
+   "amity": 1.15,
+   "label": "君主のとき威信の伸び1.3倍・朝貢や称藩の申し出1.4倍・外交1.15倍(外交・朝貢・属国)"
+  },
+  "知人善任": {
+   "scope": "ruler",
+   "talent": 1.25,
+   "loyaltyMonthly": 1,
+   "recruit": 0.15,
+   "label": "君主のとき新しい人材1.25倍・忠誠が毎月+1・登用+15(人材の登用と配置)"
+  },
+  "与民休息": {
+   "scope": "ruler",
+   "pop": 1.25,
+   "orderMonthly": 1,
+   "rebellion": 0.85,
+   "ai": {
+    "aggr": -0.15
+   },
+   "label": "君主のとき人口の増え方1.25倍・治安が毎月+1・反乱0.85倍(人口の回復・民生)"
+  },
+  "開疆拓土": {
+   "scope": "ruler",
+   "armyAttack": 1.1,
+   "conscript": 1.1,
+   "ai": {
+    "aggr": 0.2,
+    "unify": 0.2
+   },
+   "label": "君主のとき攻める軍の戦闘力10%増・徴兵の効率10%増(領土の拡大)"
+  },
+  "盛世之主": {
+   "scope": "ruler",
+   "goldenAge": 0.67,
+   "income": 1.05,
+   "pop": 1.1,
+   "label": "君主のとき盛世に入るまでの年月が3分の2・金の収入5%増・人口1.1倍(長い発展)"
+  },
+  "皇統守護": {
+   "scope": "ruler",
+   "dynasty": 0.5,
+   "loyaltyMonthly": 1,
+   "label": "君主のとき継承の争いと諸侯王の反乱が半分・忠誠が毎月+1(皇位の継承・宗室の安定)"
   }
  },
- "_note_v67": "Version 67:漢の正統(漢の皇帝の地位に伴う共通の特性。国に1つだけ)と、歴代皇帝の固有特性・皇帝の型の特性。armyBattle=国の全軍の会戦の強さ、conscript=徴兵の効率、armyFood=全軍の兵糧の消費、loyaltyMonthly/orderMonthly=毎月の忠誠・治安、growth=皇族の能力の伸び、rebellion=反乱の起こりやすさ、pop=人口の増え方、ruler=君主のときだけ加わる効果、ai=戦略AIの性格への足し算。上限は limits"
+ "_note_v67": "Version 67:漢の正統(漢の皇帝の地位に伴う共通の特性。国に1つだけ)と、歴代皇帝の固有特性・皇帝の型の特性。armyBattle=国の全軍の会戦の強さ、conscript=徴兵の効率、armyFood=全軍の兵糧の消費、loyaltyMonthly/orderMonthly=毎月の忠誠・治安、growth=皇族の能力の伸び、rebellion=反乱の起こりやすさ、pop=人口の増え方、ruler=君主のときだけ加わる効果、ai=戦略AIの性格への足し算。上限は limits",
+ "_note_v69": "Version 69:指示書の皇帝の固有特性12のうち、武威四海・神機妙算・富国強兵はすでにあるので、そのまま使う。経世済民は太守の特性があるので、君主のときの効果(ruler)を足して統合した。新しい効果:culture=文化の伸び、prestige=威信の伸び、dynasty=継承の争い・諸侯王の反乱の起こりやすさ、goldenAge=盛世に入るまでの年月の倍率"
 }

@@ -224,7 +224,10 @@ export class PersonScreen {
         return row;
       }),
     );
-    this.q(".person-traits").textContent = [...p.traits, p.favoredUnit ? `得意:${{ infantry: "歩兵", cavalry: "騎兵", archer: "弓兵" }[p.favoredUnit]}` : ""].filter(Boolean).join("・");
+    // 漢の正統(Version 69):劉皓の直系の子孫が漢の皇帝として在位しているあいだ、その皇帝の固有特性として表示する
+    // (効果は国に1つだけかかる。人物の特性の一覧に入れると重なって効くので、表示だけ足す)
+    const legit = p.role === "ruler" && campaign.court.isLegitEmperor(p.factionId) && !p.traits.includes("漢の正統") ? ["漢の正統"] : [];
+    this.q(".person-traits").textContent = [...legit, ...p.traits, p.favoredUnit ? `得意:${{ infantry: "歩兵", cavalry: "騎兵", archer: "弓兵" }[p.favoredUnit]}` : ""].filter(Boolean).join("・");
     // 忠誠・名声・君主との相性・離反の危険と、その理由
     const L = campaign.loyalty;
     const ruler = L.ruler(p.factionId);
