@@ -1,0 +1,52 @@
+{
+ "_note": "Version 70:劉皓と楚・漢の段階的な国家戦略(仮想シナリオ「炎漢再興」だけ)。段階ごとの攻略経路・漢室再興の使命・停滞の検知のしきい値。戦闘の強さや攻撃の頻度は変えない(見積もりと目標の選び方だけ)",
+ "phases": {
+  "1": { "label": "荊州の完全掌握", "goal": "襄陽を中心に荊州を固め、人材・水軍・兵站を整える" },
+  "2": { "label": "中原進出", "goal": "宛から許昌・洛陽へ、武関から関中へ。西晋の弱りに乗じ、敵を一つずつ討つ" },
+  "3": { "label": "漢王朝の再興", "goal": "西晋の滅亡を確かめ、漢室再興の詔を下し、漢の皇帝に即位する(元号 建武)" },
+  "4": { "label": "中国統一", "goal": "河北・関中と隴右・巴蜀・江南を平らげ、残る中国の国々を一つにする" },
+  "5": { "label": "大漢帝国の発展", "goal": "西域・シルクロード・北方・朝鮮半島との外交と戦争、朝貢国・属国、国内の発展" }
+ },
+ "jingzhou": ["xiangyang", "jiangling", "wan", "wuchang", "xinye", "changsha", "shangyong"],
+ "routes": {
+  "1": [
+   { "name": "荊州の平定", "cities": ["xiangyang", "jiangling", "wan", "wuchang", "xinye", "changsha", "shangyong"] }
+  ],
+  "2": [
+   { "name": "宛から許昌・洛陽へ", "cities": ["runan", "xuchang", "xingyang", "luoyang", "junyi", "yewang"] },
+   { "name": "上庸・武関から関中へ", "cities": ["hongnong", "changan", "fengyi", "puban", "chencang", "hanzhong"] },
+   { "name": "江夏から淮南へ", "cities": ["shouchun", "hefei", "qiao", "pengcheng", "xiapi"] }
+  ],
+  "4": [
+   { "name": "河北の攻略", "cities": ["ye", "xiangguo", "pingyang", "shangdang", "jinyang", "zhongshan", "xindu", "ji", "yanci"] },
+   { "name": "関中・隴右の攻略", "cities": ["changan", "anding", "shanggui", "longxi", "chouchi", "jincheng", "guzang", "xiping", "zhangye"] },
+   { "name": "巴蜀の攻略", "cities": ["yongan", "jiangzhou", "baxi", "hanzhong", "chengdu", "jianning"] },
+   { "name": "江南の攻略", "cities": ["xunyang", "yuzhang", "jiankang", "jingkou", "wu", "kuaiji", "huaiyin", "panyu", "shian", "longbian"] },
+   { "name": "北辺・遼東の攻略", "cities": ["pingcheng", "yanmen", "daijun", "shengle", "lingzhi", "jicheng", "tuhe", "xiangping", "guanggu", "donglai"] }
+  ]
+ },
+ "mission": {
+  "_note": "西晋(司馬氏の朝廷)は漢室再興の相手。段階2から、西晋と同盟・不可侵を新しく結ばず(今ある条約は期限まで守る)、実際の戦いの力(軍団の兵×指揮官の能力×特性の倍率+守備兵の6割。双方を同じ式で数える)で上回れば宣戦する",
+  "needRatio": 1.1,
+  "needWhenJinBusy": 0.9,
+  "remnantCities": 4,
+  "remnantRatio": 1.0,
+  "remnantReach": 2.5,
+  "garrisonWeight": 0.6
+ },
+ "army": {
+  "_note": "蓄えが支出の18か月分を超え、収支が黒字で、戦うべき相手がいるとき、軍団の上限を2つ増やす(金を兵にする。兵は守備兵から出すので、人口の上限は超えない)",
+  "hoardMonths": 18,
+  "extraArmies": 2
+ },
+ "stall": {
+  "_note": "停滞の検知(年に1度)。合理的な休戦(戦争が終わって2年以内)・戦後の兵力の回復(兵が3年の最大の7割未満)・内政重視の期間(統一のあとの内政の方針)は停滞に数えない",
+  "goalYears": 3,
+  "militaryYears": 5,
+  "devYears": 10,
+  "repeatFails": 3,
+  "blacklistYears": 3,
+  "truceYears": 2,
+  "recoveryTroops": 0.7
+ }
+}

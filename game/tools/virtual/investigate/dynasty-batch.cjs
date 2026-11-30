@@ -47,7 +47,7 @@ const fs = require('fs');
       const y = c.calendar().year; if (y !== ly) { ly = y; if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() }); if ((y - 304) % 100 === 0 && performance.memory) heapTrace.push([y, Math.round(performance.memory.usedJSHeapSize / 1048576)]);
         // 年ごとの判断の記録(方針・戦争の相手・最後の判断の記録)
         const post = c.strategy.posture?.[F]; const wars = D.scenario.factions.filter((x) => x.id !== F && !x.fallen && c.atWar(F, x.id)).map((x) => x.name);
-        out.trace.push({ y, cities: cityN(), troops: power().troops, gold: power().gold, ruler: c.rulerOf(F)?.name ?? null, posture: post?.posture ?? null, why: (post?.reason ?? '').slice(0, 80), wars, log: (c.strategy.log ?? []).filter((l) => l.factionId === F).slice(-4).map((l) => l.date + ' ' + l.text.slice(0, 100)) }); }
+        out.trace.push({ y, phase: c.strategy.hanPhase ? c.strategy.hanPhase(F) : null, cities: cityN(), troops: power().troops, gold: power().gold, ruler: c.rulerOf(F)?.name ?? null, posture: post?.posture ?? null, why: (post?.reason ?? '').slice(0, 80), wars, log: (c.strategy.log ?? []).filter((l) => l.factionId === F).slice(-4).map((l) => l.date + ' ' + l.text.slice(0, 100)) }); }
     }
     // 異常の点検:能力値の範囲・国の補正の上限・漢の正統の数
     for (const x of D.persons) for (const k of K) if (!(x[k] >= 1 && x[k] <= (x.virtual ? 120 : 100))) out.anomalies.push(`${x.name}:${k}=${x[k]}`);
@@ -70,6 +70,11 @@ const fs = require('fs');
     // Version 69:停滞の診断の記録と、君主の退避・首都への帰還の数
     out.stall = (c.strategy.stallLog?.[F] ?? []).slice(-6).map((e) => ({ date: e.date, cities: e.cities, reasons: e.reasons, actions: e.actions }));
     out.stallCount = (c.strategy.stallLog?.[F] ?? []).length;
+    // Version 70:段階的な国家戦略(段階・経路)と停滞の検知の記録、皇帝の即位の年
+    out.hanPhase = c.strategy.hanPhase ? c.strategy.hanPhase(F) : null;
+    out.hanStall = (c.strategy.hanStallLog?.[F] ?? []).map((e) => ({ date: e.date, phase: e.phase, kinds: e.kinds, rest: e.rest, actions: e.actions, cities: e.cities }));
+    out.phaseLog = (c.strategy.log ?? []).filter((l) => l.factionId === F && /国家戦略の段階|漢室再興の使命:西晋に宣戦/.test(l.text)).map((l) => l.date + ' ' + l.text.slice(0, 120));
+    out.emperorYear = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.accYear)[0] ?? null;
     out.ruler = { evac: st.rulerEvacuations ?? 0, returns: st.rulerReturns ?? 0, caught: st.rulerCaught ?? 0 };
     out.west = { plans: st.westPlans ?? 0, dispatched: st.westDispatched ?? 0, arrived: st.westArrived ?? 0, won: st.westWon ?? 0, failed: st.westFailed ?? 0, vassals: st.westVassals ?? 0, diplomatic: st.westDiplomatic ?? 0, annexed: st.annexed ?? 0, wars: st.wars ?? 0 };
     out.unrest = { rebellions: c.loyalty.counts?.rebellions ?? null, defections: c.loyalty.counts?.defections ?? null, disputes: ct.counts?.disputes ?? null, civilWars: ct.counts?.civilWars ?? null, usurpations: ct.counts?.usurpations ?? null, successions: ct.counts?.successions ?? null };

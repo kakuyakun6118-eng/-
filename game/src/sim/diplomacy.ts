@@ -346,6 +346,8 @@ export class Diplomacy {
       case "nonaggression": {
         if (rel === "war") return { ok: false, text: "戦争中の相手とは、先に停戦か和平が必要です" };
         if (rel === cmd) return { ok: false, text: "すでに結んでいます" };
+        // Version 70:楚・漢(段階2から)と西晋は、新しく同盟・不可侵を結ばない(漢室再興の使命。今ある条約は期限まで守る)
+        if (this.c.strategy.hanForbidsTreaty(me, target)) return fail("漢室再興の使命と相容れない");
         const myAllies = scenario.factions.filter((f) => this.c.relationOf(me, f.id) === "alliance").length;
         if (cmd === "alliance" && myAllies >= 5) return { ok: false, text: "同盟は5か国までです" };
         if (roll >= p) return fail(why);
