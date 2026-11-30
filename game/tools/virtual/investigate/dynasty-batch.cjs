@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const [html, years, seed, outp, mode] = process.argv.slice(2); // mode:killHao(2年目に劉皓が亡くなる)・killFounders(5年目に建国の功臣が全員亡くなる)
+  const [html, years, seed, outp, mode] = process.argv.slice(2); // mode:killHao(2年目に劉皓が亡くなる)・killFounders(5年目に建国の功臣が全員亡くなる)・noHan(Version 69:楚を初期の領土にとどめる=楚のAIを止める。史実の再現の試験A)
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
   const p = await (await b.newContext({ viewport: { width: 1024, height: 700 } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
@@ -19,6 +19,8 @@ const fs = require('fs');
     if (!observe) { if (seed && window.__gokoSeed) window.__gokoSeed(seed); g.changeSettings({ playerFactionId: 'silla', historyMode: 'normal' }); }
     else g.changeSettings({ historyMode: 'normal' });
     const F = 'chu', K = ['leadership', 'war', 'intelligence', 'politics', 'charisma'];
+    if (mode === 'noHan') { const cf = D.scenario.factions.find((f) => f.id === F); cf.passive = true; }
+    const heapTrace = [];
     const fn = (f) => D.scenario.factions.find((x) => x.id === f)?.name ?? f;
     const cityN = () => c.cities.filter((k) => k.kind !== 'pass' && D.scenario.cityOwners[k.id] === F).length;
     const power = () => { let pop = 0, troops = 0; for (const k of c.cities) { if (D.scenario.cityOwners[k.id] !== F) continue; const st = c.cityStates[k.id]; pop += st?.pop ?? k.population ?? 0; troops += st?.garrison ?? 0; } for (const s of c.armies) if (s.army.factionId === F) troops += s.army.troops.infantry + s.army.troops.cavalry + s.army.troops.archer; return { cities: cityN(), pop: Math.round(pop), troops: Math.round(troops), gold: Math.round(c.factionStates[F]?.gold ?? 0) }; };
@@ -42,7 +44,7 @@ const fs = require('fs');
       for (const ps of pendingSucc) if (!ps.after && m - ps.at >= 12) { ps.after = power(); out.succession.push(ps); }
       const cn = cityN(); out.maxCities = Math.max(out.maxCities, cn); out.maxCore = Math.max(out.maxCore, core());
       if (!out.fell && (D.scenario.factions.find((f) => f.id === F).fallen || c.isFallen?.(F))) out.fell = c.dateText();
-      const y = c.calendar().year; if (y !== ly) { ly = y; if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() });
+      const y = c.calendar().year; if (y !== ly) { ly = y; if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() }); if ((y - 304) % 100 === 0 && performance.memory) heapTrace.push([y, Math.round(performance.memory.usedJSHeapSize / 1048576)]);
         // 年ごとの判断の記録(方針・戦争の相手・最後の判断の記録)
         const post = c.strategy.posture?.[F]; const wars = D.scenario.factions.filter((x) => x.id !== F && !x.fallen && c.atWar(F, x.id)).map((x) => x.name);
         out.trace.push({ y, cities: cityN(), troops: power().troops, gold: power().gold, ruler: c.rulerOf(F)?.name ?? null, posture: post?.posture ?? null, why: (post?.reason ?? '').slice(0, 80), wars, log: (c.strategy.log ?? []).filter((l) => l.factionId === F).slice(-4).map((l) => l.date + ' ' + l.text.slice(0, 100)) }); }
@@ -81,6 +83,16 @@ const fs = require('fs');
       out.save = { ok: before === after, kb };
     } catch (e) { out.save = { ok: false, err: String(e).slice(0, 200) }; }
     out.heapMB = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+    out.heapTrace = heapTrace;
+    // Version 69:史実の事件の判定(6つの区分)・楚漢による消滅・データの事件の状態、皇統の世代・家の数
+    const H = c.history; const hd = H.defs.filter((d) => !d.virtual);
+    out.history = hd.reduce((m, d) => { const k = H.deviation(d).kind; m[k] = (m[k] ?? 0) + 1; return m; }, {});
+    out.hanCancelled = hd.filter((d) => H.records[d.id].status === 'cancelled' && /楚・漢|楚に|漢に|皇統の国/.test(H.records[d.id].why ?? '')).length;
+    out.histEvents = hd.map((d) => [d.id, d.year, H.deviation(d).kind, (H.deviation(d).why ?? '').slice(0, 60)]);
+    const genOf = (id, n = 0) => { if (id === 'vh_liu_hao') return n + 1; const f = ct.fatherOf?.(id) ?? ct.motherOf?.(id); return f && n < 40 ? genOf(f, n + 1) : 0; };
+    out.generations = Math.max(0, ...blood.map((x) => genOf(x.id)));
+    out.houses = new Set(blood.map((x) => ct.houseOf?.(x.id) ?? '宗家')).size;
+    out.types9 = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.type);
     return out;
   }, { years: +years, seed, mode });
   res.seed = seed; res.years = +years; res.mode = mode ?? null; res.sec = Math.round((Date.now() - t0) / 1000); res.errs = errs;
