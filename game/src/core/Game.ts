@@ -61,6 +61,8 @@ const AUTOSAVE_DAYS = 10;
 
 /** 皇帝生活モードで、政治を重臣(AI)に任せているあいだの、操作勢力の代わりの印 */
 const COURT_ID = "__court__";
+/** 観戦のモードの印(どの勢力でもない。全勢力をAIが動かす) */
+export const OBSERVER_ID = "__observer__";
 
 export class Game {
   private readonly renderer: THREE.WebGLRenderer;
@@ -118,6 +120,8 @@ export class Game {
   private rate = 1;
   /** 操作する勢力(null なら制限なし) */
   private playerFactionId: string | null = null;
+  /** 観戦・試験のモード(Version 68):全勢力がAI、画面の時間では進めない */
+  observe = /[#&]observe=1/.test(typeof location === "undefined" ? "" : location.hash);
   /** 自分の国が滅びたとき、どうするか */
   private onFall: "gameover" | "continue" = "gameover";
   private personScreen!: PersonScreen;
@@ -1011,6 +1015,13 @@ export class Game {
     };
   }
 
+  /** 観戦のモードを始める:時間を止め、どの勢力もプレイヤーの国にしない(全勢力をAIが動かす) */
+  startObserve(): void {
+    this.observe = true;
+    this.campaign.speed = 0;
+    this.changeSettings({ playerFactionId: OBSERVER_ID });
+  }
+
   private changeSettings(change: Partial<GameSettings>): void {
     if (change.playerFactionId !== undefined) this.playerFactionId = change.playerFactionId;
     if (change.onFall) this.onFall = change.onFall;
@@ -1884,8 +1895,8 @@ export class Game {
       this.battle.render();
       return;
     }
-    // ゲームの時間を進める
-    this.campaign.update(dt);
+    // ゲームの時間を進める(観戦・試験のモードでは、画面の時間では進めない。試験の道具が進める)
+    if (!this.observe) this.campaign.update(dt);
     if (this.highlights.update()) this.dirty = true;
     if (this.capitalsStale) {
       this.capitalsStale = false;

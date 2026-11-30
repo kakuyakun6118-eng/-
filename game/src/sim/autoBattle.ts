@@ -1,6 +1,6 @@
 // 自動戦闘:プレイヤーが関わらない戦い(AIどうし)を、3Dの戦闘を開かずに計算で決着させる。
 // 兵力・兵種・地形・士気・疲労・指揮官の能力・城の防御から強さを出し、損害と勝敗を決める。
-import { battleTraitMult, governorMult } from "./virtualTraits";
+import { battleTraitMult, enemyMoraleMult, governorMult } from "./virtualTraits";
 import type { BattleResult, CommanderFate, SideResult } from "../battle/types";
 import type { BattleSetup, BattleSide, TerrainKind, UnitTypeId } from "../data/types";
 import { reliefArrivalDays } from "./relief";
@@ -25,7 +25,7 @@ const OPEN: TerrainKind[] = ["plain", "grassland", "desert"];
 const ROUGH: TerrainKind[] = ["forest", "mountain", "highMountain"];
 
 /** 陣営の強さ。騎兵は開けた土地で強く、山や森・城攻めでは弱い */
-export function sideStrength(side: BattleSide, terrain: TerrainKind, siege: boolean): number {
+export function sideStrength(side: BattleSide, terrain: TerrainKind, siege: boolean, enemy?: BattleSide): number {
   const cav = siege ? 0.6 : OPEN.includes(terrain) ? 1.5 : ROUGH.includes(terrain) ? 0.8 : 1.1;
   let base = side.troops.infantry + side.troops.cavalry * cav + side.troops.archer * (siege && side.kind === "city" ? 1.3 : 0.9);
   const c = side.commander;
@@ -36,7 +36,9 @@ export function sideStrength(side: BattleSide, terrain: TerrainKind, siege: bool
     base *= eff / n;
   }
   const lead = c ? (c.leadership * 0.6 + c.war * 0.25 + c.intelligence * 0.15) / 300 : 0;
-  return base * (0.55 + side.morale / 220) * (1 - side.fatigue / 250) * (1 + lead);
+  // 敵の士気を下げる特性(仮想シナリオの「破軍」など。Version 68):相手の指揮官の能力で、この側の士気を下げて数える
+  const morale = enemy ? side.morale * enemyMoraleMult(enemy.commander) : side.morale;
+  return base * (0.55 + morale / 220) * (1 - side.fatigue / 250) * (1 + lead);
 }
 
 /**
@@ -144,8 +146,8 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
  */
 export function estimateWinRate(setup: BattleSetup): { attacker: number; defender: number; ratio: number; factors: string[] } {
   const siege = setup.battleType === "siege_battle";
-  let a = Math.max(1, sideStrength(setup.attacker, setup.terrain, siege));
-  let d = Math.max(1, sideStrength(setup.defender, setup.terrain, siege));
+  let a = Math.max(1, sideStrength(setup.attacker, setup.terrain, siege, setup.defender));
+  let d = Math.max(1, sideStrength(setup.defender, setup.terrain, siege, setup.attacker));
   const factors: string[] = [];
   const fort = setup.defender.fortification;
   const tac = setup.tactics;
@@ -203,8 +205,8 @@ export function autoResolve(setup: BattleSetup): BattleResult {
   const rand = seeded(setup.battleId + setup.createdAt.day);
   const siege = setup.battleType === "siege_battle";
   const fort = setup.defender.fortification;
-  let a = sideStrength(setup.attacker, setup.terrain, siege) * (0.85 + rand() * 0.3);
-  let d = sideStrength(setup.defender, setup.terrain, siege);
+  let a = sideStrength(setup.attacker, setup.terrain, siege, setup.defender) * (0.85 + rand() * 0.3);
+  let d = sideStrength(setup.defender, setup.terrain, siege, setup.attacker);
   const t = setup.tactics;
   a *= traitMult(setup.attacker, true, siege, setup.terrain).mult;
   d *= traitMult(setup.defender, false, siege, setup.terrain).mult;

@@ -153,6 +153,10 @@ export interface StrategySave {
   lastCapture?: Record<string, number>;
   expeditions?: StrategyAi["expeditions"];
   capitalMoved?: Record<string, number>;
+  /** 西域遠征を控える期限(仮想シナリオの漢。Version 68) */
+  westPause?: Record<string, { until: number; base: number }>;
+  /** 領土が最後に変わった日(停滞の検出。Version 68) */
+  lastGrowth?: Record<string, { day: number; cities: number }>;
 }
 
 const emptyStats = (): AiStats => ({ planned: 0, dispatched: 0, arrived: 0, fieldBattles: 0, sieges: 0, captures: 0, retreats: 0, moves: 0, vsPlayer: 0, vsPlayerSieges: 0, vsPlayerCaptures: 0, notLaunched: {}, aborted: {}, wars: 0, coordinated: 0, guards: 0, intercepts: 0, postureChanges: 0, peaceTries: 0, vassalDemands: 0, reorganized: 0, blockades: 0, buildUps: 0, annexed: 0, westPlans: 0, westVassalTries: 0, westVassals: 0, westDispatched: 0, westArrived: 0, westWon: 0, westFailed: 0, westDiplomatic: 0, capitalAttacks: 0, capitalGuards: 0, capitalRelief: 0, capitalMoves: 0, capitalReinforce: 0, capitalRecall: 0, rulerEvacuations: 0, rulerCaught: 0, capitalPeace: 0, capitalHoldout: 0 });
@@ -418,6 +422,8 @@ export class StrategyAi {
   /** 国家の性格:君主に、重臣(王猛など、表にある文官・軍師)の考えを少し混ぜる */
   /** 西域遠征を控える期限(仮想シナリオの漢。失敗が続いたとき) */
   westPause: Record<string, { until: number; base: number }> = {};
+  /** 領土が最後に変わった日(停滞の検出) */
+  lastGrowth: Record<string, { day: number; cities: number }> = {};
 
   /** 仮想シナリオの漢:宣帝の血統の君主の国なら、その皇帝の型(即位前の劉皓などは台帳の型) */
   hanType(f: string): string | null {
@@ -447,6 +453,16 @@ export class StrategyAi {
     if (west && theirs.some((k) => k.lon < 101)) return true;
     if (goals.includes("失地回復") && theirs.some((k) => this.c.court.lostCities[f]?.includes(k.id))) return true;
     return false;
+  }
+
+  /** 漢の国の停滞:拡大の目標があるのに、10年のあいだ都市が増えていない(統一したあとは数えない) */
+  hanStalled(f: string, day: number): boolean {
+    const n = this.citiesOf(f).filter((k) => k.kind !== "pass").length;
+    const g = (this.lastGrowth[f] ??= { day, cities: n });
+    if (n > g.cities) { g.day = day; g.cities = n; }
+    else if (n < g.cities) g.cities = n;
+    if (this.c.court.coreShare(f) >= 0.8 || !this.hanGoals(f).some((x) => EXPAND_GOALS.includes(x))) return false;
+    return day - g.day > 3600;
   }
 
   /** 実際に戦える相手か:国境を接するか、都市が届く距離にある(海の向こう・遠くの1都市の国との「届かない戦争」を除く) */
@@ -578,7 +594,8 @@ export class StrategyAi {
         this.note(f, `膠着した${this.name(g.id)}に従属を求める(${r.ok ? "受け入れ" : "拒否"})`);
         if (r.ok) continue;
       }
-      if (power < theirs * 1.5 || posture_hint(pers) ) {
+      // 仮想シナリオの漢(Version 68):弱い相手でも、3年動かない戦争はやめて宣戦の枠を空ける(届かない小国との戦争で止まらない)
+      if (power < theirs * 1.5 || posture_hint(pers) || (scenario.virtual && !!this.hanType(f))) {
         const r = this.c.diplo.act(f, g.id, chance(`${day}|${f}|${g.id}|cf`) < 0.5 ? "ceasefire" : "peace");
         this.st(f).peaceTries++;
         this.note(f, `${this.name(g.id)}との戦争が3年以上膠着したため、${r.ok ? "和平・停戦を結んだ" : "和平・停戦を申し入れたが断られた"}`);
@@ -597,6 +614,10 @@ export class StrategyAi {
     } else if (broke || hungry) {
       posture = "develop";
       reason = broke ? "財政が赤字で蓄えも乏しいため内政を優先" : "兵糧が乏しいため内政を優先";
+    } else if (scenario.virtual && this.hanType(f) && enemies.length && enemyPower > power * 0.85) {
+      // 仮想シナリオの漢(Version 68):いちばん弱い敵ではなく、戦っている相手の総力で判断する(建国期の多方面の戦争で滅ぶのを防ぐ)
+      posture = "defend";
+      reason = `戦っている相手の総力(${Math.round(enemyPower)})が自国(${Math.round(power)})に迫るため、守りを固めて戦線を広げない`;
     } else if (enemies.length && weakestEnemy && power > weakestEnemy.pw * (1.1 - 0.3 * pers.aggr)) {
       posture = (pers.unify > 0.5 && share > 0.3) || share > 0.5 ? "unify" : "invade";
       reason = `${this.name(weakestEnemy.g.id)}より兵力で優る(${Math.round(power)}対${Math.round(weakestEnemy.pw)})ため攻勢に出る`;
@@ -626,6 +647,10 @@ export class StrategyAi {
       }
     }
     if (goals.includes("軍事力の強化") && !broke && rep.net > 0) this.buildUp[f] = true;
+    if (goals.length && !broke && this.hanStalled(f, day)) {
+      if (!this.buildUp[f]) this.note(f, "10年のあいだ領土が増えていないため、軍備を増強し、攻める機会を探す(停滞の打開)");
+      this.buildUp[f] = true;
+    }
     // 周辺勢力の属国化:3か月に1度、国力が4分の1に満たない隣国に、従属を求める
     if (goals.includes("周辺勢力の属国化") && day % 90 < 30 && !broke) {
       const weak = scenario.factions.filter((g) => !g.fallen && !g.passive && g.id !== f && g.id !== this.c.playerFactionId && this.isLive(g.id) && this.c.diplo.neighbors(f, g.id) && this.c.diplo.overlord[g.id] !== f
@@ -716,8 +741,12 @@ export class StrategyAi {
     }
     // 宣戦:拡大・統一の方針で、戦う相手がいないか少ないとき、弱い隣国を選ぶ(同盟・不可侵・従属の相手は除く)
     const wars = enemies.length;
-    if ((posture === "expand" || posture === "unify" || (posture === "invade" && wars === 0)) && wars < (posture === "unify" ? 2 : 1) && cap) {
-      const ratioNeed = p.warRatio * (1 - 0.25 * pers.aggr + 0.15 * pers.caution);
+    // 仮想シナリオの漢(Version 68):戦っている相手の総力が自国の4割を超えるあいだは、新しい戦争を始めない(戦線を広げすぎない)
+    const hanBusy = scenario.virtual && !!this.hanType(f) && enemies.length > 0 && enemyPower > power * 0.4;
+    if (!hanBusy && (posture === "expand" || posture === "unify" || (posture === "invade" && wars === 0)) && wars < (posture === "unify" ? 2 : 1) && cap) {
+      // 仮想シナリオの漢(Version 68):拡大の目標があるのに10年領土が増えていなければ、宣戦に要る兵力の比を下げる(停滞の打開)
+      const stalled = scenario.virtual && !!this.hanType(f) && this.hanStalled(f, day);
+      const ratioNeed = p.warRatio * (1 - 0.25 * pers.aggr + 0.15 * pers.caution) * (stalled ? 0.7 : 1);
       const cands = scenario.factions
         .filter((g) => !g.fallen && !g.passive && g.id !== f && !allies.includes(g))
         .filter((g) => !["war", "alliance", "nonaggression", "vassal"].includes(this.c.relationOf(f, g.id)) && this.c.diplo.overlord[g.id] !== f && this.c.diplo.overlord[f] !== g.id)
@@ -735,7 +764,9 @@ export class StrategyAi {
         // 好機(劉裕の北伐の追加):君主の死・内紛で揺れる国、手薄な関中を持つ国を、先に選ぶ
         .sort((a, b) => a.pw / (power + 1) + a.near / 1000 - this.warOpportunity(f, a.g.id) - (this.goalRegion(f, a.g.id) ? 0.35 : 0) - (b.pw / (power + 1) + b.near / 1000 - this.warOpportunity(f, b.g.id) - (this.goalRegion(f, b.g.id) ? 0.35 : 0)));
       const t = cands[0];
-      const odds = p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify);
+      // 仮想シナリオの漢(Version 68):拡大の国家目標があれば、宣戦の見込みを月25%以上にする(能力値から決まる性格では、何年も「機が熟さない」が続いた)
+      const hanOdds = scenario.virtual && this.hanGoals(f).some((g) => EXPAND_GOALS.includes(g)) ? 0.25 : 0;
+      const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify));
       if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds) {
         const r = this.c.diplo.act(f, t.g.id, "war");
         if (r.ok) {
@@ -775,10 +806,14 @@ export class StrategyAi {
     const hgo = this.hanGoals(factionId);
     const wantsArmy = atWar || posture === "expand" || posture === "unify" || posture === "defend" || hgo.includes("軍事力の強化") || hgo.includes("国境防衛");
     if (wantsArmy && spare > 0 && rep.net > -rep.expense.total * 0.15 && purse.grain > rep.expense.grain * 2) {
-      for (const city of [...mine].sort((a, b) => front(a) - front(b))) {
+      const capC = scenario.virtual && this.hanType(factionId) ? this.capitalOf(factionId) : undefined;
+      for (const city of [...mine].sort((a, b) => (a.id === capC?.id ? -1e9 : front(a)) - (b.id === capC?.id ? -1e9 : front(b)))) {
         const build = this.buildUp[factionId];
-        if (recruited >= (posture === "defend" || posture === "unify" ? 3 : 2) + (build ? 2 : 0)) break;
-        const want = garrisonCap(city) * (build ? 0.85 : 0.6) - this.c.cityState(city).garrison;
+        const richExtra = scenario.virtual && this.hanType(factionId) && purse.gold > rep.expense.total * 8 ? 3 : 0;
+        if (recruited >= (posture === "defend" || posture === "unify" ? 3 : 2) + (build ? 2 : 0) + richExtra) break;
+        // 仮想シナリオの漢(Version 68):蓄えが支出の8か月分を超えていれば、守備兵を上限の85%まで集める(金を眠らせない)。首都は先に
+        const hanRich = scenario.virtual && !!this.hanType(factionId) && purse.gold > rep.expense.total * 8;
+        const want = garrisonCap(city) * (build || hanRich ? 0.85 : 0.6) - this.c.cityState(city).garrison;
         if (want < 100) continue;
         if (this.c.recruit(city.id, Math.min(want, p.recruitPerTurn)) === null) recruited++;
       }
@@ -1546,6 +1581,8 @@ export class StrategyAi {
     const mine = this.citiesOf(f);
     if (this.c.diplo.overlord[f] || mine.every((k) => k.lon < 96) || !mine.some((k) => k.lon < 101)) return;
     if (this.expeditions[f]) return;
+    // 仮想シナリオの漢(Version 68):中国本土の半分を持つまでと、届く敵と戦っているあいだは、西域へ遠征しない(建国期に主力を遠くへ出して首都を失った)
+    if (scenario.virtual && this.hanType(f) && (this.c.court.coreShare(f) < 0.5 || scenario.factions.some((g) => g.id !== f && this.isLive(g.id) && this.c.atWar(f, g.id) && this.c.diplo.neighbors(f, g.id) && this.citiesOf(g.id).some((k) => k.lon >= 101)))) return;
     // 仮想シナリオの漢(Version 67):西域遠征の失敗が勝ちより3回以上多くなったら、10年は新しい西域遠征をしない(無謀な遠征を繰り返さない)
     if (scenario.virtual && this.hanType(f)) {
       const st = this.st(f);
@@ -1754,7 +1791,7 @@ export class StrategyAi {
 
   // ===== 保存 =====
   serialize(): StrategySave {
-    return JSON.parse(JSON.stringify({ ops: this.ops, stats: this.stats, posture: this.posture, log: this.log.slice(-150), nextOp: this.nextOp, failed: this.failed, lastCapture: this.lastCapture, expeditions: this.expeditions, capitalMoved: this.capitalMoved })) as StrategySave;
+    return JSON.parse(JSON.stringify({ ops: this.ops, stats: this.stats, posture: this.posture, log: this.log.slice(-150), nextOp: this.nextOp, failed: this.failed, lastCapture: this.lastCapture, expeditions: this.expeditions, capitalMoved: this.capitalMoved, westPause: this.westPause, lastGrowth: this.lastGrowth })) as StrategySave;
   }
 
   restore(save: StrategySave | undefined): void {
@@ -1767,6 +1804,8 @@ export class StrategyAi {
     this.capitalMoved = {};
     this.lastCapture = {};
     this.expeditions = {};
+    this.westPause = {};
+    this.lastGrowth = {};
     if (!save) return;
     this.ops = (save.ops ?? []).filter((o) => this.c.stateOf(o.armyId));
     this.stats = save.stats ?? {};
@@ -1778,5 +1817,7 @@ export class StrategyAi {
     this.capitalMoved = { ...(save.capitalMoved ?? {}) };
     this.lastCapture = { ...(save.lastCapture ?? {}) };
     this.expeditions = { ...(save.expeditions ?? {}) };
+    this.westPause = JSON.parse(JSON.stringify(save.westPause ?? {}));
+    this.lastGrowth = JSON.parse(JSON.stringify(save.lastGrowth ?? {}));
   }
 }

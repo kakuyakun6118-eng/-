@@ -13,6 +13,12 @@ import { setGameSeed } from "./sim/spoils";
 import type { BattleEvent } from "./data/types";
 import { credits, persons, scenario } from "./data";
 
+// 観戦・試験のモード(Version 68):アドレスの「&seed=…」で乱数の種を、ゲームを作る前に決める。
+// 「&observe=1」では、全勢力をAIが動かし、読み込み直後の実時間の進行を止める(時間は試験の道具が進める)。同じ種・同じ手順なら同じ結果になる
+const seedM = /[#&]seed=([^&]+)/.exec(location.hash);
+if (seedM) setGameSeed(decodeURIComponent(seedM[1]));
+export const OBSERVE = /[#&]observe=1/.test(location.hash);
+
 const root = document.getElementById("app") as HTMLElement;
 (root.querySelector(".scenario") as HTMLElement).textContent = `西暦${scenario.year}年 ${scenario.name}`;
 
@@ -22,6 +28,7 @@ hint.textContent = "地形を読み込んでいます…";
 Game.create(root)
   .then((game) => {
     // 動作確認用:ブラウザの開発者ツールから __goko.focus(経度, 緯度, 距離) で移動できる
+    if (OBSERVE) game.startObserve();
     (window as unknown as { __goko: Game }).__goko = game;
     // 点検用:データ(シナリオ・人物)
     (window as unknown as { __gokoData: unknown }).__gokoData = { scenario, persons };

@@ -10,18 +10,20 @@ const fs = require('fs');
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
   const p = await (await b.newContext({ viewport: { width: 1024, height: 700 } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
-  await p.goto('file://' + html + '#s=s304v'); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 });
+  // Version 68:観戦のモード(全勢力がAI・実時間では進まない)と、URLの乱数の種。古い版はこの指定を読まないので、下で種を入れ直す
+  await p.goto('file://' + html + '#s=s304v&observe=1' + (seed ? '&seed=' + encodeURIComponent(seed) : '')); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 });
   const t0 = Date.now();
   const res = await p.evaluate(({ years, seed }) => {
     const g = window.__goko, c = g.campaign, D = window.__gokoData, V = window.__gokoVirtual; c.speed = 0;
-    if (seed && window.__gokoSeed) window.__gokoSeed(seed);
-    g.changeSettings({ playerFactionId: 'silla', historyMode: 'normal' });
+    const observe = !!g.observe;
+    if (!observe) { if (seed && window.__gokoSeed) window.__gokoSeed(seed); g.changeSettings({ playerFactionId: 'silla', historyMode: 'normal' }); }
+    else g.changeSettings({ historyMode: 'normal' });
     const F = 'chu', K = ['leadership', 'war', 'intelligence', 'politics', 'charisma'];
     const fn = (f) => D.scenario.factions.find((x) => x.id === f)?.name ?? f;
     const cityN = () => c.cities.filter((k) => k.kind !== 'pass' && D.scenario.cityOwners[k.id] === F).length;
     const power = () => { let pop = 0, troops = 0; for (const k of c.cities) { if (D.scenario.cityOwners[k.id] !== F) continue; const st = c.cityStates[k.id]; pop += st?.pop ?? k.population ?? 0; troops += st?.garrison ?? 0; } for (const s of c.armies) if (s.army.factionId === F) troops += s.army.troops.infantry + s.army.troops.cavalry + s.army.troops.archer; return { cities: cityN(), pop: Math.round(pop), troops: Math.round(troops), gold: Math.round(c.factionStates[F]?.gold ?? 0) }; };
     const core = () => { const ex = new Set(['wandu', 'pyongyang', 'hanseong', 'geumseong', 'tuyuhunting']); const cc = c.cities.filter((k) => k.kind !== 'pass' && k.lon >= 96 && !ex.has(k.id)); return cc.filter((k) => D.scenario.cityOwners[k.id] === F).length / cc.length; };
-    const out = { decades: [], rulers: [], succession: [], fell: null, maxCities: 0, maxCore: 0, anomalies: [], switches: [] };
+    const out = { observe, trace: [], decades: [], rulers: [], succession: [], fell: null, maxCities: 0, maxCore: 0, anomalies: [], switches: [] };
     let lastRuler = null; const pendingSucc = []; let lm = -1; const h = c.history; const d0 = c.day; let n = 0; let ly = c.calendar().year;
     out.decades.push({ y: c.calendar().year, ...power() });
     while (c.day - d0 < years * 360 && n++ < 2e7) {
@@ -37,7 +39,10 @@ const fs = require('fs');
       for (const ps of pendingSucc) if (!ps.after && m - ps.at >= 12) { ps.after = power(); out.succession.push(ps); }
       const cn = cityN(); out.maxCities = Math.max(out.maxCities, cn); out.maxCore = Math.max(out.maxCore, core());
       if (!out.fell && (D.scenario.factions.find((f) => f.id === F).fallen || c.isFallen?.(F))) out.fell = c.dateText();
-      const y = c.calendar().year; if (y !== ly) { ly = y; if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() }); }
+      const y = c.calendar().year; if (y !== ly) { ly = y; if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() });
+        // 年ごとの判断の記録(方針・戦争の相手・最後の判断の記録)
+        const post = c.strategy.posture?.[F]; const wars = D.scenario.factions.filter((x) => x.id !== F && !x.fallen && c.atWar(F, x.id)).map((x) => x.name);
+        out.trace.push({ y, cities: cityN(), troops: power().troops, gold: power().gold, ruler: c.rulerOf(F)?.name ?? null, posture: post?.posture ?? null, why: (post?.reason ?? '').slice(0, 80), wars, log: (c.strategy.log ?? []).filter((l) => l.factionId === F).slice(-4).map((l) => l.date + ' ' + l.text.slice(0, 100)) }); }
     }
     // 異常の点検:能力値の範囲・国の補正の上限・漢の正統の数
     for (const x of D.persons) for (const k of K) if (!(x[k] >= 1 && x[k] <= (x.virtual ? 120 : 100))) out.anomalies.push(`${x.name}:${k}=${x[k]}`);

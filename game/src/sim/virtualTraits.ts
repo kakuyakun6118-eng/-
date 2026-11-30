@@ -28,6 +28,8 @@ export interface TraitEffect {
   pop?: number;
   /** 君主のときだけ加わる効果(指揮の能力が、君主になると国の効果も持つ) */
   ruler?: Partial<TraitEffect>;
+  /** 相手の軍の士気の倍率(破軍など。会戦の計算で相手の士気を下げる) */
+  enemyMorale?: number;
   /** 戦略AIの性格への足し算(攻撃性・統一志向・外交志向。-1〜1) */
   ai?: { aggr?: number; unify?: number; diplomacy?: number };
 }
@@ -81,6 +83,13 @@ export function battleTraitMult(side: BattleSide, attacking: boolean, siege: boo
   return { mult, notes };
 }
 
+/** 相手の士気の倍率(指揮官の「破軍」など)。下限0.7 */
+export function enemyMoraleMult(commander: Person | null | undefined): number {
+  if (!scenario.virtual) return 1;
+  let m = 1;
+  for (const { e } of effectsOf(commander, "command")) if (e.enemyMorale) m *= e.enemyMorale;
+  return Math.max(0.7, m);
+}
 /** 士気の倍率(天命覇王)。結果は100を超えない */
 export function moraleWithTraits(morale: number, commander: Person | null | undefined): number {
   let m = 1;

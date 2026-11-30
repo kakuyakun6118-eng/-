@@ -648,7 +648,9 @@ export class Diplomacy {
       // 5) 宣戦:兵力で大きく上回る隣国に(同盟・不可侵・従属の相手には、まずしない)
       // 仮想シナリオ(Version 67):届かない相手(隣り合わない国)との戦争は、宣戦の枠に数えない
       const wars = alive.filter((g) => this.c.atWar(me, g.id) && (!scenario.virtual || this.neighbors(me, g.id))).length;
-      if (wars <= 1) {
+      // 仮想シナリオの漢(Version 68):戦っている相手の総力が自国の4割を超えるあいだは、外交からも新しく宣戦しない
+      const hanBusy = scenario.virtual && !!this.c.strategy.hanType(me) && alive.filter((g) => this.c.atWar(me, g.id) && this.neighbors(me, g.id)).reduce((n, g) => n + this.power(g.id), 0) > myPower * 0.4;
+      if (wars <= 1 && !hanBusy) {
         for (const g of alive) {
           if (g.id === me || ["war", "alliance", "nonaggression", "vassal"].includes(this.c.relationOf(me, g.id)) || this.c.relationAge(me, g.id) < 720) continue;
           if (!this.neighbors(me, g.id) || myPower < this.power(g.id) * warRatio) continue;
