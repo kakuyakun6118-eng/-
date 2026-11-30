@@ -1,5 +1,6 @@
 // ゲームの起動。
-import { inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS } from "./sim/court";
+import { EDU_LABEL, inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS } from "./sim/court";
+import * as tribute from "./sim/tribute";
 import { registerForTest, registered, portraitUrl } from "./palace2d/assets";
 import { CAST } from "./palace2d/cast";
 import { armyOpsRules } from "./sim/strategy";
@@ -52,6 +53,8 @@ Game.create(root)
     (window as unknown as { __gokoVirtual: unknown }).__gokoVirtual = virtualTraits;
     (window as unknown as { __gokoSeed: unknown }).__gokoSeed = setGameSeed;
     // 点検用(Version 68):肖像の差分の選び方
+    (window as unknown as { __gokoTribute: unknown }).__gokoTribute = tribute;
+    (window as unknown as { __gokoEdu: unknown }).__gokoEdu = EDU_LABEL;
     (window as unknown as { __gokoPortrait: unknown }).__gokoPortrait = { portraitVariantOf, portraitVariantList, portraitOf, portraitFor };
     // 点検用(Version 65):宣帝の血統の能力の受け継ぎ
     (window as unknown as { __gokoBlood: unknown }).__gokoBlood = { inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS };

@@ -6,14 +6,14 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const [html, years, seed, outp] = process.argv.slice(2);
+  const [html, years, seed, outp, mode] = process.argv.slice(2); // mode:killHao(2年目に劉皓が亡くなる)・killFounders(5年目に建国の功臣が全員亡くなる)
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
   const p = await (await b.newContext({ viewport: { width: 1024, height: 700 } })).newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
   // Version 68:観戦のモード(全勢力がAI・実時間では進まない)と、URLの乱数の種。古い版はこの指定を読まないので、下で種を入れ直す
   await p.goto('file://' + html + '#s=s304v&observe=1' + (seed ? '&seed=' + encodeURIComponent(seed) : '')); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 });
   const t0 = Date.now();
-  const res = await p.evaluate(({ years, seed }) => {
+  const res = await p.evaluate(({ years, seed, mode }) => {
     const g = window.__goko, c = g.campaign, D = window.__gokoData, V = window.__gokoVirtual; c.speed = 0;
     const observe = !!g.observe;
     if (!observe) { if (seed && window.__gokoSeed) window.__gokoSeed(seed); g.changeSettings({ playerFactionId: 'silla', historyMode: 'normal' }); }
@@ -33,6 +33,9 @@ const fs = require('fs');
       if (c.speed === 0) { for (const ev of c.events.filter((e) => e.status === 'pending')) { const st = window.__gokoSetup(ev); if (st) c.applyBattleResult(window.__gokoAuto(st)); else c.setEventStatus(ev.battleId, 'cancelled'); } for (const s of c.armies) if (s.status === 'fighting' && !c.openEventOfArmy(s.army.id)) s.status = 'camping'; if (c.spoils.pending) c.resolveCapture('preserve', true); c.speed = 8; }
       c.update(0.25);
       const m = Math.floor(c.day / 30); if (m === lm) continue; lm = m;
+      // 追加の検証:劉皓の早い死・建国の功臣が全員亡くなる
+      if (mode === 'killHao' && c.day - d0 >= 720 && c.personStatus('vh_liu_hao') !== 'dead') c.court.kill('vh_liu_hao', 'illness', '試験:劉皓が早く亡くなる');
+      if (mode === 'killFounders' && c.day - d0 >= 1800 && !out.foundersKilled) { out.foundersKilled = true; for (const x of D.persons.filter((x) => x.id.startsWith('vh_') && !x.bloodline && c.personStatus(x.id) !== 'dead')) c.court.kill(x.id, 'illness', '試験:功臣が全員亡くなる'); }
       // 毎月:君主の交代と、その前後の国力(交代の月と12か月後)
       const r = c.rulerOf(F); const rn = r ? r.id : null;
       if (rn !== lastRuler) { const pw = power(); out.rulers.push([c.dateText(), r?.name ?? null, r ? K.map((k) => r[k]).join('/') : '', r?.bloodline ?? '', r ? (r.traits ?? []).join('・') : '']); if (lastRuler) pendingSucc.push({ at: m, date: c.dateText(), to: r?.name ?? null, before: pw }); lastRuler = rn; }
@@ -73,8 +76,8 @@ const fs = require('fs');
     } catch (e) { out.save = { ok: false, err: String(e).slice(0, 200) }; }
     out.heapMB = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
     return out;
-  }, { years: +years, seed });
-  res.seed = seed; res.years = +years; res.sec = Math.round((Date.now() - t0) / 1000); res.errs = errs;
+  }, { years: +years, seed, mode });
+  res.seed = seed; res.years = +years; res.mode = mode ?? null; res.sec = Math.round((Date.now() - t0) / 1000); res.errs = errs;
   fs.writeFileSync(outp, JSON.stringify(res));
   console.log(JSON.stringify({ seed, years, sec: res.sec, survived: res.final.survived, cities: res.final.cities, max: res.maxCities, emperors: res.emperors.length, errs: errs.length }));
   await b.close();

@@ -36,7 +36,10 @@ export class CourtScreen {
     const c = this.actions.campaign();
     const sel = this.root.querySelector(".court-faction") as HTMLSelectElement;
     const p = personId ? persons.find((x) => x.id === personId) : undefined;
-    this.faction = p?.factionId ?? this.faction ?? this.actions.playerFactionId() ?? scenario.factions.find((f) => !f.passive && !f.fallen)?.id ?? null;
+    // 観戦のモード(Version 68)では、プレイヤーの国の印がどの国でもないので、最初の国を出す
+    const pf = this.actions.playerFactionId();
+    const real = (id: string | null | undefined) => (id && scenario.factions.some((f) => f.id === id && !f.fallen) ? id : null);
+    this.faction = p?.factionId ?? real(this.faction) ?? real(pf) ?? scenario.factions.find((f) => !f.passive && !f.fallen)?.id ?? null;
     sel.replaceChildren(...scenario.factions.filter((f) => !f.passive && !f.fallen).map((f) => new Option(f.name, f.id)));
     if (this.faction) sel.value = this.faction;
     this.focus = p?.id ?? null;
