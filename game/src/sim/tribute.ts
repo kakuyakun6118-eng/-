@@ -33,6 +33,8 @@ export function submissionOffer(c: Campaign, attacker: string, target: string, p
   const tc = c.cities.filter((k) => scenario.cityOwners[k.id] === target);
   if (!tc.length || !tc.every(inTributeZone)) return null;
   if (c.diplo.overlord[target]) return null;
+  // 劉氏の皇統(宣帝の血統)の君主の国は、朝貢・称藩を申し出ない(漢室再興を掲げる国のため)
+  if (c.rulerOf(target)?.bloodline === "xuandi") return null;
   const ratio = power(target) / Math.max(1, power(attacker));
   if (ratio >= 0.45) return null;
   const vm = factionTraitEffects(attacker, Math.floor(c.day)).reduce((m, e) => m * ((e as { vassal?: number }).vassal ?? 1), 1);

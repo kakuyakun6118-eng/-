@@ -1,7 +1,7 @@
 // 時間の上限:2400秒
 // 仮想シナリオ「炎漢再興」Version 68:観戦のモードの再現性、朝貢・称藩(東アジア・中央アジアだけ)、教育の方針、諸侯王と分家、
 // 功臣の子孫・新しい人材・人材育成の機関、王朝年表(記録の整理)、皇帝の6分野の評価、肖像の差分、破軍、前の版のセーブ互換、
-// 追加の検証(劉皓の早い死・建国の功臣が全員亡くなる・首都を失う・家臣の簒奪と劉氏の復興)。
+// 追加の検証(劉皓の早い死・建国の功臣が全員亡くなる・首都を失う・家臣の簒奪と劉氏の復興)、長期試験で見つかった建国期の滅亡への対処(君主の身の安全・劉氏の国の臣従)。
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -129,6 +129,31 @@ const { chromium } = require('playwright');
   p = await open('s=s304');
   const r10 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, T = window.__gokoTribute; c.speed = 0; return { offer: T.submissionOffer(c, 'jin', 'dai', (f) => c.strategy.strengthOf(f)), annals: Object.keys(c.court.annals).length, talent: c.court.talent.newTalents }; });
   check('10 史実のシナリオでは、朝貢・称藩の申し出・王朝年表・人材の輩出は起こらない', r10.offer === null && r10.annals === 0 && r10.talent === 0, r10);
+  await p.context().close();
+
+  // ---------- 11・12. 長期試験で見つかった建国期の滅亡の原因への対処(Version 68 の第5工程) ----------
+  // 11:君主が首都でない前線の都市に住み(軍団とともに帰城したあと)、敵が迫ると、首都(か安全な都市)へ移る。
+  //     長期試験で、劉皓が上邽に住んだまま包囲されて捕らえられ、楚が滅んだため(捕らえられれば滅ぶ処理は変えない)
+  // 12:劉氏の皇統の君主の国は、大国に自ら臣従せず、朝貢・称藩も申し出ない。長期試験で、楚が西晋に臣従し、のちに併合されたため
+  p = await open('s=s304v&observe=1&seed=t49d');
+  const r11 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, D = window.__gokoData, T = window.__gokoTribute; c.speed = 0;
+    const cap = c.capitalCityOf('chu'); const mine = c.cities.filter(k => k.kind !== 'pass' && D.scenario.cityOwners[k.id] === 'chu' && k.id !== cap.id);
+    const here = mine.sort((a, b) => Math.hypot(b.lon - cap.lon, b.lat - cap.lat) - Math.hypot(a.lon - cap.lon, a.lat - cap.lat))[0];
+    for (const s of c.armies.filter(s => s.army.commanderId === 'vh_liu_hao')) s.army.commanderId = null;
+    c.placement.moveTo('vh_liu_hao', here.id, 'city', 'テスト:前線の都市に住む');
+    const foe = c.armies.find(s => s.army.factionId !== 'chu' && s.army.factionId !== '__observer__');
+    if (!c.atWar('chu', foe.army.factionId)) c.setRelation('chu', foe.army.factionId, 'war');
+    // 敵の軍団を、その都市の首都と反対の側(40km)に置く(首都への道は敵の近くを通らない)
+    const dx = here.lon - cap.lon, dy = here.lat - cap.lat, dn = Math.hypot(dx, dy) || 1;
+    foe.army.lon = here.lon + dx / dn * 0.4; foe.army.lat = here.lat + dy / dn * 0.4;
+    c.strategy.rulerToSafety('chu', cap);
+    const tr = c.placement.travels['vh_liu_hao'];
+    const before = { here: here.name, travel: !!tr, to: tr ? (c.cities.find(k => k.id === tr.to)?.name ?? tr.to) : null };
+    // 敵がいなければ動かない(首都に戻った君主は、ふだんどおり)
+    const offers = []; for (let k = 0; k < 300; k++) { c.day += 1; offers.push(T.submissionOffer(c, 'jin', 'chu', () => 1)); } // 楚の国力を1として、ほぼ必ず申し出る条件
+    return { ...before, offer: offers.filter(Boolean).length, blood: c.rulerOf('chu')?.bloodline }; });
+  check('11 君主が前線の都市に住み、敵の軍団が迫ると、首都か安全な都市へ移り始める(長期試験で劉皓が上邽で捕らえられたことへの対処)', r11.travel && !!r11.to && r11.to !== r11.here, r11);
+  check('12 劉氏の皇統の君主の国(楚)は、国力の差が大きくても朝貢・称藩を申し出ない(大国への自らの臣従を止めたことは、長期試験で確かめる)', r11.offer === 0 && r11.blood === 'xuandi', r11);
   await p.context().close();
 
   console.log('errors:', errs.slice(0, 3));

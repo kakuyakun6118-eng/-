@@ -563,7 +563,10 @@ export class Diplomacy {
     if (!hg || !this.neighbors(me, hg.id) || ["alliance", "vassal"].includes(this.c.relationOf(me, hg.id))) return false;
     // 漢の都(洛陽・長安)を持つ国は、劉皓の国には降らない(都を明け渡すことになるため。戦うか、ほかの国と結ぶ)
     const holdsHanCapital = ["luoyang", "changan"].some((id) => scenario.cityOwners[id] === me);
-    if (myPower < this.power(hg.id) / 6 && !holdsHanCapital && rnd("vh_submit") < 0.12) {
+    // Version 68:劉氏の皇統(宣帝の血統)の君主の国は、自ら臣従しない(漢室再興を掲げる国が、晋などの大国に降ることはない。
+    // 試験で、楚が西晋に臣従し、12年後に併合されて滅んだため)。戦って滅びることはそのまま
+    const hanLine = this.c.rulerOf(me)?.bloodline === "xuandi";
+    if (myPower < this.power(hg.id) / 6 && !holdsHanCapital && !hanLine && rnd("vh_submit") < 0.12) {
       this.overlord[me] = hg.id;
       this.c.setRelation(me, hg.id, "vassal");
       this.counts.vassals++;

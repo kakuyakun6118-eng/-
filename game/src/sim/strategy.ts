@@ -549,6 +549,40 @@ export class StrategyAi {
     return this.c.cities.filter((c) => this.c.atWar(f, scenario.cityOwners[c.id]));
   }
 
+  /**
+   * 君主の身の安全(Version 68。仮想シナリオだけ):君主が首都ではない都市に住んでいて(軍団とともに帰城したあとなど)、
+   * その都市に戦争相手の軍団が迫っていれば(200km以内)、首都へ戻る。首都への道が敵の近くを通るなら、敵から遠い自国の都市へ移る。
+   * 試験で、劉皓が前線の上邽に住んだまま包囲され、捕らえられて楚が滅んだため(滅亡の処理そのものは変えない)
+   */
+  private rulerToSafety(f: string, cap: City): void {
+    const ruler = this.c.rulerOf(f);
+    if (!ruler || this.c.placement.travels[ruler.id]) return;
+    if (this.c.armies.some((s) => s.army.factionId === f && s.army.commanderId === ruler.id)) return;
+    const loc = this.c.placement.locationOf(ruler.id);
+    if ((loc.kind !== "city" && loc.kind !== "court") || !loc.cityId || loc.cityId === cap.id) return;
+    const here = this.c.cities.find((k) => k.id === loc.cityId);
+    if (!here || scenario.cityOwners[here.id] !== f) return;
+    const hostile = this.c.armies.filter((o) => this.c.atWar(f, o.army.factionId) && distanceKm(o.army, here) < 600);
+    const foeDist = (m: { lon: number; lat: number }): number => Math.min(9999, ...hostile.map((o) => distanceKm(o.army, m)));
+    if (foeDist(here) > 200) return;
+    const day = Math.floor(this.c.day);
+    const last = (this.capDefDay[f] ??= {});
+    if (day - (last.rulerSafe ?? -9999) < 30) return;
+    last.rulerSafe = day;
+    const cands = [cap, ...this.citiesOf(f).filter((x) => x.id !== cap.id && x.id !== here.id && x.kind !== "pass" && foeDist(x) > 250).sort((x, y) => cityLevelOf(y) - cityLevelOf(x) || foeDist(y) - foeDist(x))];
+    for (const m of cands) {
+      if (m.id !== cap.id && foeDist(m) <= foeDist(here)) continue;
+      const pth = this.c.pathBetween(here, m);
+      if (!pth || pth.points.some((pt) => distanceKm(pt, here) > 20 && hostile.some((o) => distanceKm(o.army, pt) < 30))) continue;
+      this.c.placement.startTravel(ruler.id, here.id, m.id, pth.points, pth.km, `${here.name}に敵が迫るため、${m.id === cap.id ? "首都" : ""}${m.name}へ移る`);
+      if (this.c.postOf(ruler.id)?.id === here.id) this.c.cityStates[here.id] = { ...this.c.cityState(here), governorId: null };
+      this.st(f).rulerEvacuations++;
+      this.note(f, `君主${ruler.name}が、敵の迫る${here.name}を離れ、${m.id === cap.id ? "首都" : ""}${m.name}へ移る(道のり${Math.round(pth.km)}km)`);
+      this.c.addNews(`${this.name(f)}の君主${ruler.name}が、敵の迫る${here.name}から${m.name}へ移りました`);
+      return;
+    }
+  }
+
   // ===== 毎日 =====
   /** 1日に1度呼ぶ。勢力ごとに、月に1度の情勢分析と、難易度で決まる間隔の行動 */
   daily(day: number): void {
@@ -564,6 +598,7 @@ export class StrategyAi {
           const all = this.c.armies.filter((s) => s.army.factionId === f.id);
           const idle = (): ArmyState[] => all.filter((s) => this.c.armies.includes(s) && s.status !== "fighting" && s.status !== "marching" && !s.returnCityId && !s.mergeInto && !this.opOf(s.army.id) && !this.c.diplo.aidOf(s.army.id) && !this.c.history?.taggedArmy(s.army.id));
           this.capitalDefense(f.id, p, this.citiesOf(f.id), cap, idle, undefined);
+          if (scenario.virtual) this.rulerToSafety(f.id, cap);
         }
       }
       if ((day + i) % p.interval !== 0) return;
