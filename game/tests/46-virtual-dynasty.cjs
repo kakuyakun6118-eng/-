@@ -104,13 +104,17 @@ const { chromium } = require('playwright');
   p = await open('s304v');
   const r7 = await p.evaluate(() => { const D = window.__gokoData, B = window.__gokoBlood; const P = (id) => D.persons.find(x => x.id === id);
     const fa = P('vh_liu_hao'), mo = P('vh_xie_rong'); const K = ['leadership', 'war', 'intelligence', 'politics', 'charisma'];
-    const N = 400; let over = 0, under = 0, prod = 0, hasHao = 0, sum = 0, big = 0; const types = {}; let maxTraits = 0, typeTraitOk = 0;
+    const N = 400; let over = 0, under = 0, prod = 0, hasHao = 0, sum = 0, big = 0; const types = {}; let maxTraits = 0, typeTraitOk = 0; const tiers = {}; let spec = 0, specN = 0;
     for (let i = 0; i < N; i++) { const r = B.inheritXuandi(fa, mo, (k) => mo[k], 'test|' + i); const v = K.map(k => r.stats[k]); const t = v.reduce((a, b) => a + b, 0);
       if (v.some(x => x > 120)) over++; if (v.some(x => x < 40)) under++; if (r.prodigy) prod++; if (r.traits.some(x => B.LIU_HAO_TRAITS.includes(x))) hasHao++; sum += t; if (t >= 500) big++;
+      tiers[r.tier] = (tiers[r.tier] ?? 0) + 1; if (r.type !== '万能') { specN++; const mx = Math.max(...v), mn = Math.min(...v); if (mx - mn >= 8) spec++; }
       types[r.type] = (types[r.type] ?? 0) + 1; maxTraits = Math.max(maxTraits, r.traits.length); if (r.traits.some(x => B.TYPE_TRAITS[r.type].includes(x))) typeTraitOk++; }
-    return { over, under, prod, hasHao, avg: Math.round(sum / N), big, types, maxTraits, typeTraitOk, N }; });
-  check('7 宣帝の血統の子(劉皓と謝蓉の子を400人ぶん試算):能力は40〜120に収まる(上限120)。合計は平均500前後、500以上が多い。劉皓の固有能力の一部を受け継ぐ子が多い(全員ではない。劉皓の直接の子のため)。神童(劉皓並み)が数%。4つの型があり、型の能力を1つ持つ。能力は4つまで',
-    r7.over === 0 && r7.under === 0 && r7.avg >= 480 && r7.big >= r7.N * 0.4 && r7.hasHao > 0 && r7.hasHao < r7.N * 0.95 && r7.prod > 0 && r7.prod < r7.N * 0.15 && Object.keys(r7.types).length === 4 && r7.typeTraitOk === r7.N && r7.maxTraits <= 4, r7);
+    return { over, under, prod, hasHao, avg: Math.round(sum / N), big, types, maxTraits, typeTraitOk, N, tiers, spec, specN }; });
+  // Version 68:指示により、能力は才能の段階(天賦の才7%・卓越18%・優秀45%・良才25%・平凡5%)と得意分野で決まるようにした。
+  // そのため「合計は平均500前後・500以上が多い」を、「段階の割合が指示に近い・平均は440〜500・得意の型は能力に差がある」に変えた
+  const tp = (k) => (r7.tiers[k] ?? 0) / r7.N;
+  check('7 宣帝の血統の子(劉皓と謝蓉の子を400人ぶん試算):能力は40〜120に収まる(上限120)。才能の段階は天賦の才約7%・卓越約18%・優秀約45%・良才約25%・平凡約5%。得意の型(軍事・知略・政治)は能力に差がある。劉皓の固有能力の一部を受け継ぐ子が多い(全員ではない)。4つの型があり、型の能力を1つ持つ。能力は4つまで',
+    r7.over === 0 && r7.under === 0 && r7.avg >= 440 && r7.avg <= 500 && Math.abs(tp('天賦の才') - 0.07) < 0.04 && Math.abs(tp('卓越した才能') - 0.18) < 0.06 && Math.abs(tp('優秀') - 0.45) < 0.08 && Math.abs(tp('良才') - 0.25) < 0.07 && tp('平凡') < 0.1 && r7.spec >= r7.specN * 0.9 && r7.hasHao > 0 && r7.hasHao < r7.N * 0.95 && r7.prod === r7.tiers['天賦の才'] && Object.keys(r7.types).length === 4 && r7.typeTraitOk === r7.N && r7.maxTraits <= 4, r7);
   await p.close();
 
   // ---------- 8. 史実のシナリオには影響しない ----------

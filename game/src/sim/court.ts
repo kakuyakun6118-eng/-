@@ -52,15 +52,21 @@ export const TYPE_TRAITS: Record<keyof typeof BLOOD_TYPES, string[]> = { 万能:
  * ・7%の見込みで「天賦の才」:全能力112以上(劉皓に匹敵)で、劉皓の固有能力を3つ受け継ぐ
  * ・特殊能力:父母の能力をそれぞれ35%(劉皓の固有能力は15%)、劉皓の固有能力が5%ずつ、型の能力を1つ(4つまで)
  */
-export function inheritXuandi(f: Person, m: Person, mStat: (k: (typeof STAT_KEYS)[number]) => number, seed: string): { stats: Stats; traits: string[]; type: string; prodigy: boolean } {
+export function inheritXuandi(f: Person, m: Person, mStat: (k: (typeof STAT_KEYS)[number]) => number, seed: string): { stats: Stats; traits: string[]; type: string; prodigy: boolean; tier: string } {
   const types = Object.keys(BLOOD_TYPES) as (keyof typeof BLOOD_TYPES)[];
   const type = types[Math.floor(chance(seed + "|type") * types.length)];
-  const prodigy = chance(seed + "|prodigy") < 0.07;
+  // 才能の段階(Version 68):天賦の才7%(主な能力115〜120)・卓越18%(105〜114)・優秀45%(95〜104)・良才25%(85〜94)・平凡5%(70〜84)。
+  // 主な能力は型で決まり(万能はすべて、軍事は統率と武力など)、ほかの能力は低めにする(得意分野を分ける)。父母の能力で少しだけ上下する
+  const tr = chance(seed + "|tier");
+  const tier = TALENT_TIERS.find((t) => tr < t.upTo) ?? TALENT_TIERS[TALENT_TIERS.length - 1];
+  const prodigy = tier.label === "天賦の才";
+  const pAvg = STAT_KEYS.reduce((n, k) => n + Math.max(f[k], mStat(k)), 0) / STAT_KEYS.length;
+  const shift = Math.max(-3, Math.min(3, (pAvg - 100) * 0.15));
+  const main = MAIN_STATS[type];
   const stats = {} as Stats;
   for (const k of STAT_KEYS) {
-    const a = f[k], b = mStat(k);
-    let v = 0.6 * Math.max(a, b) + 0.4 * ((a + b) / 2) + (chance(`${seed}|${k}`) - 0.5) * 20 + BLOOD_TYPES[type][k];
-    if (prodigy) v = Math.max(v, 112 + chance(`${seed}|p${k}`) * 8);
+    const top = tier.min + chance(`${seed}|tv${k}`) * (tier.max - tier.min) + shift;
+    const v = main.includes(k) ? top : type === "万能" ? top - 2 - chance(`${seed}|o${k}`) * 8 : top - 8 - chance(`${seed}|o${k}`) * 18;
     stats[k] = Math.round(Math.max(40, Math.min(120, v)));
   }
   const traits: string[] = [];
@@ -75,8 +81,18 @@ export function inheritXuandi(f: Person, m: Person, mStat: (k: (typeof STAT_KEYS
   // 父母の能力:ふつうは35%、劉皓の固有能力は15%(一部だけ受け継ぐ)。さらに劉皓の固有能力が、どの子にも5%ずつ現れる
   for (const t of [...f.traits, ...m.traits]) if (chance(`${seed}|i${t}`) < (LIU_HAO_TRAITS.includes(t) ? 0.15 : 0.35)) addT(t);
   for (const t of LIU_HAO_TRAITS) if (chance(`${seed}|h${t}`) < 0.05) addT(t);
-  return { stats, traits, type, prodigy };
+  return { stats, traits, type, prodigy, tier: tier.label };
 }
+/** 宣帝の血統の才能の段階(Version 68) */
+export const TALENT_TIERS = [
+  { label: "天賦の才", upTo: 0.07, min: 115, max: 120 },
+  { label: "卓越した才能", upTo: 0.25, min: 105, max: 114 },
+  { label: "優秀", upTo: 0.7, min: 95, max: 104 },
+  { label: "良才", upTo: 0.95, min: 85, max: 94 },
+  { label: "平凡", upTo: 1.01, min: 70, max: 84 },
+];
+/** 型ごとの主な能力 */
+const MAIN_STATS: Record<keyof typeof BLOOD_TYPES, (typeof STAT_KEYS)[number][]> = { 万能: ["leadership", "war", "intelligence", "politics", "charisma"], 軍事: ["leadership", "war"], 知略: ["intelligence", "charisma"], 政治: ["politics", "charisma"] };
 
 export type DeathCause = "illness" | "old_age" | "battle" | "execution" | "assassination" | "suicide" | "unknown";
 export const CAUSE_LABEL: Record<DeathCause, string> = { illness: "病死", old_age: "老衰", battle: "戦死", execution: "処刑", assassination: "暗殺", suicide: "自害", unknown: "不明" };
@@ -86,9 +102,10 @@ const DEATHS = (deathData as unknown as { deaths: Record<string, DeathRecord> })
 export function historicDeath(p: Person): DeathRecord | null {
   return DEATHS[p.id] ?? (p.died !== null && !p.fictional ? { cause: "illness", basis: "推定" } : null);
 }
-export type EduPolicy = "war" | "study" | "politics" | "command" | "balanced";
-export const EDU_LABEL: Record<EduPolicy, string> = { war: "武芸", study: "学問", politics: "政治", command: "統率", balanced: "均衡" };
-const EDU_STATS: Record<EduPolicy, (typeof STAT_KEYS)[number][]> = { war: ["war"], study: ["intelligence"], politics: ["politics"], command: ["leadership"], balanced: ["leadership", "war", "intelligence", "politics", "charisma"] };
+// Version 68:帝王学(統率・政治・魅力・知力)と外交(魅力・政治)を加えた。「均衡」は総合教育
+export type EduPolicy = "war" | "study" | "politics" | "command" | "balanced" | "emperor" | "diplomacy";
+export const EDU_LABEL: Record<EduPolicy, string> = { war: "軍事(武芸)", study: "学問", politics: "政治", command: "軍事(統率)", balanced: "総合教育", emperor: "帝王学", diplomacy: "外交" };
+const EDU_STATS: Record<EduPolicy, (typeof STAT_KEYS)[number][]> = { war: ["war"], study: ["intelligence"], politics: ["politics"], command: ["leadership"], balanced: ["leadership", "war", "intelligence", "politics", "charisma"], emperor: ["leadership", "politics", "charisma", "intelligence"], diplomacy: ["charisma", "politics"] };
 const FAMILY = familyData as unknown as FamilyFile;
 
 export interface CourtCounts {
@@ -157,6 +174,38 @@ const HAN_FIXED = (hanDynastyData as unknown as { fixed: Record<string, { type: 
 function capOf(p: Person): number {
   return p.virtual || p.bloodline ? statCap() : Math.min(100, statCap());
 }
+/** 諸侯王(Version 68):皇帝の子・兄弟。都市を治め、国境を守る。野心と忠誠で反乱の危険が変わる(独立はしない) */
+export interface Prince { title: string; city: string | null; since: number; ambition: number; house: string; revolted?: boolean }
+/** 人材の記録 */
+export interface TalentStats {
+  founderMarriages: number; founderChildren: number; newTalents: number; notable: number; byKind: Record<string, number>;
+  princesMade: number; princeRevolts: number; shortages: number; lastCheck: { year: number; generals: number; officials: number; aged: number; armies: number; cities: number; short: string[] } | null;
+}
+const emptyTalent = (): TalentStats => ({ founderMarriages: 0, founderChildren: 0, newTalents: 0, notable: 0, byKind: {}, princesMade: 0, princeRevolts: 0, shortages: 0, lastCheck: null });
+/** 諸侯王の王号(保有の領土や、ほかの国の名前と重ならないものを選ぶ) */
+const PRINCE_TITLES = ["楚", "秦", "趙", "燕", "魏", "斉", "呉", "蜀", "梁", "涼", "代", "淮南", "済北", "広陵", "長沙"];
+/** 人材育成の機関(魏晋の制度を参考にした、ゲームの仮想の制度) */
+export const INSTITUTIONS: Record<string, { label: string; cost: number; cities: number }> = {
+  太学: { label: "文官を育てる(文官の人材が1.5倍出る)", cost: 30000, cities: 12 },
+  武学: { label: "武官を育てる(武官の人材が1.5倍出る)", cost: 30000, cities: 12 },
+  宗学: { label: "皇族の教育(皇子の伸び1.3倍)", cost: 20000, cities: 8 },
+  賢良登用: { label: "在野の人材を発掘する(毎年の人材+1)", cost: 25000, cities: 10 },
+};
+/** 新しく出る人材の種類と、得意な能力 */
+const TALENT_KINDS: { kind: string; role: Person["role"]; main: (typeof STAT_KEYS)[number][]; mil: boolean }[] = [
+  { kind: "万能型の名将", role: "general", main: ["leadership", "war", "intelligence"], mil: true },
+  { kind: "騎兵指揮官", role: "general", main: ["leadership", "war"], mil: true },
+  { kind: "歩兵指揮官", role: "general", main: ["war", "leadership"], mil: true },
+  { kind: "水軍指揮官", role: "general", main: ["leadership", "intelligence"], mil: true },
+  { kind: "軍師", role: "strategist", main: ["intelligence", "leadership"], mil: false },
+  { kind: "宰相候補", role: "minister", main: ["politics", "intelligence", "charisma"], mil: false },
+  { kind: "財政官", role: "minister", main: ["politics", "intelligence"], mil: false },
+  { kind: "外交官", role: "minister", main: ["charisma", "politics"], mil: false },
+  { kind: "地方統治官", role: "general", main: ["politics", "leadership"], mil: false },
+  { kind: "学者・教育者", role: "strategist", main: ["intelligence", "charisma"], mil: false },
+];
+const SURNAMES = ["王", "張", "李", "趙", "陳", "楊", "黄", "周", "呉", "徐", "孫", "朱", "胡", "郭", "何", "高", "林", "羅", "鄭", "梁", "謝", "宋", "唐", "許", "鄧", "馮", "韓", "曹", "曾", "彭", "蕭", "蔡", "潘", "田", "董", "袁", "于", "余", "葉", "蒋", "杜", "蘇", "魏", "程", "呂", "丁", "沈", "任", "姚", "盧", "傅", "鍾", "姜", "崔", "譚", "陸", "范", "汪", "廖", "石", "金", "賈", "夏", "韋", "付", "方", "鄒", "熊", "白", "孟", "秦", "邱", "侯", "江", "尹", "薛", "閻", "段", "雷", "龍", "黎", "史", "陶", "賀", "毛", "郝", "顧", "龔", "邵", "万", "覃", "武", "銭", "戴", "厳", "莫", "孔", "向", "常"];
+const GIVEN = ["元", "安", "遠", "通", "景", "承", "朗", "達", "允", "仲", "伯", "叔", "文", "武", "徳", "義", "忠", "信", "謙", "良", "宏", "毅", "粛", "敬", "彦", "質", "済", "寛", "猛", "烈", "雄", "勇", "厳", "順", "和", "平", "玄", "淵", "嵩", "崇", "固", "堅", "超", "騰", "瑜", "璋", "琰", "瑋", "亮", "昭"];
 /** 遠征の地域(征服した都市の場所) */
 export function regionOf(c: { id: string; lon: number; lat: number }): string | null {
   if (["wandu", "pyongyang", "hanseong", "geumseong"].includes(c.id)) return "朝鮮半島";
@@ -173,6 +222,10 @@ export interface CourtSave {
   emperorTraits?: Record<string, string[]>;
   emperorTypes?: Record<string, string>;
   lostCities?: Record<string, string[]>;
+  /** 諸侯王・人材育成の機関・人材の記録(Version 68) */
+  princes?: Record<string, Prince>;
+  institutions?: Record<string, Record<string, number>>;
+  talent?: TalentStats;
   /** 歴代皇帝の記録と、皇統の称号・戦績の集計(仮想シナリオ。Version 65) */
   emperors?: EmperorRecord[];
   titles?: Record<string, string>;
@@ -241,9 +294,18 @@ export class Court {
   emperorTypes: Record<string, string> = {};
   /** 国ごとの、奪われた都市(取り戻したら消す) */
   lostCities: Record<string, string[]> = {};
+  /** 諸侯王(皇帝の子・兄弟を王に封じる。Version 68) */
+  princes: Record<string, Prince> = {};
+  /** 人材育成の機関(国ごとに、機関の名前 → 建てた年) */
+  institutions: Record<string, Record<string, number>> = {};
+  /** 人材の記録(功臣の子孫・新しく出た人材・不足の検出) */
+  talent: TalentStats = emptyTalent();
 
   private init(): void {
     this.lostCities = {};
+    this.princes = {};
+    this.institutions = {};
+    this.talent = emptyTalent();
     this.emperorTraits = {};
     this.emperorTypes = {};
     this.removeAdded();
@@ -1053,6 +1115,7 @@ export class Court {
     this.applyGrowth();
     this.dynastyWatch();
     this.monthlyTraitFlats();
+    if (scenario.virtual) this.talentMonthly(year, month);
     for (const f of scenario.factions) {
       if (f.passive || f.fallen) continue;
       const r = this.c.rulerOf(f.id);
@@ -1366,7 +1429,7 @@ export class Court {
       if (blood) stats = blood.stats;
       const child = this.newPerson({
         name, gender: male ? "male" : "female", born: year, factionId: h.factionId, role: male ? "general" : "minister", people: h.people, seed: `${day}|${name}`,
-        bio: `${h.name}と${w.name}の${male ? "子" : "娘"}。${blood ? `宣帝の血統(${blood.type}型${blood.prodigy ? "・天賦の才" : ""})。` : ""}${FICTION_NOTE}`, title: "", stats, father: h.id, mother: w.id, residence: h.residence,
+        bio: `${h.name}と${w.name}の${male ? "子" : "娘"}。${blood ? `宣帝の血統(${blood.type}型・${blood.tier})。` : ""}${FICTION_NOTE}`, title: "", stats, father: h.id, mother: w.id, residence: h.residence,
       });
       if (blood) {
         child.bloodline = "xuandi";
@@ -1648,7 +1711,7 @@ export class Court {
         // 宣帝の血統(仮想シナリオ):帝王教育の伸びは2倍の速さ。能力はシナリオの上限(120)まで
         // 漢の正統(+50%)・太学振興など:皇族の伸びの倍率(上限2.5倍)
         const gx = scenario.virtual && p.bloodline === "xuandi" ? factionMult(factionTraitEffects(p.factionId, Math.floor(this.c.day)), "growth", 1, LIMITS.growth) : 1;
-        const step = (e.policy === "balanced" ? 0.04 : 0.12) * q * (scenario.virtual && p.bloodline === "xuandi" ? 2 : 1) * gx;
+        const step = (e.policy === "balanced" ? 0.04 : e.policy === "emperor" ? 0.06 : e.policy === "diplomacy" ? 0.09 : 0.12) * q * this.royalSchoolMult(p) * (scenario.virtual && p.bloodline === "xuandi" ? 2 : 1) * gx;
         const cur = e.gain[k] ?? 0;
         const room = Math.min(15 - cur, capOf(p) - (this.base[p.id][k] + cur));
         if (room <= 0) continue;
@@ -1735,7 +1798,7 @@ export class Court {
 
   // ---------------- 保存 ----------------
   serialize(): CourtSave {
-    return JSON.parse(JSON.stringify({ emperors: this.emperors, titles: this.titles, tally: this.tally, emperorTraits: this.emperorTraits, emperorTypes: this.emperorTypes, lostCities: this.lostCities, heirs: this.heirs, stability: this.stability, ranks: this.ranks, added: this.added, parents: this.parents, base: this.base, lifespan: this.lifespan, assumedBorn: this.assumedBorn, log: this.log, counts: this.counts, nextId: this.nextId, regents: this.regents, causes: this.causes, edu: this.edu })) as CourtSave;
+    return JSON.parse(JSON.stringify({ emperors: this.emperors, titles: this.titles, tally: this.tally, emperorTraits: this.emperorTraits, emperorTypes: this.emperorTypes, lostCities: this.lostCities, princes: this.princes, institutions: this.institutions, talent: this.talent, heirs: this.heirs, stability: this.stability, ranks: this.ranks, added: this.added, parents: this.parents, base: this.base, lifespan: this.lifespan, assumedBorn: this.assumedBorn, log: this.log, counts: this.counts, nextId: this.nextId, regents: this.regents, causes: this.causes, edu: this.edu })) as CourtSave;
   }
 
   /** 戻す。ゲームの中で加わった人物を、いったん外してから入れ直す(spoils・忠誠より前に呼ぶ) */
@@ -1776,6 +1839,9 @@ export class Court {
     this.emperorTraits = JSON.parse(JSON.stringify(save.emperorTraits ?? {}));
     this.emperorTypes = { ...(save.emperorTypes ?? {}) };
     this.lostCities = JSON.parse(JSON.stringify(save.lostCities ?? {}));
+    this.princes = JSON.parse(JSON.stringify(save.princes ?? {}));
+    this.institutions = JSON.parse(JSON.stringify(save.institutions ?? {}));
+    this.talent = { ...emptyTalent(), ...JSON.parse(JSON.stringify(save.talent ?? {})) };
     for (const [id, t] of Object.entries(this.emperorTraits)) { const p = persons.find((x) => x.id === id); if (p) p.traits = [...t]; }
     this.applyGrowth();
   }
@@ -1912,6 +1978,227 @@ export class Court {
     }
     if (p) this.setTitle(p.id, `漢${rec.templeName ?? ""}${rec.posthumous}`);
     this.note(f, `${rec.name}の治世が終わる(${reason})。${rec.templeName ? `廟号 ${rec.templeName}・` : ""}諡号 ${rec.posthumous}`);
+  }
+
+  // ---------------- Version 68:皇族の教育・諸侯王・功臣の子孫・人材の輩出・人材育成の機関 ----------------
+  /** 宗学(皇族の教育機関)があれば、皇族の伸び1.3倍 */
+  royalSchoolMult(p: Person): number {
+    return scenario.virtual && p.bloodline === "xuandi" && this.institutions[p.factionId]?.宗学 !== undefined ? 1.3 : 1;
+  }
+
+  /** その人物の家(宗家=皇帝の家、または諸侯王の家)。父をたどって、最初に見つかった諸侯王の家 */
+  houseOf(id: string): string | null {
+    const p = persons.find((x) => x.id === id);
+    if (!p || p.bloodline !== "xuandi") return null;
+    let cur: string | undefined = id;
+    for (let n = 0; cur && n < 40; n++) {
+      if (this.princes[cur]) return this.princes[cur].house;
+      cur = this.fatherOf(cur);
+    }
+    return "宗家";
+  }
+
+  /** 漢の国(宣帝の血統の君主の国)か */
+  private hanLine(f: string): boolean {
+    const r = this.c.rulerOf(f);
+    return !!r && r.bloodline === "xuandi" && scenario.virtual === true;
+  }
+
+  /** 毎月:人材と皇族の仕組み(仮想シナリオ) */
+  private talentMonthly(year: number, month: number): void {
+    const day = Math.floor(this.c.day);
+    for (const g of scenario.factions) {
+      if (g.fallen || g.passive || !this.hanLine(g.id)) continue;
+      const f = g.id;
+      this.founderFamilies(f, day);
+      this.princeRisk(f, day);
+      if (month === 1) { this.appointPrinces(f, day); this.foundInstitutions(f, year, day); this.educateRoyals(f); }
+      if (month === 7) this.newTalents(f, year, day, this.checkShortage(f, year));
+    }
+  }
+
+  /** 皇族の子の教育(AI):皇太子は帝王学、ほかの皇子は得意に合わせる。担当はその能力の高い臣下 */
+  private educateRoyals(f: string): void {
+    if (f === this.c.playerFactionId) return;
+    const heir = this.heirOf(f);
+    for (const k of persons) {
+      if (k.factionId !== f || k.bloodline !== "xuandi" || this.c.personStatus(k.id) === "dead") continue;
+      const a = this.age(k);
+      if (a === null || a < 6 || a >= 20 || this.edu[k.id]?.tutor) continue;
+      const b = this.base[k.id] ?? k;
+      const pol: EduPolicy = heir?.id === k.id ? "emperor" : k.gender === "female" ? (b.charisma >= b.intelligence ? "diplomacy" : "study") : b.war + b.leadership > b.intelligence + b.politics ? (b.leadership > b.war ? "command" : "war") : b.politics > b.intelligence ? "politics" : "study";
+      const stat = EDU_STATS[pol][0];
+      const tutor = persons.filter((p) => p.factionId === f && p.role !== "ruler" && this.c.personStatus(p.id) === "active" && !this.isMinor(p)).sort((x, y) => y[stat] - x[stat])[0];
+      this.setEducation(k.id, pol, tutor?.id);
+    }
+  }
+
+  /** 年に1度:皇帝の成人の子・兄弟(皇太子を除く)を諸侯王に封じ、都市を治めさせる。数は都市12ごとに1人、6人まで */
+  private appointPrinces(f: string, day: number): void {
+    const r = this.c.rulerOf(f);
+    if (!r || this.rankOf(f) !== "emperor") return;
+    const cities = this.citiesOf(f);
+    const live = Object.entries(this.princes).filter(([id]) => this.c.personStatus(id) !== "dead" && persons.find((x) => x.id === id)?.factionId === f);
+    const max = Math.min(6, Math.floor(cities / 12));
+    if (live.length >= max) return;
+    const heir = this.heirOf(f);
+    const cand = [...this.childrenOf(r.id), ...this.siblingsOf(r.id)].filter((p) => p.gender !== "female" && p.bloodline === "xuandi" && p.factionId === f && p.id !== heir?.id && !this.princes[p.id] && this.c.personStatus(p.id) === "active" && !this.isMinor(p) && !this.c.spoils.custodyOf(p.id));
+    const used = new Set(Object.values(this.princes).map((x) => x.title));
+    const names = scenario.factions.filter((x) => !x.fallen).map((x) => x.name);
+    for (const p of cand) {
+      if (Object.keys(this.princes).filter((id) => this.c.personStatus(id) !== "dead" && persons.find((x) => x.id === id)?.factionId === f).length >= max) break;
+      const t = PRINCE_TITLES.find((x) => !used.has(`${x}王`) && !names.some((n) => n.startsWith(x)));
+      if (!t) break;
+      const title = `${t}王`;
+      used.add(title);
+      // 都市:都でない、太守のいない(または能力の低い太守の)都市。国境に近いほど先に
+      const cap = this.c.capitalCityOf?.(f)?.id;
+      const city = this.c.cities.filter((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === f && k.id !== cap).sort((a, b) => (this.c.cityStates[a.id]?.governorId ? 1 : 0) - (this.c.cityStates[b.id]?.governorId ? 1 : 0))[0];
+      const ambition = 20 + Math.round(chance(`${p.id}|ambition`) * 60);
+      this.princes[p.id] = { title, city: city?.id ?? null, since: day, ambition, house: `${title}家` };
+      this.setTitle(p.id, title);
+      if (city) this.c.appoint(p.id, { kind: "city", id: city.id });
+      this.c.loyalty.add(p.id, 5, `${title}に封じられる`);
+      this.talent.princesMade++;
+      this.note(f, `${p.name}を${title}に封じ${city ? `、${city.name}を治めさせる` : ""}(諸侯王・分家「${title}家」)`);
+    }
+  }
+
+  /** 毎月:諸侯王の反乱の危険。野心が高く、忠誠が低く、皇帝が幼いほど高い。漢の正統で下がるが0にはならない */
+  private princeRisk(f: string, day: number): void {
+    const r = this.c.rulerOf(f);
+    for (const [id, pr] of Object.entries(this.princes)) {
+      const p = persons.find((x) => x.id === id);
+      if (!p || p.factionId !== f || pr.revolted || this.c.personStatus(id) !== "active" || p.role === "ruler") continue;
+      const loy = this.c.loyalty.loyalty[id] ?? 60;
+      const reb = factionMult(factionTraitEffects(f, day), "rebellion", LIMITS.rebellion, 1);
+      const risk = 0.0006 * (pr.ambition / 50) * Math.max(0.15, (70 - loy) / 50) * (r && this.isMinor(r) ? 2 : 1) * reb;
+      if (chance(`${day}|${id}|princerev`) >= risk) continue;
+      pr.revolted = true;
+      this.talent.princeRevolts++;
+      if (this.c.secede(id, `${pr.title}が自立を図り`)) this.note(f, `諸侯王の${pr.title}・${p.name}が反乱を起こした`);
+      else this.note(f, `諸侯王の${pr.title}・${p.name}が不穏な動きを見せたが、兵が集まらなかった`);
+    }
+  }
+
+  /** 毎月:建国の功臣とその子孫の家:未婚の男性は名家の娘を迎え、子が生まれる(能力・特性の一部を受け継ぐ。同じ能力・名前にはしない) */
+  private founderFamilies(f: string, day: number): void {
+    const year = this.year();
+    const alive = persons.filter((p) => p.factionId === f && p.virtual && !p.bloodline && p.fictional && this.c.personStatus(p.id) === "active");
+    const descendants = alive.filter((p) => !p.id.startsWith("vh_")).length;
+    for (const h of alive) {
+      if (h.gender === "female") continue;
+      const a = this.age(h);
+      if (a === null || a < 18 || a > 55 || this.c.spoils.custodyOf(h.id)) continue;
+      const wife = this.primaryOf(h.id);
+      if (!wife) {
+        if (a > 45 || chance(`${day}|${h.id}|fwed`) > 0.025) continue;
+        const sur = ["王", "謝", "庾", "荀", "鄭", "崔", "盧", "楊", "韋", "裴", "陳", "顧", "杜", "陸"][Math.floor(chance(`${day}|${h.id}|fclan`) * 14)];
+        const w = this.newPerson({ name: `${sur}${GIRL[Math.floor(chance(`${day}|${h.id}|fgn`) * GIRL.length)]}`, gender: "female", born: year - 17 - Math.floor(chance(`${day}|${h.id}|fage`) * 6), factionId: f, role: "general", seed: `${day}|${h.id}|fw`,
+          bio: `${sur}氏の娘。${h.name}の妻。${FICTION_NOTE}`, title: "", stats: { leadership: 40, war: 30, intelligence: 60 + Math.floor(chance(`${day}|${h.id}|fi`) * 30), politics: 55 + Math.floor(chance(`${day}|${h.id}|fp`) * 30), charisma: 60 + Math.floor(chance(`${day}|${h.id}|fc`) * 30) }, residence: h.residence });
+        w.virtual = true;
+        this.c.diplo.marriages.push({ husband: h.id, wife: w.id, kind: "primary", day, historic: false } as Marriage);
+        this.talent.founderMarriages++;
+        continue;
+      }
+      if (descendants > 140 || this.c.personStatus(wife.id) !== "active") continue;
+      const wa = this.age(wife) ?? 30;
+      if (wa < 16 || wa > 40) continue;
+      const kids = this.childrenOf(h.id).length;
+      if (kids >= 5 || chance(`${day}|${h.id}|fbirth`) >= 0.02 * (wa < 32 ? 1 : 0.5) / (1 + kids * 0.3)) continue;
+      const male = chance(`${day}|${h.id}|fsex`) < 0.55;
+      const sur = surnameOf(h);
+      const used = new Set(persons.map((p) => p.name));
+      const pool = male ? GIVEN : GIRL;
+      let name = "";
+      for (let i = 0; i < pool.length && !name; i++) { const n = sur + pool[(Math.floor(chance(`${day}|${h.id}|fn`) * pool.length) + i) % pool.length]; if (!used.has(n)) name = n; }
+      if (!name) name = sur + pool[0] + pool[1 + (kids % (pool.length - 1))];
+      const hb = this.base[h.id] ?? h;
+      const st = (k: (typeof STAT_KEYS)[number]) => Math.round(Math.max(30, Math.min(118, 0.55 * hb[k] + 0.45 * (50 + chance(`${day}|${name}|${k}`) * 55))));
+      const child = this.newPerson({ name, gender: male ? "male" : "female", born: year, factionId: f, role: "general", seed: `${day}|${h.id}|fchild`,
+        bio: `${h.name}と${wife.name}の${male ? "子" : "娘"}。建国の功臣の家の子。${FICTION_NOTE}`, title: "", stats: { leadership: st("leadership"), war: st("war"), intelligence: st("intelligence"), politics: st("politics"), charisma: st("charisma") }, father: h.id, mother: wife.id, residence: h.residence });
+      child.virtual = true;
+      child.traits = (h.traits ?? []).filter((t) => chance(`${day}|${name}|t${t}`) < 0.3).slice(0, 2);
+      this.lifespan[child.id] = 50 + Math.floor(chance(`${day}|${name}|life`) * 28);
+      this.talent.founderChildren++;
+    }
+  }
+
+  /** 年に1度:人材の不足を調べる(将軍・文官・高齢の重臣・軍団と都市に対する人材) */
+  private checkShortage(f: string, year: number): number {
+    const mine = persons.filter((p) => p.factionId === f && p.role !== "ruler" && this.c.personStatus(p.id) === "active" && !this.isMinor(p));
+    const generals = mine.filter((p) => p.leadership + p.war >= 150).length;
+    const officials = mine.filter((p) => p.politics + p.intelligence >= 150).length;
+    const aged = mine.filter((p) => (this.age(p) ?? 30) >= 60).length;
+    const armies = this.c.armies.filter((s) => s.army.factionId === f).length;
+    const cities = this.citiesOf(f);
+    const short: string[] = [];
+    if (generals < armies * 1.5 + 2) short.push("将軍");
+    if (officials < cities * 0.3 + 2) short.push("文官");
+    if (mine.length && aged / mine.length > 0.35) short.push("高齢の重臣が多い");
+    if (mine.length < cities * 0.8) short.push("都市に対する人材");
+    this.talent.lastCheck = { year, generals, officials, aged, armies, cities, short };
+    if (short.length) { this.talent.shortages++; this.note(f, `人材の不足:${short.join("・")}(登用・教育・人材の発掘を先にする)`); }
+    return short.length;
+  }
+
+  /** 年に1度:国の人口・治安・経済・教育・皇帝の能力に応じて、新しい架空の人材が出る(在野から仕える) */
+  private newTalents(f: string, year: number, day: number, shortage: number): void {
+    const r = this.c.rulerOf(f);
+    if (!r) return;
+    const cities = this.c.cities.filter((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === f);
+    if (!cities.length) return;
+    const order = cities.reduce((n, k) => n + (this.c.cityStates[k.id]?.order ?? 60), 0) / cities.length;
+    const inst = this.institutions[f] ?? {};
+    const goal = this.openReign(f)?.goals?.includes("人材の育成") ? 1.3 : 1;
+    const mine = persons.filter((p) => p.factionId === f && this.c.personStatus(p.id) === "active").length;
+    if (mine > cities.length * 3 + 30) return; // 人材が十分に多ければ出さない(人物の数を増やしすぎない)
+    const exp = Math.min(5, (cities.length / 18) * (order / 70) * (r.charisma / 110) * goal * (1 + shortage * 0.5)) + (inst.賢良登用 !== undefined ? 1 : 0);
+    const n = Math.floor(exp) + (chance(`${day}|${f}|talentn`) < exp % 1 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      // 種類:太学は文官、武学は武官を1.5倍に
+      const w = TALENT_KINDS.map((k) => (k.mil ? (inst.武学 !== undefined ? 1.5 : 1) : (inst.太学 !== undefined ? 1.5 : 1)));
+      let v = chance(`${day}|${f}|tk${i}`) * w.reduce((a, b) => a + b, 0);
+      let kind = TALENT_KINDS[0];
+      for (let j = 0; j < TALENT_KINDS.length; j++) { v -= w[j]; if (v <= 0) { kind = TALENT_KINDS[j]; break; } }
+      const lv = chance(`${day}|${f}|tl${i}`);
+      const top = lv < 0.03 ? 112 + chance(`${day}|${f}|tt${i}`) * 6 : lv < 0.12 ? 100 + chance(`${day}|${f}|tt${i}`) * 12 : 78 + chance(`${day}|${f}|tt${i}`) * 22;
+      const st = {} as Stats;
+      for (const k of STAT_KEYS) st[k] = Math.round(Math.max(30, Math.min(118, kind.main.includes(k) ? top - chance(`${day}|${f}|${i}${k}`) * 4 : top - 15 - chance(`${day}|${f}|${i}${k}`) * 30)));
+      const used = new Set(persons.map((p) => p.name));
+      let name = "";
+      for (let t = 0; t < 30 && !name; t++) { const nm = SURNAMES[Math.floor(chance(`${day}|${f}|s${i}|${t}`) * SURNAMES.length)] + GIVEN[Math.floor(chance(`${day}|${f}|g${i}|${t}`) * GIVEN.length)] + (t > 15 ? GIVEN[t % GIVEN.length] : ""); if (!used.has(nm)) name = nm; }
+      if (!name) continue;
+      const city = cities[Math.floor(chance(`${day}|${f}|tc${i}`) * cities.length)];
+      const p = this.newPerson({ name, gender: "male", born: year - 18 - Math.floor(chance(`${day}|${f}|ta${i}`) * 9), factionId: f, role: kind.role, seed: `${day}|${f}|talent${i}`,
+        bio: `${city.name}の出身。${kind.kind}として世に出る(新しく出た人材)。${FICTION_NOTE}`, title: "", stats: st, residence: city.id });
+      p.virtual = true;
+      this.lifespan[p.id] = 55 + Math.floor(chance(`${day}|${f}|tlife${i}`) * 25);
+      this.talent.newTalents++;
+      this.talent.byKind[kind.kind] = (this.talent.byKind[kind.kind] ?? 0) + 1;
+      if (STAT_KEYS.some((k) => st[k] >= 100)) { this.talent.notable++; this.note(f, `${city.name}から${kind.kind}の${name}が世に出た(能力${Math.max(...STAT_KEYS.map((k) => st[k]))})`); }
+    }
+  }
+
+  /** 年に1度:人材育成の機関を建てる(都市の数と金が足りれば。国家目標「人材の育成」の皇帝は、早く建てる) */
+  private foundInstitutions(f: string, year: number, _day: number): void {
+    if (f === this.c.playerFactionId) return;
+    const st = this.c.factionStates[f];
+    if (!st) return;
+    // 漢の皇帝に即位したあとだけ(建国期に金を使うと、軍が補えず滅ぶ回があった)。蓄えは費用の3倍と、1年分の支出が要る
+    if (this.rankOf(f) !== "emperor") return;
+    const exp12 = this.c.economy.report(f).expense.total * 12;
+    const cities = this.citiesOf(f);
+    const goal = this.openReign(f)?.goals?.includes("人材の育成");
+    const have = (this.institutions[f] ??= {});
+    for (const [k, v] of Object.entries(INSTITUTIONS)) {
+      if (have[k] !== undefined) continue;
+      if (cities < (goal ? Math.ceil(v.cities * 0.6) : v.cities) || st.gold < v.cost * 3 + exp12) continue;
+      st.gold -= v.cost;
+      have[k] = year;
+      this.note(f, `${k}を開く(${v.label})`);
+      break; // 1年に1つまで
+    }
   }
 
   // ---------------- Version 67:漢の正統・皇帝の型と固有特性・国家目標 ----------------

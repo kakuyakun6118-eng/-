@@ -757,6 +757,8 @@ export class StrategyAi {
           return { g, pw: this.strengthOf(g.id), near, cities: theirs.length };
         })
         .filter((x) => x.cities > 0 && x.near < p.reachKm * (posture === "unify" ? 2 : 1.2) * (this.goalRegion(f, x.g.id) ? 1.8 : 1) && power >= x.pw * ratioNeed * (this.goalRegion(f, x.g.id) ? 1.4 : 1))
+        // 仮想シナリオの漢(Version 68):建国期(中国本土の半分を持つまで)は、国境から450km以内の相手だけに宣戦する(遠い北方への遠征で主力を失い、都を落とされた)
+        .filter((x) => !(scenario.virtual && this.hanType(f) && this.c.court.coreShare(f) < 0.5 && x.near > 450))
         // 戦略的な関心の外の国には、宣戦しない(Version 42:本拠から遠い飛び地のそばの小国など)。漢の国家目標の地域(西域・失った都市)は、関心が薄くても候補にする
         .filter((x) => this.interestIn(f, x.g.id) >= (this.goalRegion(f, x.g.id) ? 0.08 : 0.3))
         // 西域の小国は、遠い中国本土の国には仕掛けない

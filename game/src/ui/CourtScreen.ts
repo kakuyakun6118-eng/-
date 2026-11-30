@@ -238,7 +238,13 @@ export class CourtScreen {
     const ol = this.el("ol", "court-order");
     for (const o of ct.successionOrder(f).slice(0, 8)) {
       const li = this.el("li");
-      const b = this.button(`${o.p.name}(${o.reason}${ct.age(o.p) !== null ? `・${ct.age(o.p)}歳` : ""})`, () => {
+      // Version 68:後継の候補の能力・忠誠・得意・政治の経験(役目)・家
+      const K = ["leadership", "war", "intelligence", "politics", "charisma"] as const;
+      const JP: Record<string, string> = { leadership: "統率", war: "武力", intelligence: "知力", politics: "政治", charisma: "魅力" };
+      const best = K.reduce((m, k) => (o.p[k] > o.p[m] ? k : m), K[0]);
+      const house = ct.houseOf(o.p.id);
+      const extra = `能力計${K.reduce((n, k) => n + o.p[k], 0)}・得意${JP[best]}・忠誠${Math.round(c.loyalty.loyalty[o.p.id] ?? 0)}・役目${c.postOf(o.p.id)?.label ?? "なし"}${house ? `・${house}` : ""}`;
+      const b = this.button(`${o.p.name}(${o.reason}${ct.age(o.p) !== null ? `・${ct.age(o.p)}歳` : ""}・${extra})`, () => {
         this.selected = o.p.id;
         this.render();
       }, "court-link");
@@ -295,6 +301,9 @@ export class CourtScreen {
     add("年齢", age !== null ? `${age}歳(${ct.stageOf(p)})` : "生年不明");
     add("身分", ct.royalTitle(p) || "—");
     add("君主との血縁", ct.relationToRuler(p));
+    // Version 68:宗家・分家(諸侯王の家)と、劉皓からの血統
+    const house = ct.houseOf(p.id);
+    if (house) add("家", `${house}${ct.princes[p.id] ? `(${ct.princes[p.id].title}・野心${ct.princes[p.id].ambition})` : ""}${ct.descendsFromHao(p.id) ? "・劉皓の直系" : ""}`);
     add("役目", c.postOf(p.id)?.label ?? (ct.isMinor(p) ? "未成年(役目につけない)" : "なし"));
     add("能力", `統${p.leadership} 武${p.war} 知${p.intelligence} 政${p.politics} 魅${p.charisma}`);
     add("忠誠", p.role === "ruler" ? "—" : `${Math.round(c.loyalty.loyalty[p.id] ?? 0)}`);
