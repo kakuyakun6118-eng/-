@@ -33,11 +33,12 @@ for base, f in have.items():
     rgb = im.convert('RGB'); colors = rgb.resize((32, 32)).getcolors(2000)
     if colors is not None and len(colors) < 40: problems.append(f'色の数が少なすぎる(仮の絵や図形の疑い): {f}')
     h = hashlib.sha256(rgb.tobytes()).hexdigest()
-    if h in hashes and hashes[h].split('@')[0] != pid: problems.append(f'別人に同じ画像: {f} と {have[hashes[h]]}')
+    # 同じ人物の年代・姿の差分(<人物ID>--…)は「別人」ではない(Version 69:差分の名前も人物IDに直して比べる)
+    if h in hashes and hashes[h].split('@')[0].split('--')[0] != pid: problems.append(f'別人に同じ画像: {f} と {have[hashes[h]]}')
     hashes.setdefault(h, base)
     ah = average_hash(rgb)
     for other, oh in ahash.items():
-        if other.split('@')[0] != pid and bin(ah ^ oh).count('1') <= 6: problems.append(f'別人なのに、ほぼ同じ画像: {f} と {have[other]}')
+        if other.split('@')[0].split('--')[0] != pid and bin(ah ^ oh).count('1') <= 6: problems.append(f'別人なのに、ほぼ同じ画像: {f} と {have[other]}')
     ahash[base] = ah
 missing = [k for k in need if os.path.splitext(k)[0] not in have]
 base_missing = [k for k in missing if '@' not in k]
