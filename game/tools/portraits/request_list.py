@@ -97,7 +97,7 @@ for k, v in prompts.items():
     add('中' if not var else '低', '史実の人物' + ('(年代差分)' if var else ''), pid, name, scen, v.get('gender', ''),
         '。'.join(person.split('。')[1:2]), base + '.webp', v.get('face_fiction', ''), v.get('attire', ''),
         '。'.join(person.split('。')[2:]).strip('。'),
-        f"{v.get('style', COMMON)}人物:{person}性別:{v.get('gender', '')}。装い:{v.get('attire', '')}。顔の設計(創作):{v.get('face_fiction', '')}。")
+        f"{v.get('style', COMMON)}人物:{person}性別:{v.get('gender', '')}。装い:{v.get('attire', '').rstrip('。')}。顔の設計(創作):{v.get('face_fiction', '').rstrip('。')}。")
 
 # ---------- Excel ----------
 wb = Workbook()
