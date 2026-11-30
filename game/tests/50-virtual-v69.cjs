@@ -75,14 +75,17 @@ const { chromium } = require('playwright');
   });
   check('4 指示書の固有特性12(既存の3つを含む)がそろい、どれも効果を持つ。皇統守護で継承の争いが半分。漢の正統は人物の画面の特性に出る', !r4.missing.length && !r4.labelOnly.length && r4.before === 1 && r4.after === 0.5 && /漢の正統/.test(r4.traits), r4);
 
-  // ---------- 5. 治世の評価:8分野・9段階・廟号諡号・元号・伝記(劉皓は太祖・宣武皇帝・建武) ----------
+  // ---------- 5. 治世の評価:8分野・評価の区分・廟号諡号・元号・伝記(劉皓は太祖・宣武皇帝・建武) ----------
+  // 【変更の理由】Version 70 の指示書で、評価の区分が「聖君・雄主・名君・賢君・中興の君・守成の君・凡君・暗君・暴君・亡国の君」の10区分に変わったため。
+  // 【旧仕様】Version 69 の9段階(千古一帝・一代雄主・聖君・名君・賢君・守成の君・凡君・暗君・昏君。点だけで決める)のどれか。
+  // 【新仕様】Version 70 の10区分のどれか(点に加えて、国の滅亡・反乱と民心・失地の回復・武功で決める)。8分野・廟号・諡号・元号・伝記・途中の評価の確かめは同じ(基準はゆるめていない)
   const r5 = await p.evaluate(() => { const c = window.__goko.campaign, ct = c.court;
     window.__run(360 * 3); ct.kill('vh_liu_hao', 'illness', 'テスト'); window.__run(70);
-    const r = ct.emperors[0]; const G = ['千古一帝', '一代雄主', '聖君', '名君', '賢君', '守成の君', '凡君', '暗君', '昏君'];
+    const r = ct.emperors[0]; const G = ['聖君', '雄主', '名君', '賢君', '中興の君', '守成の君', '凡君', '暗君', '暴君', '亡国の君'];
     const open = ct.emperors.find(x => x.endYear === null); const interim = open ? ct.reignInterim(open) : null;
     return { temple: r.templeName, post: r.posthumous, era: r.era, keys: Object.keys(r.areas8 ?? {}), grade: r.grade, gradeOk: G.includes(r.grade), score: r.score, bio: (r.bio ?? '').slice(0, 80), policy: r.policy, interim: interim && Object.keys(interim.areas).length };
   });
-  check('5 劉皓の治世は8分野で評価され、総合点が9段階の評価になる。廟号太祖・諡号宣武皇帝・元号建武。伝記(本紀)が記録から作られる。在位中の皇帝には途中の評価がある', r5.temple === '太祖' && r5.post === '宣武皇帝' && r5.era === '建武' && r5.keys.length === 8 && r5.gradeOk && /諱は/.test(r5.bio) && !!r5.policy && r5.interim === 8, r5);
+  check('5 劉皓の治世は8分野で評価され、総合点と治世の中身から10区分の評価になる(Version 70)。廟号太祖・諡号宣武皇帝・元号建武。伝記(本紀)が記録から作られる。在位中の皇帝には途中の評価がある', r5.temple === '太祖' && r5.post === '宣武皇帝' && r5.era === '建武' && r5.keys.length === 8 && r5.gradeOk && /諱は/.test(r5.bio) && !!r5.policy && r5.interim === 8, r5);
 
   // ---------- 6. 盛世:効果は特性と同じ上限の中。条件を満たさない月が12続けば終わり、記録が残る ----------
   const r6 = await p.evaluate(() => { const c = window.__goko.campaign, ct = c.court, V = window.__gokoVirtual;

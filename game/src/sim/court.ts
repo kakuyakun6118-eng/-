@@ -1,13 +1,13 @@
 // 皇室・王族:家系(父・母・配偶者・子女・兄弟)、正室と側室、子女の誕生と成長、後継者(皇太子)、
 // 君主の死と皇位継承、継承争いと内乱、皇帝即位、宮廷政治(安定度・外戚・廃立・簒奪)、寿命による死。
 // 血縁はすべて人物IDで記録する。史料にある親子・兄弟・婚姻は family.json、ゲーム内で生まれた人物は架空として区別する。
-import { effectsOf, factionFlat, factionMult, factionTraitEffects, LIMITS, prodOf, setDynastyHook, setLegitimacyHook } from "./virtualTraits";
+import { clearTraitCache, effectsOf, factionFlat, factionMult, factionTraitEffects, LIMITS, prodOf, setDynastyHook, setLegitimacyHook } from "./virtualTraits";
 import type { TraitEffect } from "./virtualTraits";
 import familyData from "../data/rules/family.json";
 import hanDynastyData from "../data/rules/hanDynasty.json";
 import successionRules from "../data/rules/succession.json";
 import deathData from "../data/rules/deaths.json";
-import { cityLevelOf, ledgerPerson, persons, scenario, statCap } from "../data";
+import { cityLevelOf, ledgerPerson, personById, persons, scenario, statCap } from "../data";
 import type { Person } from "../data/types";
 import type { Campaign } from "./Campaign";
 import type { Marriage } from "./diplomacy";
@@ -191,6 +191,9 @@ export interface EmperorRecord {
   failures?: string[];
   bio?: string | null;
   ageAtAccession?: number | null;
+  // ---- Version 70 ----
+  /** 即位のあと、治世の実績で得た固有特性 */
+  earned?: string[];
 }
 /** 治世の評価に使う国の状態(Version 69) */
 export interface ReignMetrics { income: number; order: number; culture: number; prestige: number; core: number; officials: number; pop: number; gold: number; troops: number; cities: number; net: number; support?: number; popCap?: number; day?: number }
@@ -198,7 +201,10 @@ export interface ReignMetrics { income: number; order: number; culture: number; 
 export const AREA_WEIGHTS: Record<string, number> = { "軍事・国防": 15, "領土・国家発展": 10, "経済・財政": 20, "民生・人口": 15, "人材・官僚制度": 10, "文化・教育": 10, "外交・国際的威信": 10, "皇統・国内安定": 10 };
 /** 総合の評価の区分(Version 69) */
 export const GRADES: [number, string][] = [[95, "千古一帝"], [90, "一代雄主"], [80, "聖君"], [70, "名君"], [60, "賢君"], [50, "守成の君"], [35, "凡君"], [20, "暗君"], [0, "昏君"]];
-export const gradeOf = (v: number): string => GRADES.find(([t]) => v >= t)![1];
+/** Version 70:評価の区分(10)。点だけでなく、治世の中身(国の滅亡・反乱と民心・失地の回復・武功)で決める。前の版の記録の区分(GRADES)は、そのまま表示する */
+export const GRADES70 = ["聖君", "雄主", "名君", "賢君", "中興の君", "守成の君", "凡君", "暗君", "暴君", "亡国の君"];
+/** 点だけの目安(在位中の途中の評価など):聖君85・名君72・賢君60・守成の君48・凡君35・暗君 */
+export const gradeOf = (v: number): string => (v >= 85 ? "聖君" : v >= 72 ? "名君" : v >= 60 ? "賢君" : v >= 48 ? "守成の君" : v >= 35 ? "凡君" : "暗君");
 /** 皇帝の型(hanDynasty.json) */
 export const HAN_TYPES = (hanDynastyData as unknown as { types: Record<string, { label: string; traits: string[]; goals: string[] }> }).types;
 const HAN_FIXED = (hanDynastyData as unknown as { fixed: Record<string, { type: string; label: string; add: string[] }> }).fixed;
@@ -1170,6 +1176,8 @@ export class Court {
 
   // ---------------- 毎月 ----------------
   monthly(): void {
+    // Version 70:治世の実績による固有特性(年に1度、1月)
+    if (scenario.virtual && this.c.calendar().month === 1) for (const g of scenario.factions) if (!g.fallen && this.hanLine(g.id)) this.earnTraits(g.id);
     const year = this.year();
     const month = this.c.calendar().month;
     // 負傷は、月に3割の見込みで治る(これまでは治らなかった)
@@ -2091,7 +2099,7 @@ export class Court {
     if (p && p.born !== null && this.c.personStatus(p.id) === "dead") rec.ageAtDeath = this.year() - p.born;
     // Version 69:即位時の国の状態の記録があれば、8分野の評価で総合点を決める(無い前の版の記録は、これまでの総合点)
     if (rec.m0 && rec.works) { rec.areas8 = this.reignAreas8(rec, rec.m1!); rec.score = this.reignTotal(rec, rec.areas8); }
-    rec.grade = gradeOf(rec.score);
+    rec.grade = this.gradeFor(rec);
     const reign = rec.endYear - rec.accYear;
     if (rec.wins) rec.achievements.push(`会戦${rec.wins}勝${rec.losses}敗`);
     if (rec.captures) rec.achievements.push(`城の攻略${rec.captures}`);
@@ -2231,6 +2239,58 @@ export class Court {
       "外交・国際的威信": cl(20 + m1.prestige * 0.5 + lim((m1.prestige - m0.prestige) * 0.8, 15) + (r.vassalized?.length ?? 0) * 4 + w.alliances * 2 + w.trade),
       "皇統・国内安定": cl((r.stabilityEnd ?? this.stability[r.factionId] ?? 60) - w.rebellions * 8 + (r.heir || r.successor ? 10 : -10) - (m1.cities === 0 ? 60 : 0)),
     };
+  }
+
+  /**
+   * Version 70:評価の区分。亡国の君(国を失った)・暴君(点が低く、反乱が続くか民心・治安が崩れた)・中興の君(大きく失った国を立て直した)・
+   * 雄主(武功で国を広げた)・ほかは点で 聖君85・名君72・賢君60・守成の君48・凡君35・暗君
+   */
+  gradeFor(rec: EmperorRecord): string {
+    const s = rec.score ?? 50, a = rec.areas8 ?? {};
+    if ((rec.citiesEnd ?? 1) === 0 || /滅/.test(rec.endReason ?? "")) return "亡国の君";
+    const reb = rec.works?.rebellions ?? 0, sup = rec.m1?.support ?? 60, ord = rec.m1?.order ?? 60;
+    if (s < 45 && (reb >= 2 || sup < 45 || ord < 45)) return "暴君";
+    const peak = Math.max(0, ...this.emperors.filter((r) => r.factionId === rec.factionId && r.gen < rec.gen).map((r) => Math.max(r.citiesStart, r.citiesEnd ?? 0)));
+    if (peak > 0 && rec.citiesStart < peak * 0.8 && (rec.citiesEnd ?? 0) >= rec.citiesStart + 3 && s >= 55) return "中興の君";
+    if ((a["軍事・国防"] ?? 0) >= 78 && s >= 70 && ((rec.conquered?.length ?? 0) >= 5 || rec.wins >= 10)) return "雄主";
+    return gradeOf(s);
+  }
+
+  /**
+   * Version 70:治世の実績で固有特性を得る(年に1度・即位から3年・1代に2つまで・特性は6つまで)。
+   * 攻略6都市→開疆拓土/会戦8勝→武略雄才/盛世→盛世之治/属国・朝貢2国→威震四夷/安定80で10年→帝国守護/人材5人→知人善任/
+   * 文化60以上で15伸ばす→文治天下/収入3割増→経世済民/失地の回復→中興之主
+   */
+  private earnTraits(f: string): void {
+    const rec = this.openReign(f);
+    const p = rec ? personById(rec.personId) : undefined;
+    if (!rec || !p || !rec.m0) return;
+    rec.earned ??= [];
+    if (rec.earned.length >= 2 || (p.traits?.length ?? 0) >= 6 || this.year() - rec.accYear < 3) return;
+    const t = this.tally[f] ?? { wins: 0, losses: 0, captures: 0, lost: 0 };
+    const wins = rec.wins + t.wins, conq = (rec.conquered?.length ?? 0) + t.captures;
+    const now = this.metricsOf(f), cnt = this.reignCounts(f), s0 = rec.startCounts;
+    const vass = Object.entries(this.c.diplo.overlord).filter(([, o]) => o === f).length - (rec.vassalsStart?.length ?? 0);
+    const peak = Math.max(0, ...this.emperors.filter((r) => r.factionId === f && r.gen < rec.gen).map((r) => Math.max(r.citiesStart, r.citiesEnd ?? 0)));
+    const cand: [boolean, string, string][] = [
+      [conq >= 6, "開疆拓土", `${conq}都市を攻め取った`], [wins >= 8, "武略雄才", `会戦に${wins}勝した`],
+      [this.goldenAges.some((g) => g.factionId === f && g.emperor === p.name && g.endYear === null), "盛世之治", "盛世を開いた"],
+      [vass >= 2, "威震四夷", `${vass}国を属国・朝貢国にした`],
+      [(this.stability[f] ?? 0) >= 80 && this.year() - rec.accYear >= 10, "帝国守護", "10年、皇室と国を安らかに保った"],
+      [!!s0 && cnt.talents - s0.talents >= 5, "知人善任", `新しい人材${cnt.talents - (s0?.talents ?? 0)}人を世に出した`],
+      [now.culture >= 60 && now.culture - rec.m0.culture >= 15, "文治天下", `文化を${now.culture}に高めた`],
+      [now.income >= rec.m0.income * 1.3, "経世済民", "国の収入を3割以上伸ばした"],
+      [peak > 0 && rec.citiesStart < peak * 0.8 && now.cities >= rec.citiesStart + 3, "中興之主", "失った地を取り戻した"],
+    ];
+    const got = cand.find(([ok, tr]) => ok && !(p.traits ?? []).includes(tr));
+    if (!got) return;
+    p.traits = [...(p.traits ?? []), got[1]];
+    this.emperorTraits[p.id] = [...p.traits];
+    rec.traits = [...p.traits];
+    rec.earned.push(got[1]);
+    clearTraitCache();
+    this.note(f, `${p.name}が治世の実績(${got[2]})により、固有特性「${got[1]}」を得る`);
+    this.chronicle(f, "固有特性", `${p.name}が治世の実績(${got[2]})により、固有特性「${got[1]}」を得る`, 2);
   }
 
   /** 総合点:8分野の配点の和。在位の短い皇帝は、50(保った)に寄せる(6年で本来の点。短い在位で極端な点にしない) */
@@ -2731,7 +2791,12 @@ export class Court {
     if (!fixed) {
       // 型の特性を1つは必ず持つ。そのあと、目標の数まで型の候補から足す
       if (!traits.some((t) => info.traits.includes(t))) { if (traits.length >= 5) traits.pop(); addOne(info.traits[Math.floor(chance(`${p.id}|tt0`) * info.traits.length)]); }
-      for (const t of info.traits) { if (traits.length >= target) break; addOne(t); }
+      // Version 70:同じ型の皇帝が同じ特性ばかりにならないように、能力に応じた特性を1つ(得意な能力から)足し、型の候補は人ごとに並べ替えて選ぶ
+      const byStat: [boolean, string][] = [[p.leadership + p.war >= 200, "神武英断"], [p.politics >= 95, "経世済民"], [p.charisma >= 95, "威震四夷"], [p.intelligence >= 100, "知人善任"], [p.politics + p.charisma >= 190, "盛世之治"], [p.leadership + p.war + p.intelligence + p.politics + p.charisma >= 540, "天命之君"]];
+      const st = byStat.filter(([ok]) => ok).map(([, t]) => t).sort((a, b) => chance(`${p.id}|bs|${a}`) - chance(`${p.id}|bs|${b}`));
+      if (st.length && traits.length < target) addOne(st[0]);
+      const pool = [...info.traits].sort((a, b) => chance(`${p.id}|tp|${a}`) - chance(`${p.id}|tp|${b}`));
+      for (const t of pool) { if (traits.length >= target) break; addOne(t); }
     }
     p.traits = traits;
     this.emperorTraits[p.id] = [...traits];

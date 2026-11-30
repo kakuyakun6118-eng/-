@@ -1,6 +1,6 @@
 // 皇室の画面(PC向け):君主・正室と側室・子女・皇太子・家系図・後継順位・皇室の安定・宮廷費・宮廷の出来事。
 // 人物を選ぶと、年齢・血縁・役目・能力・忠誠を表示する。プレイヤーの国では、婚姻・立太子・冊立・即位・慰撫ができる。
-import { factionById, persons, scenario } from "../data";
+import { factionById, personById, persons, scenario } from "../data";
 import type { Person } from "../data/types";
 import type { Campaign } from "../sim/Campaign";
 import { fillPortrait } from "./portrait";
@@ -418,9 +418,12 @@ export class CourtScreen {
   /** 歴代皇帝の詳細:固有特性の説明・漢の正統・国の補正の実際の値(在位中なら、いまの値) */
   private emperorPanel(c: Campaign, f: string, r: EmperorRecord): HTMLElement {
     const box = this.el("div", "court-emperor-detail");
+    // Version 70:劉皓は「太祖宣武皇帝」として特別に示す
+    const founder = r.personId === "vh_liu_hao";
+    if (founder) box.append(this.el("p", "court-founder", "漢太祖宣武皇帝 ― 漢室を再興した開国の皇帝(元号 建武)"));
     box.append(this.el("h4", "", `第${r.gen}代 ${r.name}(${r.type ?? "型なし"}${r.typeLabel ? `・${r.typeLabel}` : ""})`));
     const ul = this.el("ul");
-    for (const t of r.traits ?? []) ul.append(this.el("li", "", `${t}:${TRAITS[t]?.label ?? "(効果表にない)"}`));
+    for (const t of r.traits ?? []) ul.append(this.el("li", "", `${t}${(r.earned ?? []).includes(t) ? "(治世の実績で得た)" : ""}:${TRAITS[t]?.label ?? "(効果表にない)"}`));
     ul.append(this.el("li", "", `${HAN_LEGITIMACY}:${r.legit ? "あり" : "なし"}。${TRAITS[HAN_LEGITIMACY]?.label ?? ""}`));
     box.append(ul);
     if (r.endYear === null) {
@@ -431,6 +434,21 @@ export class CourtScreen {
         `外交×${prodOf(list, "amity").toFixed(2)}`, `皇族の伸び×${factionMult(list, "growth", 1, LIMITS.growth).toFixed(2)}`, `反乱×${factionMult(list, "rebellion", LIMITS.rebellion, 1).toFixed(2)}`, `人口の増え方×${factionMult(list, "pop", 1, LIMITS.pop).toFixed(2)}`];
       box.append(this.el("p", "", `いまの国の補正(重なりは上限つき):${v.join("・")}`));
     } else box.append(this.el("p", "", "在位を終えているため、国への補正は止まっています。"));
+    // Version 70:基本の記録(廟号・諡号・元号・生没年・即位の年齢・在位・父母・能力値)
+    {
+      const pp = personById(r.personId);
+      const fa = c.court.fatherOf?.(r.personId), mo = c.court.motherOf?.(r.personId);
+      const reignY = (r.endYear ?? c.calendar().year) - r.accYear;
+      const dl = this.el("dl", "court-stats");
+      const rows: [string, string][] = [["廟号・諡号", `${r.templeName ?? "(なし)"}・${r.posthumous ?? (r.endYear === null ? "(在位中)" : "(なし)")}`], ["元号", r.era || "—"],
+        ["生没年", `${r.born ?? "?"}〜${r.died ?? (r.endYear === null ? "" : "?")}年`], ["即位の年齢", r.ageAtAccession === undefined || r.ageAtAccession === null ? "記録なし" : `${r.ageAtAccession}歳`],
+        ["在位", `${r.accYear}〜${r.endYear ?? ""}年(${reignY}年${r.endYear === null ? "・在位中" : ""})`], ["父・母", `${fa ? personById(fa)?.name ?? "—" : "—"}・${mo ? personById(mo)?.name ?? "—" : "—"}`],
+        ["能力値(即位のとき)", r.stats ?? (pp ? `${pp.leadership}/${pp.war}/${pp.intelligence}/${pp.politics}/${pp.charisma}` : "記録なし")],
+        ["評価", r.endYear === null ? "在位中" : `${r.score ?? "—"}・${r.grade ?? "—"}`]];
+      for (const [k, v] of rows) dl.append(this.el("dt", "", k), this.el("dd", "", v));
+      box.append(dl);
+    }
+
     // Version 68:皇帝の個別の記録(軍事・内政・外交・皇室)と、6つの分野の評価。前の版のセーブで無い項目は「記録なし」
     const nr = "記録なし";
     const list = (xs?: string[], n = 15) => (xs === undefined ? nr : xs.length ? xs.slice(0, n).join("・") + (xs.length > n ? `ほか${xs.length - n}` : "") : "なし");
@@ -444,14 +462,16 @@ export class CourtScreen {
     };
     sec("軍事の功績", [["領土(即位→終わり)", `${r.citiesStart}→${r.citiesEnd ?? "(在位中)"}都市`], ["新しく得た都市", list(r.conquered)], ["失った都市", list(r.lostList)], ["征服した国", list(r.conqueredStates)],
       ["遠征", r.expeditions === undefined ? nr : Object.entries(r.expeditions).map(([k, n]) => `${k}${n}都市`).join("・") || "なし"], ["会戦の勝利", `${r.wins}勝${r.losses}敗`], ["最大の兵力", num(r.maxTroops)]]);
-    sec("内政の功績", [["人口", `${num(r.popStart)}→${num(r.popEnd)}`], ["国庫(金)", `${num(r.goldStart)}→${num(r.goldEnd)}`], ["兵糧の備え", num(w?.grain)], ["開いた機関", list(w?.inst)],
+    sec("内政の功績", [["人口", `${num(r.popStart)}→${num(r.popEnd)}`], ["国庫(金)", `${num(r.goldStart)}→${num(r.goldEnd)}`], ["兵力", `${num(r.troopsStart)}→${num(r.troopsEnd)}`], ["兵糧の備え", num(w?.grain)], ["開いた機関", list(w?.inst)],
       ["人材の登用(新しく出た人材)", w ? `${w.talents}人(能力100以上 ${w.notable}人)` : nr], ["教育の実績", w ? `能力の伸び 計${w.edu}` : nr], ["治安・安定", r.stabilityEnd === null ? "(在位中)" : `皇室の安定 ${r.stabilityEnd}・反乱 ${w ? w.rebellions : nr}`]]);
-    sec("外交の功績", [["同盟", w ? `${w.alliances}国` : nr], ["属国にした国", list(r.vassalized)], ["交易の協定", w ? `${w.trade}国` : nr]]);
+    // Version 70:主な戦争(王朝年表の在位中の「戦争」「主要都市の攻略」の記事)
+    const wars = (c.court.annals[f] ?? []).filter((e) => /戦争|主要都市|攻略|遠征/.test(e.kind) && e.year >= r.accYear && (r.endYear === null || e.year <= r.endYear)).slice(0, 8).map((e) => `${e.year}年 ${e.text}`);
+    sec("外交の功績", [["同盟", w ? `${w.alliances}国` : nr], ["属国にした国", list(r.vassalized)], ["交易の協定", w ? `${w.trade}国` : nr], ["主な戦争", wars.length ? wars.join(" / ") : "記録なし"]]);
     sec("皇室", [["皇后", r.empress ?? "なし"], ["妃", list(w?.consorts)], ["皇子", list(w?.children)], ["皇女", list(w?.daughters)], ["皇太子", r.heir ?? "なし"], ["分家(諸侯王)", list(w?.princes)], ["主な重臣", list(w?.ministers)]]);
     // Version 69:治世の基本方針・8分野の評価(在位中は途中の評価)・伝記
     box.append(this.el("p", "", `治世の基本方針:${r.policy ?? "記録なし"}`));
     const ev = r.endYear === null ? c.court.reignInterim(r) : r.areas8 ? { areas: r.areas8, score: r.score ?? 0 } : null;
-    if (ev) box.append(this.el("p", "", `8分野の評価${r.endYear === null ? "(途中)" : ""}:${Object.entries(AREA_WEIGHTS).map(([k, w]) => `${k}${ev.areas[k] ?? "—"}(配点${w})`).join("・")} → 総合 ${ev.score}・${gradeOf(ev.score)}`));
+    if (ev) box.append(this.el("p", "", `8分野の評価${r.endYear === null ? "(途中)" : ""}:${Object.entries(AREA_WEIGHTS).map(([k, w]) => `${k}${ev.areas[k] ?? "—"}(配点${w})`).join("・")} → 総合 ${ev.score}・${r.endYear === null ? `${gradeOf(ev.score)}(点の目安)` : r.grade ?? gradeOf(ev.score)}`));
     else if (r.areas) box.append(this.el("p", "", `6つの分野の評価(前の版):${Object.entries(r.areas).map(([k, v]) => `${k}${v}`).join("・")} → ${r.title}。8分野の評価:記録なし`));
     else box.append(this.el("p", "", r.endYear === null ? "評価:記録なし" : "8分野の評価:記録なし(前の版のセーブ)"));
     if (r.endYear !== null) box.append(this.el("p", "court-bio", r.bio ? `【本紀】${r.bio}` : "伝記:記録なし"));
