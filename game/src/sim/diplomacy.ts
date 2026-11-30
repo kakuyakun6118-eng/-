@@ -288,6 +288,7 @@ export class Diplomacy {
     if (cmd === "war") {
       if (rel === "war") return { ok: false, text: "すでに戦争中です" };
       this.c.setRelation(me, target, "war");
+      this.c.court.noteWar?.(me, target);
       this.c.addNews(`${me_}が${name}に宣戦しました${["alliance", "nonaggression"].includes(rel) ? "(条約を破って)" : ""}`);
       this.log(me, target, `${me_}が宣戦`);
       return { ok: true, text: `${name}に宣戦しました` };

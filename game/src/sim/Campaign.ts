@@ -2044,6 +2044,7 @@ export class Campaign {
     this.loyalty.reevaluate(from, `${p.name}の反乱`);
     this.loyalty.noteRulerChange(from);
     this.addNews(`${old.name}の${p.name}が${base.city.name}で${why}、「${nf.name}」を建てて${title}を称しました`);
+    this.court.noteSecession?.(from, p.name, nf.name);
     this.history?.log("state", `${p.name}が${base.city.name}で${why}「${nf.name}」を建てた`);
     return true;
   }
@@ -2233,6 +2234,7 @@ export class Campaign {
     // 王朝年表(仮想シナリオ):漢が国を滅ぼした・漢が滅びた
     if (scenario.virtual) {
       const fn = factionName(factionId);
+      if (factionId === "jin") this.court.noteJinFall?.(captor);
       if (captor && this.court.isLegitEmperor(captor)) { this.court.chronicle(captor, "征服", `${fn}を滅ぼす`, 2); const rr = this.court.openReign(captor); if (rr?.conqueredStates) rr.conqueredStates.push(fn); }
       if (old.bloodline === "xuandi") this.court.chronicle(factionId, "滅亡", `${fn}が滅びる(${old.name}の代)`, 3);
     }

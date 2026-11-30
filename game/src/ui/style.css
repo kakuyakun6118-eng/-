@@ -4468,3 +4468,13 @@ select:focus-visible {
 .court-emperor-detail h5 { margin: 6px 0 2px; font-size: 12px; color: #d9b36a; }
 .court-annals { max-height: 260px; overflow-y: auto; font-size: 12px; padding-left: 16px; }
 .court-annal-major { font-weight: bold; color: #f0d090; }
+/* Version 69:王朝の記録(漢朝実録・歴代皇帝・皇統譜・盛世) */
+.court-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
+.court-tab { padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(200, 170, 110, 0.5); background: rgba(40, 30, 20, 0.5); color: inherit; cursor: pointer; }
+.court-tab.on { background: rgba(160, 110, 40, 0.75); font-weight: bold; }
+.court-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 6px; font-size: 13px; }
+.court-filter select { margin-left: 4px; max-width: 220px; }
+.court-royals { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.court-royals th, .court-royals td { border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 2px 6px; text-align: left; }
+.court-bio { line-height: 1.7; font-size: 13px; background: rgba(0, 0, 0, 0.2); padding: 6px 8px; border-radius: 6px; }
+.court-dynasty .court-annals { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }

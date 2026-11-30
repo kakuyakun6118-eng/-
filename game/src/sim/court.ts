@@ -7,7 +7,7 @@ import familyData from "../data/rules/family.json";
 import hanDynastyData from "../data/rules/hanDynasty.json";
 import successionRules from "../data/rules/succession.json";
 import deathData from "../data/rules/deaths.json";
-import { ledgerPerson, persons, scenario, statCap } from "../data";
+import { cityLevelOf, ledgerPerson, persons, scenario, statCap } from "../data";
 import type { Person } from "../data/types";
 import type { Campaign } from "./Campaign";
 import type { Marriage } from "./diplomacy";
@@ -880,6 +880,7 @@ export class Court {
     const f = h.factionId;
     if (kind === "primary") {
       this.counts.primaries++;
+      if (scenario.virtual && h.role === "ruler" && h.bloodline === "xuandi") this.chronicle(f, "皇后", `${w.name}を${this.rankOf(f) === "emperor" ? "皇后" : "王后"}に立てる`, 2);
       this.addStability(f, 5);
     } else this.counts.concubines++;
     this.c.diplo.counts.marriages++;
@@ -1108,6 +1109,8 @@ export class Court {
     if (!cl || cl.factionId !== pc.f) return;
     if (this.c.secede(cl.id, "皇位を主張して")) {
       this.counts.civilWars++;
+      this.markUnrest(pc.f);
+      this.chronicle(pc.f, "反乱", `内乱:${cl.name}が皇位を主張して自立する`, 3);
       this.note(pc.f, `内乱:${cl.name}が皇位を主張して自立`);
       const nf = scenario.factions.find((x) => x.ruler === cl.name && x.founded?.from === pc.f);
       if (nf) {
@@ -1443,6 +1446,7 @@ export class Court {
       this.counts.historicBirths++;
       this.counts.births++;
       this.note(fa.factionId, `${fa.name}と${mo.name}に${p.gender === "female" ? "女子" : "男子"} ${p.name}が生まれる(宣帝の血統)`);
+      if (scenario.virtual) this.chronicle(fa.factionId, "皇族の誕生", `${fa.name}に${p.gender === "female" ? "皇女" : "皇子"} ${p.name}が生まれる`, fa.role === "ruler" ? 2 : 1);
       this.c.addNews(`${scenario.factions.find((x) => x.id === fa.factionId)?.name}の${fa.name}に、${p.name}が生まれました`);
     }
   }
@@ -1510,6 +1514,7 @@ export class Court {
       }
       this.counts.births++;
       this.note(h.factionId, `${h.name}と${w.name}に${male ? "男子" : "女子"} ${child.name}が生まれる(架空)`);
+      if (scenario.virtual && child.bloodline === "xuandi") this.chronicle(h.factionId, "皇族の誕生", `${h.name}に${male ? "男子" : "女子"} ${child.name}が生まれる${child.bio?.includes("天賦の才") ? "(天賦の才)" : ""}`, h.role === "ruler" ? 2 : 1);
       if (h.role === "ruler") this.c.addNews(`${scenario.factions.find((x) => x.id === h.factionId)?.name}の${h.name}に、${male ? "男子" : "女子"}${child.name}が生まれました(架空の人物)`);
     }
   }
@@ -1953,6 +1958,14 @@ export class Court {
         if (region) { r.expeditions ??= {}; r.expeditions[region] = (r.expeditions[region] ?? 0) + 1; }
       }
     }
+    // 主要都市(Version 69):規模の大きい都市(格3以上)を攻め落とした・失ったことを、漢の国の年表に記す
+    if (captured && city && scenario.virtual) {
+      const big = this.c.cities.find((k) => k.id === city.id);
+      if (big && cityLevelOf(big) >= 3) {
+        if (win && this.hanLine(win)) this.chronicle(win, "主要都市の攻略", `${scenario.factions.find((g) => g.id === lose)?.name ?? ""}の${city.name}を攻め落とす`, 2);
+        if (lose && this.hanLine(lose)) this.chronicle(lose, "主要都市の攻略", `${city.name}を${scenario.factions.find((g) => g.id === win)?.name ?? ""}に奪われる`, 2);
+      }
+    }
     // 威信(Version 69):都市を攻め落とせば上がり、失えば下がる
     if (captured) { this.notePrestige(win, 1.5); this.notePrestige(lose, -2); }
     // 会戦は勝ち負けを、攻城(城の攻略)は攻略と喪失を数える(二重には数えない)
@@ -2010,6 +2023,8 @@ export class Court {
     this.setTitle(p.id, "漢皇帝");
     this.note(f, `${p.name}が漢の第${gen}代皇帝に即位(元号 ${era})`);
     this.chronicle(f, "皇位", `${p.name}が漢の第${gen}代皇帝に即位する(元号 ${era}・${rec.type ?? ""})`, 3);
+    this.chronicle(f, "改元", `元号を${era}と改める`, 2);
+    if (rec.policy) this.chronicle(f, "国家の改革", `治世の基本方針を「${rec.policy}」と定める(${rec.type ?? ""})`, 1);
     return rec;
   }
 
@@ -2267,6 +2282,26 @@ export class Court {
     this.cultureWorks[f] = Math.min(30, (this.cultureWorks[f] ?? 0) + gold / (1500 + 150 * n));
   }
 
+  /** 大きな戦争(Version 69):漢の国が、国力の半分以上の国と戦争を始めたら、年表に記す */
+  noteWar(a: string, b: string): void {
+    if (!scenario.virtual) return;
+    const pw = (x: string) => this.c.strategy.strengthOf(x);
+    for (const [me, other] of [[a, b], [b, a]] as const) {
+      if (!this.hanLine(me)) continue;
+      if (pw(other) >= pw(me) * 0.5) this.chronicle(me, "戦争", me === a ? `${scenario.factions.find((g) => g.id === other)?.name ?? other}に宣戦する(大きな戦争)` : `${scenario.factions.find((g) => g.id === other)?.name ?? other}が攻めてくる(大きな戦争)`, 2);
+    }
+  }
+  /** 反乱(Version 69):漢の国から家臣が自立したら、年表と盛世の条件に記す */
+  noteSecession(from: string, who: string, state: string): void {
+    if (!scenario.virtual || !this.hanLine(from)) return;
+    this.markUnrest(from);
+    this.chronicle(from, "反乱", `${who}が背いて「${state}」を建てる`, 2);
+  }
+  /** 西晋の滅亡(Version 69):漢の国の年表に記す */
+  noteJinFall(by: string | null): void {
+    if (!scenario.virtual) return;
+    for (const g of scenario.factions) if (!g.fallen && this.hanLine(g.id)) this.chronicle(g.id, "西晋の滅亡", `西晋が滅びる${by ? `(${scenario.factions.find((x) => x.id === by)?.name ?? by}による)` : ""}`, 3);
+  }
   /** 内乱・反乱・継承の争いがあったことを記す(盛世の条件に使う) */
   markUnrest(f: string): void {
     (this.ageState[f] ??= { good: 0, bad: 0 });
