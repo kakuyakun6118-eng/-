@@ -10,7 +10,10 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'docs', 'v69-portrait-ledger.xlsx')
 have = {os.path.splitext(f)[0] for f in os.listdir(os.path.join(ROOT, 'public', 'portraits'))}
 rows = []
+seen = set()
 def add(pid, name, age, rank, scene, file, done=None):
+    if file in seen: return
+    seen.add(file)
     reg = os.path.splitext(file)[0] in have
     rows.append([pid, name, age, rank, scene, file, '済' if (done if done is not None else reg) else '未制作', '登録済み' if reg else '未登録'])
 # 劉皓の6種類と基本の絵

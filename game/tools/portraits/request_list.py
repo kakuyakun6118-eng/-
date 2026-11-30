@@ -118,7 +118,7 @@ V69 = [
   ("yang_jian", "楊堅(ようけん)", "男性", "581年ごろ・40歳・隋の文帝", "額の広い威厳ある顔、切れ長の目、整えた長いひげ", "黄色を基調とした皇帝の礼服と冕冠"),
 ]
 for pid, name, gender, stage, look, dress in V69:
-    if pid in have: continue
+    if pid in have or f'{pid}.webp' in prompts: continue  # prompts.json にあれば、史実の人物の欄に出る
     add('中', 'Version 69 の史実の人物', pid, name, '史実(南北朝)', gender, stage, pid + '.webp', look, dress, '史料にもとづく顔ではなく、描き分けのための創作',
         f'{STYLE6}人物:{name}({gender}・{stage})。顔:{look}。装い:{dress}。この顔立ちは描き分けのための創作で、史料にもとづくものではありません。')
 

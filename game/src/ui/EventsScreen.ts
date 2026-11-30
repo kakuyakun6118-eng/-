@@ -25,11 +25,14 @@ export class EventsScreen {
   constructor(private readonly root: HTMLElement, private readonly actions: EventsActions) {
     (root.querySelector(".events-close") as HTMLElement).addEventListener("click", () => (this.root.hidden = true));
     (root.querySelector(".ev-filter") as HTMLSelectElement).addEventListener("change", () => this.render());
+    // 表示の切り替え(Version 69):歴史イベントの一覧 / 天下の歴史(史実との比較・6つの判定・各国の建国と滅亡)
+    (root.querySelector(".ev-view") as HTMLSelectElement | null)?.addEventListener("change", () => this.render());
   }
 
   open(filter?: string): void {
     this.root.hidden = false;
-    if (filter) (this.root.querySelector(".ev-filter") as HTMLSelectElement).value = filter;
+    const view = this.root.querySelector(".ev-view") as HTMLSelectElement | null;
+    if (view) view.value = filter ?? "list";
     this.render();
   }
 
@@ -41,8 +44,10 @@ export class EventsScreen {
     const c = this.actions.campaign();
     const h = c.history;
     const filter = (this.root.querySelector(".ev-filter") as HTMLSelectElement).value;
-    if (filter === "world" || filter.startsWith("dev-")) return this.renderWorld(filter);
-    if (filter === "states") return this.renderStates();
+    const view = (this.root.querySelector(".ev-view") as HTMLSelectElement | null)?.value ?? "list";
+    (this.root.querySelector(".ev-filter") as HTMLSelectElement).hidden = view !== "list";
+    if (view === "world" || view.startsWith("dev-")) return this.renderWorld(view);
+    if (view === "states") return this.renderStates();
     const rows = h.defs.map((d) => ({ d, st: h.listState(d), cats: categoriesOf(d) }));
     const shown = rows.filter(({ d, st, cats }) =>
       filter === "all" ? true
