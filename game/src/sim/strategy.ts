@@ -237,6 +237,13 @@ export class StrategyAi {
   /** Version 70:楚・漢の段階的な国家戦略の状態と、停滞の検知の記録 */
   hanState: Record<string, HanState> = {};
   hanStallLog: Record<string, HanStallEntry[]> = {};
+  /** 試験用(Version 70 の史実の再現の試験B):楚・漢が攻めてよい都市(荊州の周辺だけで動く)。null なら制限なし。セーブには残さない */
+  testOnlyCities: Set<string> | null = null;
+  /** 試験の制限の中で、その国を攻めてよいか */
+  private hanMayTarget(f: string, g: string): boolean {
+    if (!this.testOnlyCities || !this.hanType(f)) return true;
+    return this.citiesOf(g).some((k) => this.testOnlyCities!.has(k.id));
+  }
   /** その月の攻略目標の都市(段階・経路・西晋の都市。セーブには残さない。毎月作り直す) */
   private hanGoalSet: Record<string, Set<string>> = {};
   /** 攻めて失敗した目標(勢力|都市 → 日)。1年は同じ目標を選ばない */
@@ -672,7 +679,7 @@ export class StrategyAi {
         this.note(f, `漢室再興の使命:西晋の残りの朝廷(${jinN}都市)に${r.ok ? "降伏を求め、受け入れられた" : r2.ok ? "降伏を断られ、臣従を受け入れさせた" : "降伏・臣従を求めたが、断られた"}`);
         if (r.ok) this.c.addNews(`西晋の残りの朝廷が${this.name(f)}に降伏しました`);
       }
-      if (this.jinAlive() && rel !== "war" && this.c.diplo.overlord["jin"] !== f) {
+      if (this.jinAlive() && rel !== "war" && this.c.diplo.overlord["jin"] !== f && this.hanMayTarget(f, "jin")) {
         const jinCities = this.citiesOf("jin").filter((k) => k.kind !== "pass").length;
         const remnant = jinCities <= HAN_PLAN.mission.remnantCities;
         const busy = scenario.factions.some((h) => h.id !== f && h.id !== "jin" && this.isLive(h.id) && this.c.atWar("jin", h.id));
@@ -1271,7 +1278,7 @@ export class StrategyAi {
         const rel = this.c.relationOf(f, o);
         if (rel === "war" || rel === "alliance" || this.c.relationAge(f, o) < 180) continue;
         // Version 70:実際の戦いの力で比べる(双方を同じ式で)
-        if (this.warPower(f) >= this.warPower(o) * 1.2) {
+        if (this.hanMayTarget(f, o) && this.warPower(f) >= this.warPower(o) * 1.2) {
           const r = this.c.diplo.act(f, o, "war");
           if (r.ok) {
             this.st(f).wars++;
@@ -1286,7 +1293,7 @@ export class StrategyAi {
         const rival = scenario.factions.filter((g) => g.id !== f && !g.passive && this.isLive(g.id) && this.c.diplo.overlord[g.id] !== f && !["alliance", "vassal", "war"].includes(this.c.relationOf(f, g.id))
           && this.c.relationAge(f, g.id) >= 180 && this.c.diplo.neighbors(f, g.id) && this.citiesOf(g.id).some((k) => k.lon >= 100))
           .sort((a, b) => this.strengthOf(b.id) - this.strengthOf(a.id))[0];
-        if (rival && this.warPower(f) >= this.warPower(rival.id) * 1.1 && this.c.diplo.act(f, rival.id, "war").ok) {
+        if (rival && this.hanMayTarget(f, rival.id) && this.warPower(f) >= this.warPower(rival.id) * 1.1 && this.c.diplo.act(f, rival.id, "war").ok) {
           this.st(f).wars++;
           this.note(f, `天下統一のため、${rival.name}に宣戦(漢の都はすでに手中にある)`);
         }
@@ -1326,7 +1333,7 @@ export class StrategyAi {
       const cands = scenario.factions
         .filter((g) => !g.fallen && !g.passive && g.id !== f && !allies.includes(g))
         .filter((g) => !["war", "alliance", "nonaggression", "vassal"].includes(this.c.relationOf(f, g.id)) && this.c.diplo.overlord[g.id] !== f && this.c.diplo.overlord[f] !== g.id)
-        .filter((g) => this.c.relationAge(f, g.id) >= 360)
+        .filter((g) => this.c.relationAge(f, g.id) >= 360 && this.hanMayTarget(f, g.id))
         .map((g) => {
           const theirs = this.citiesOf(g.id);
           const near = theirs.length ? Math.min(...theirs.map((t) => Math.min(...mine.map((m) => distanceKm(m, t))))) : 9999;
@@ -2008,6 +2015,7 @@ export class StrategyAi {
       const longReach = this.hanRemnantCity(f, city.id) ? HAN_PLAN.mission.remnantReach : 1;
       if (nearestMine > reach * longReach || dist > reach * 2.2 * longReach) { reject("目標が遠すぎる"); continue; }
       if (this.hanBlocked(f, city.id)) { reject("繰り返し失敗した目標"); continue; }
+      if (this.testOnlyCities && this.hanType(f) && !this.testOnlyCities.has(city.id)) { reject("試験:荊州の周辺だけで動く"); continue; }
       // 最近(1年以内に)攻めて失敗した目標は、しばらく選ばない
       const failedAt = this.failed[`${f}|${city.id}`];
       if (failedAt !== undefined && this.c.day - failedAt < 360) { reject("最近失敗した目標"); continue; }

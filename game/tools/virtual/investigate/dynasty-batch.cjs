@@ -21,12 +21,16 @@ const fs = require('fs');
     else g.changeSettings({ historyMode: hmode || 'normal' });
     const F = 'chu', K = ['leadership', 'war', 'intelligence', 'politics', 'charisma'];
     if (mode === 'noHan') { const cf = D.scenario.factions.find((f) => f.id === F); cf.passive = true; }
+    // Version 70 の史実の再現の試験:B 楚・漢は荊州の周辺だけで動く/E 楚・漢がいない(楚の都市は西晋に戻し、楚の人物は世にいない)
+    if (mode === 'jingzhou') c.strategy.testOnlyCities = new Set(['xiangyang', 'jiangling', 'wan', 'wuchang', 'xinye', 'changsha', 'shangyong', 'yongan', 'runan']);
+    if (mode === 'noChu') { for (const k of c.cities) if (D.scenario.cityOwners[k.id] === F) D.scenario.cityOwners[k.id] = 'jin'; for (const x of D.persons.filter((x) => x.factionId === F)) { x.factionId = ''; if (c.personStatus(x.id) !== 'dead') c.court.kill(x.id, 'illness', '試験:楚・漢のいない世界'); } const cf = D.scenario.factions.find((f) => f.id === F); cf.fallen = true; cf.passive = true; }
     const heapTrace = [];
     const fn = (f) => D.scenario.factions.find((x) => x.id === f)?.name ?? f;
     const cityN = () => c.cities.filter((k) => k.kind !== 'pass' && D.scenario.cityOwners[k.id] === F).length;
     const power = () => { let pop = 0, troops = 0; for (const k of c.cities) { if (D.scenario.cityOwners[k.id] !== F) continue; const st = c.cityStates[k.id]; pop += st?.pop ?? k.population ?? 0; troops += st?.garrison ?? 0; } for (const s of c.armies) if (s.army.factionId === F) troops += s.army.troops.infantry + s.army.troops.cavalry + s.army.troops.archer; return { cities: cityN(), pop: Math.round(pop), troops: Math.round(troops), gold: Math.round(c.factionStates[F]?.gold ?? 0) }; };
     const core = () => { const ex = new Set(['wandu', 'pyongyang', 'hanseong', 'geumseong', 'tuyuhunting']); const cc = c.cities.filter((k) => k.kind !== 'pass' && k.lon >= 96 && !ex.has(k.id) && !k.nomad); return cc.filter((k) => D.scenario.cityOwners[k.id] === F).length / cc.length; };
     const out = { observe, trace: [], decades: [], rulers: [], succession: [], fell: null, maxCities: 0, maxCore: 0, anomalies: [], switches: [] };
+    const deadSet = new Set(), revived = new Set();
     let lastRuler = null; const pendingSucc = []; let lm = -1; const h = c.history; const d0 = c.day; let n = 0; let ly = c.calendar().year;
     out.decades.push({ y: c.calendar().year, ...power() });
     while (c.day - d0 < years * 360 && n++ < 2e7) {
@@ -45,7 +49,7 @@ const fs = require('fs');
       for (const ps of pendingSucc) if (!ps.after && m - ps.at >= 12) { ps.after = power(); out.succession.push(ps); }
       const cn = cityN(); out.maxCities = Math.max(out.maxCities, cn); out.maxCore = Math.max(out.maxCore, core());
       if (!out.fell && (D.scenario.factions.find((f) => f.id === F).fallen || c.isFallen?.(F))) out.fell = c.dateText();
-      const y = c.calendar().year; if (y !== ly) { ly = y; if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() }); if ((y - 304) % 100 === 0 && performance.memory) heapTrace.push([y, Math.round(performance.memory.usedJSHeapSize / 1048576)]);
+      const y = c.calendar().year; if (y !== ly) { ly = y; { for (const x of D.persons) { const ps = c.personStatus(x.id); if (ps === 'dead') deadSet.add(x.id); else if (deadSet.has(x.id) && ps === 'active') revived.add(x.id); } } if ((y - 304) % 10 === 0) out.decades.push({ y, ...power() }); if ((y - 304) % 100 === 0 && performance.memory) heapTrace.push([y, Math.round(performance.memory.usedJSHeapSize / 1048576)]);
         // 年ごとの判断の記録(方針・戦争の相手・最後の判断の記録)
         const post = c.strategy.posture?.[F]; const wars = D.scenario.factions.filter((x) => x.id !== F && !x.fallen && c.atWar(F, x.id)).map((x) => x.name);
         out.trace.push({ y, phase: c.strategy.hanPhase ? c.strategy.hanPhase(F) : null, cities: cityN(), troops: power().troops, gold: power().gold, ruler: c.rulerOf(F)?.name ?? null, posture: post?.posture ?? null, why: (post?.reason ?? '').slice(0, 80), wars, log: (c.strategy.log ?? []).filter((l) => l.factionId === F).slice(-4).map((l) => l.date + ' ' + l.text.slice(0, 100)) }); }
@@ -79,6 +83,11 @@ const fs = require('fs');
     if (c.history.state7) { out.state7 = c.history.defs.filter((d) => !d.virtual).map((d) => { const x = c.history.state7(d); return [d.id, d.year, x.state, x.cause, x.why.slice(0, 60)]; }); }
     if (c.history.agents) out.agents = Object.fromEntries(Object.entries(c.history.agents.status).map(([k, v]) => [k, [v.state, v.why.slice(0, 60)]]));
     out.histMode = c.historyMode;
+    // Version 70:人物の重複・復活、皇帝の固有特性の適用(効果表にある・3〜6個)
+    { const ids = D.persons.map((x) => x.id); out.dupPersons = ids.filter((x, i) => ids.indexOf(x) !== i).slice(0, 10); out.revived = [...revived].slice(0, 10);
+      const T = V?.TRAITS ?? {}; const emps = (ct.emperors ?? []).filter((r) => r.factionId === F);
+      out.traitCheck = { n: emps.length, ok: emps.filter((r) => (r.traits ?? []).length >= 3 && (r.traits ?? []).length <= (r.personId === 'vh_liu_hao' ? 99 : 6) && (r.traits ?? []).every((t) => !!T[t])).length, unknown: [...new Set(emps.flatMap((r) => (r.traits ?? []).filter((t) => !T[t])))].slice(0, 10) }; }
+    out.hanStallCount = (c.strategy.hanStallLog?.[F] ?? []).length;
     // Version 70:帝国の運営(指標・改革・災害・宮廷政治)
     if (c.empire) { out.empire = { indices: c.empire.indices(F), reforms: c.empire.st[F]?.reforms ?? {}, disasters: c.empire.disasters.filter((d) => d.f === F).map((d) => [d.y, d.label, d.choice, d.popLost]), allDisasters: c.empire.disasters.length, politics: c.empire.politics.filter((p) => p.f === F).map((p) => [p.y, p.kind]) }; }
     out.emperorYear = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.accYear)[0] ?? null;

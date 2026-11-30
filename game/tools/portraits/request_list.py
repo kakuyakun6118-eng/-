@@ -42,7 +42,6 @@ hao = [
 ]
 for key, stage, use, dress, face, extra in hao:
     f = f'vh_liu_hao--{key}'
-    if f in have: continue
     add('最優先', '劉皓の差分', 'vh_liu_hao', '劉皓(りゅうこう)', '炎漢再興(架空)', '男性', stage, f + '.webp',
         HAO_LOOK + '。表情:' + face, dress, (use + '。' + extra).rstrip('。'),
         f'{COMMON}{VIRTUAL_NOTE}人物:劉皓。{stage}。{HAO_LOOK}。装い:{dress}。表情:{face}。{HAO_ALREADY}。')
@@ -56,7 +55,6 @@ for line in ledger:
     c = [x.strip() for x in line.strip().strip('|').split('|')]
     if not line.startswith('| VH') or len(c) < 13: continue
     num, pid, name, age, prio, face, hair, body, dress, deco, expr, comp, state = c[:13]
-    if pid in have: continue
     p = pinfo.get(pid, {})
     gender = '女性' if p.get('gender') == 'female' else '男性'
     title = p.get('title') or ''
@@ -76,7 +74,6 @@ for line in ledger:
     num, pid, name, era, agehint, face, feat, dress, expr, state = c[:10]
     key = {'幼年': 'child', '青年': 'youth', '壮年': 'prime', '老年': 'old'}.get(era, era)
     f = f'{pid}--{key}'
-    if f in have: continue
     p = pinfo.get(pid, {})
     gender = '女性' if p.get('gender') == 'female' else '男性'
     note = '子どもの肖像です。年齢にふさわしい、健やかで品のある姿にしてください。' if era == '幼年' else ''
@@ -89,7 +86,6 @@ for line in ledger:
 prompts = json.load(open(os.path.join(ROOT, 'docs', 'portraits', 'prompts.json'), encoding='utf-8'))['prompts']
 for k, v in prompts.items():
     base = os.path.splitext(k)[0]
-    if base in have: continue
     pid, _, var = base.partition('@')
     person = v.get('person', '')
     name = person.split('。')[0]
@@ -118,7 +114,7 @@ V69 = [
   ("yang_jian", "楊堅(ようけん)", "男性", "581年ごろ・40歳・隋の文帝", "額の広い威厳ある顔、切れ長の目、整えた長いひげ", "黄色を基調とした皇帝の礼服と冕冠"),
 ]
 for pid, name, gender, stage, look, dress in V69:
-    if pid in have or f'{pid}.webp' in prompts: continue  # prompts.json にあれば、史実の人物の欄に出る
+    if f'{pid}.webp' in prompts: continue  # prompts.json にあれば、史実の人物の欄に出る
     add('中', 'Version 69 の史実の人物', pid, name, '史実(南北朝)', gender, stage, pid + '.webp', look, dress, '史料にもとづく顔ではなく、描き分けのための創作',
         f'{STYLE6}人物:{name}({gender}・{stage})。顔:{look}。装い:{dress}。この顔立ちは描き分けのための創作で、史料にもとづくものではありません。')
 
@@ -140,10 +136,65 @@ EVENT_IMG = [
 ]
 EV_STYLE = '写実的で重厚な歴史画(油彩のような質感)。横長(16:9)。人物の顔は小さく、場面の雰囲気を描く。文字・印・枠・透かしは入れない。時代(4〜6世紀の中国)に合わない装い(明・清の官服、近世の甲冑、日本式の兜、西洋の鎧)は描かない。'
 for eid, ename, scene in EVENT_IMG:
-    if eid in have: continue
     add('低', '歴史事件の一枚絵', eid, ename, '天下の歴史(事件の画面)', '—', '場面', eid + '.webp', scene, '—', '重要な歴史事件の画面で使う予定の一枚絵(いまのゲームでは使っていない。未制作)',
         f'{EV_STYLE}場面:{ename}。{scene}。')
 
+# ---------- Version 70:制作番号(変えない)と台帳の列 ----------
+NUMF = os.path.join(ROOT, 'docs', 'portraits', 'request_numbers.json')
+numdata = json.load(open(NUMF, encoding='utf-8')) if os.path.exists(NUMF) else {'numbers': {}}
+nums = numdata['numbers']
+ev_have = {os.path.splitext(f)[0] for f in os.listdir(os.path.join(ROOT, 'public', 'events'))} if os.path.isdir(os.path.join(ROOT, 'public', 'events')) else set()
+order = {'最優先': 0, '高': 1, '中': 2, '低': 3}
+gorder = {'劉皓の差分': 0, '炎漢再興の人物': 1, '皇族の年代別': 2, '史実の人物': 3, '史実の人物(年代差分)': 4, 'Version 69 の史実の人物': 5, '歴史事件の一枚絵': 6}
+rows.sort(key=lambda r: (order[r['prio']], gorder[r['group']]))
+seen = set(); uniq = []
+for r in rows:
+    if r['file'] in seen: continue
+    seen.add(r['file']); uniq.append(r)
+rows = uniq
+nxt = max([0] + list(nums.values())) + 1
+for r in rows:
+    if r['file'] not in nums: nums[r['file']] = nxt; nxt += 1
+    r['no'] = nums[r['file']]
+    base = os.path.splitext(r['file'])[0]
+    r['done'] = base in have or base in ev_have
+json.dump({'_note': numdata.get('_note', '肖像の制作番号(変えない。新しい絵は末尾に足す)'), 'numbers': nums}, open(NUMF, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+rows.sort(key=lambda r: r['no'])
+# 人物のデータ(所属・民・役職)
+allp = {}
+for fn in ('s317.persons.json', 'persons.extra.json', 'persons.virtual.json'):
+    d = json.load(open(os.path.join(ROOT, 'src', 'data', 'scenarios', fn), encoding='utf-8'))
+    for x in (d if isinstance(d, list) else d['persons']): allp.setdefault(x['id'], x)
+STATES = ['北魏', '東魏', '西魏', '北斉', '北周', '隋', '陳', '梁', '南斉', '劉宋', '東晋', '西晋', '後趙', '前趙', '前燕', '後燕', '南燕', '北燕', '西燕', '前秦', '後秦', '西秦', '前涼', '後涼', '北涼', '南涼', '西涼', '成漢', '柔然', '高句麗', '百済', '新羅', '吐谷渾', '夏', '代', '宋', '晋', '燕', '秦', '涼', '趙', '魏', '漢', '楚']
+def state_of(r):
+    if r['pid'].startswith('vh_'): return '楚・漢(劉皓の国)'
+    if r['group'] == '歴史事件の一枚絵': return '—'
+    p = allp.get(r['pid'], {})
+    text = ' '.join([r['name'], r['stage'], r['extra'], p.get('title', ''), p.get('bio', '')[:60]])
+    for st in STATES:
+        if st in text: return st
+    return '(シナリオによる)'
+def banner_of(st):
+    if st.startswith('楚・漢'): return '楚(即位の前)/漢(即位のあと)'
+    if st in ('—', '(シナリオによる)'): return st if st == '—' else '所属の国の旗'
+    return f'「{st[-1]}」の字の旗'
+def phrases(text, pat):
+    ps = [x for x in re.split(r'[、。・]', text or '') if re.search(pat, x)]
+    return '・'.join(ps) if ps else ''
+def direction(r):
+    if r['pid'] == 'vh_liu_hao': return '歴代で最も美しい若き覇王(気品と威厳)'
+    if r['group'] == '皇族の年代別': return '劉皓の血筋を感じさせる整った顔立ちと品格(同じ人物の年代差を保つ)'
+    if r['gender'] == '女性': return '気品ある成人の美しさ(実在の人物・既存の作品に似せない)'
+    if r['group'] == '歴史事件の一枚絵': return '重厚な歴史画の雰囲気'
+    return '写実的で重厚な威厳(美化しすぎない。人物ごとに描き分ける)'
+def variants(r):
+    if r['pid'] == 'vh_liu_hao': return '青年・楚王/青年・戦場/壮年・皇帝・宮廷/壮年・皇帝・戦場/老年・皇帝・宮廷/老年・皇帝・戦場(この行はその1枚)'
+    if r['group'] == '皇族の年代別': return '幼年・青年・壮年・老年(この行はその1枚)'
+    if '年代差分' in r['group']: return 'シナリオの年代ごとの差分(この行はその1枚)'
+    if r['group'] == '歴史事件の一枚絵': return '横長の一枚絵(16:9)'
+    return '基本の1枚'
+
+# ---------- Excel ----------
 # ---------- Excel ----------
 wb = Workbook()
 ws0 = wb.active
@@ -151,15 +202,15 @@ ws0.title = '説明'
 info = [
     ['武将・人物の肖像の制作依頼の一覧(五胡乱華)'],
     [''],
-    ['使い方', '「未制作の一覧」の「ChatGPTへの指示文」の欄をそのまま貼り付けると、1枚ずつ作れます。1回に1人(1枚)ずつ頼んでください。'],
+    ['使い方', '「制作台帳」の「ChatGPTへの指示文」の欄をそのまま貼り付けると、1枚ずつ作れます。1回に1人(1枚)ずつ頼んでください。'],
     ['できた絵', '「ファイル名」の名前で保存してください(.webp でも .png でも可)。取り込みのときに、256×256 の正方形にそろえます。'],
     ['共通の決まり', COMMON],
     ['架空の人物', '炎漢再興の人物はすべて架空です。実在の人物や、ほかのゲーム・漫画などの人物に似せないでください。女性はすべて成人です。'],
     ['顔の設計', '史実の人物の顔立ちは、ほかの人物と描き分けるための創作です(史料にもとづくものではありません)。装いの「推定」は根拠が乏しいものです。'],
     ['優先度', '最優先 → 高 → 中 → 低 の順に作ると、ゲームで目にする機会の多い順になります。'],
-    ['状態', '「状態」の欄は、絵ができたら「済」に書き換えてください。'],
+    ['制作番号', 'Version 70 から、制作番号は変えません(前にお送りした155枚の一覧の番号のまま。新しい絵は末尾に足します)。絵ができても行は消さず、「制作状況」を「制作済み」にします。'],
     [''],
-    ['数', f'未制作 {len(rows)} 枚(劉皓の差分 {sum(r["group"] == "劉皓の差分" for r in rows)}・炎漢再興の人物 {sum(r["group"] == "炎漢再興の人物" for r in rows)}・'
+    ['数', f'全 {len(rows)} 枚・未制作 {sum(not r["done"] for r in rows)} 枚(全体の内訳:劉皓の差分 {sum(r["group"] == "劉皓の差分" for r in rows)}・炎漢再興の人物 {sum(r["group"] == "炎漢再興の人物" for r in rows)}・'
            f'皇族の年代別 {sum(r["group"] == "皇族の年代別" for r in rows)}・史実の人物 {sum(r["group"] == "史実の人物" for r in rows)}・'
            f'史実の人物の年代差分 {sum(r["group"] == "史実の人物(年代差分)" for r in rows)}・Version 69 の史実の人物 {sum(r["group"] == "Version 69 の史実の人物" for r in rows)}・歴史事件の一枚絵 {sum(r["group"] == "歴史事件の一枚絵" for r in rows)})'],
     ['ゲームにある絵', f'{len(have)} 枚(この一覧には入れていません)'],
@@ -171,15 +222,20 @@ ws0.column_dimensions['B'].width = 120
 for row in ws0.iter_rows():
     for cell in row: cell.alignment = Alignment(wrap_text=True, vertical='top')
 
-ws = wb.create_sheet('未制作の一覧')
-head = ['番号', '優先度', '種類', '人物ID', '名前(読み)', 'シナリオ', '性別', '年齢・身分', 'ファイル名', '容姿のイメージ', '装い', '補足・使う場面', 'ChatGPTへの指示文(コピー用)', '状態']
+ws = wb.create_sheet('制作台帳')
+head = ['制作番号', '優先度', '種類', '人物ID', '人物名(読み)', '所属勢力', '民族・文化的背景', '性別', '年齢', '役職', '顔立ち', '髪型', '髭', '衣装', '甲冑', '背景', '軍旗', '威厳・美形の方向性', '必要な差分', 'ファイル名', 'ChatGPTへの指示文(コピー用)', '制作状況']
 ws.append(head)
-order = {'最優先': 0, '高': 1, '中': 2, '低': 3}
-gorder = {'劉皓の差分': 0, '炎漢再興の人物': 1, '皇族の年代別': 2, '史実の人物': 3, '史実の人物(年代差分)': 4, 'Version 69 の史実の人物': 5, '歴史事件の一枚絵': 6}
-rows.sort(key=lambda r: (order[r['prio']], gorder[r['group']]))
-for i, r in enumerate(rows, 1):
-    ws.append([i, r['prio'], r['group'], r['pid'], r['name'], r['scen'], r['gender'], r['stage'], r['file'], r['look'], r['dress'], r['extra'], r['prompt'], '未制作'])
-widths = [6, 8, 16, 20, 22, 16, 6, 22, 30, 50, 36, 36, 90, 8]
+for r in rows:
+    st = state_of(r); p = allp.get(r['pid'], {})
+    age = r['stage'].split('・')[0] if r['stage'] else ''
+    role = '・'.join(r['stage'].split('・')[1:]) or p.get('title', '')
+    armor = phrases(r['dress'], r'甲|鎧|兜') or ('なし(平服)' if r['group'] != '歴史事件の一枚絵' else '—')
+    hair = phrases(r['look'], r'髪|髷|結') or phrases(r['dress'], r'髪|髷|帽')
+    beard = phrases(r['look'], r'ひげ|髭') or ('なし' if r['gender'] == '女性' else '')
+    bg = '場面そのもの' if r['group'] == '歴史事件の一枚絵' else '暗い背景に所属の国の軍旗(旗の字は「軍旗」の欄)'
+    ws.append([r['no'], r['prio'], r['group'], r['pid'], r['name'], st, p.get('people', '漢' if r['pid'].startswith('vh_') else ''), r['gender'], age, role,
+               r['look'], hair, beard, r['dress'], armor, bg, banner_of(st), direction(r), variants(r), r['file'], r['prompt'], '制作済み' if r['done'] else '未制作'])
+widths = [7, 8, 16, 20, 22, 14, 14, 6, 14, 22, 50, 24, 20, 36, 24, 24, 18, 30, 30, 30, 90, 9]
 for i, w in enumerate(widths, 1): ws.column_dimensions[get_column_letter(i)].width = w
 fill = PatternFill('solid', fgColor='DDE6F0')
 for cell in ws[1]: cell.font = Font(bold=True); cell.fill = fill
@@ -189,4 +245,4 @@ ws.freeze_panes = 'E2'
 ws.auto_filter.ref = ws.dimensions
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 wb.save(OUT)
-print(OUT, len(rows), '枚')
+print(OUT, len(rows), '枚', '未制作', sum(not r['done'] for r in rows))
