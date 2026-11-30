@@ -4478,3 +4478,10 @@ select:focus-visible {
 .court-royals th, .court-royals td { border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 2px 6px; text-align: left; }
 .court-bio { line-height: 1.7; font-size: 13px; background: rgba(0, 0, 0, 0.2); padding: 6px 8px; border-radius: 6px; }
 .court-dynasty .court-annals { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
+/* Version 69:歴史の進め方(勢力の選択)・天下の歴史 */
+.fs-history { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.fs-hist { padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(200, 170, 110, 0.5); background: rgba(40, 30, 20, 0.5); color: inherit; cursor: pointer; font-size: 13px; }
+.fs-hist.on { background: rgba(160, 110, 40, 0.8); font-weight: bold; }
+.ev-dev-cancelled td.ev-state { color: #d08a8a; }
+.ev-dev-altered td.ev-state, .ev-dev-changed td.ev-state { color: #e0c070; }
+.ev-dev-historic td.ev-state { color: #9fd08a; }

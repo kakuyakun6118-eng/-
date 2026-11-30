@@ -1659,6 +1659,97 @@
     "lv_guang"
    ],
    "title": "河西鮮卑の首長"
+  },
+  {
+   "person": "tuoba_shiyijian",
+   "year": 338,
+   "faction": "dai",
+   "title": "代王の弟",
+   "note": "338年、代王の位に即く(『魏書』序紀)"
+  },
+  {
+   "person": "xiao_daocheng",
+   "year": 452,
+   "factionRe": "劉宋",
+   "title": "将軍",
+   "note": "劉宋の武将として世に出る(『南斉書』高帝紀)"
+  },
+  {
+   "person": "yuan_hong",
+   "year": 471,
+   "factionRe": "北魏",
+   "title": "皇太子",
+   "note": "北魏の献文帝の子(『魏書』高祖紀)"
+  },
+  {
+   "person": "xiao_yan",
+   "year": 490,
+   "factionRe": "南斉",
+   "title": "雍州刺史",
+   "note": "南斉の宗室の傍流として仕える(『梁書』武帝紀)"
+  },
+  {
+   "person": "erzhu_rong",
+   "year": 515,
+   "factionRe": "北魏",
+   "title": "契胡の酋長",
+   "note": "北魏に仕える契胡の首領(『魏書』爾朱栄伝)"
+  },
+  {
+   "person": "gao_huan",
+   "year": 525,
+   "factionRe": "北魏",
+   "title": "懐朔鎮の兵",
+   "note": "六鎮の乱の中で頭角を現す(『北斉書』神武紀)"
+  },
+  {
+   "person": "yuwen_tai",
+   "year": 525,
+   "factionRe": "北魏",
+   "title": "武川鎮の将",
+   "note": "武川鎮の出身(『周書』文帝紀)"
+  },
+  {
+   "person": "hou_jing",
+   "year": 547,
+   "factionRe": "^梁",
+   "title": "河南王",
+   "note": "547年、東魏に背いて梁に降る(『梁書』侯景伝)"
+  },
+  {
+   "person": "chen_baxian",
+   "year": 540,
+   "factionRe": "^梁",
+   "title": "梁の武将",
+   "note": "梁に仕えて嶺南で功を立てる(『陳書』高祖紀)"
+  },
+  {
+   "person": "gao_yang",
+   "year": 545,
+   "factionRe": "東魏",
+   "title": "高歓の子",
+   "note": "高歓の次子(『北斉書』文宣帝紀)"
+  },
+  {
+   "person": "yuwen_jue",
+   "year": 556,
+   "factionRe": "西魏",
+   "title": "宇文泰の子",
+   "note": "宇文泰の嫡子(『周書』孝閔帝紀)"
+  },
+  {
+   "person": "yuwen_yong",
+   "year": 560,
+   "factionRe": "北周",
+   "title": "宇文泰の子",
+   "note": "宇文泰の子(『周書』武帝紀)"
+  },
+  {
+   "person": "yang_jian",
+   "year": 560,
+   "factionRe": "北周",
+   "title": "随国公",
+   "note": "北周の外戚(『隋書』高祖紀)"
   }
  ],
  "_noteDebuts": "debuts:途中から登場する史実の大人の人物(tools/liuyu/debuts.py が書く)。開始の年より後の登場だけ使う。ゆかりの人物がいなければ登場しない。",
@@ -1675,5 +1766,6 @@
    "note": "仮想シナリオ:劉承と韓瑤は、ともに16歳になり生きていれば夫婦になる(劉弘の両親)"
   }
  ],
- "_noteConditional": "parents の conditional:その年に両親が生きて夫婦であるときだけ生まれる子(仮想シナリオの劉睿・劉瑛・劉弘)。2年遅れまで待ち、条件がそろわなければ生まれない。"
+ "_noteConditional": "parents の conditional:その年に両親が生きて夫婦であるときだけ生まれる子(仮想シナリオの劉睿・劉瑛・劉弘)。2年遅れまで待ち、条件がそろわなければ生まれない。",
+ "_note_v69_debuts": "Version 69:factionRe は、その名前の(正規表現に合う)国が存続していれば、その国に登場する(楚・漢の皇統の国には登場しない)。歴史が変わり、その国が無ければ登場しない"
 }

@@ -34,7 +34,7 @@ interface FamilyFile {
 }
 
 /** 途中から登場する史実の人物(family.json の debuts) */
-interface Debut { person: string; year: number; follow?: string[]; faction?: string; title?: string; city?: string; note?: string }
+interface Debut { person: string; year: number; follow?: string[]; faction?: string; factionRe?: string; title?: string; city?: string; note?: string }
 
 /** 劉皓の8つの固有能力(子孫が一部を受け継ぐ) */
 export const LIU_HAO_TRAITS = ["天命覇王", "炎漢正統", "軍神降臨", "神算鬼謀", "盛世創造", "英傑帰心", "不敗の軍略", "絶世の英姿"];
@@ -1339,7 +1339,9 @@ export class Court {
       if (!base || (base.died !== null && base.died <= year) || (base.born !== null && year - base.born < 15)) continue;
       const live = (f: string | undefined) => !!f && scenario.factions.some((x) => x.id === f && !x.fallen && !x.passive);
       const host = (d.follow ?? []).map((id) => persons.find((p) => p.id === id)).find((p) => p && this.c.personStatus(p.id) !== "dead" && !this.c.spoils.custodyOf(p.id) && live(p.factionId));
-      const fid = host?.factionId ?? (live(d.faction) ? d.faction : undefined);
+      // Version 69:名前で国を探す(史実の国が、ゲームの中でどの勢力として続いているか)。楚・漢の皇統の国には登場させない
+      const byName = d.factionRe ? scenario.factions.find((x) => !x.fallen && !x.passive && new RegExp(d.factionRe!).test(x.name) && !this.hanLine(x.id) && this.c.cities.some((k) => scenario.cityOwners[k.id] === x.id))?.id : undefined;
+      const fid = host?.factionId ?? (live(d.faction) ? d.faction : undefined) ?? byName;
       if (!fid) continue;
       // 1年たっても条件が整わなければ、その人物は登場しない(何十年も遅れて出てこないように)
       if (year > d.year + 1) continue;

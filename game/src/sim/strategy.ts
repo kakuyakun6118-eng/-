@@ -14,9 +14,12 @@ import { affinity } from "./loyalty";
 import { chance } from "./spoils";
 import { HAN_TYPES } from "./court";
 import hanDynastyData from "../data/rules/hanDynasty.json";
+import histGoalsData from "../data/rules/historicalFactionGoals.json";
 import { aiBias, factionTraitEffects } from "./virtualTraits";
 import { acceptSubmission, collectTribute, submissionOffer } from "./tribute";
 
+/** 史実勢力のAIの国家目標(Version 69):国の名前で引き、宣戦の候補の相手に重みを付ける */
+const HIST_GOALS = (histGoalsData as unknown as { goals: { match: string; goal: string; targets: string }[] }).goals.map((g) => ({ ...g, re: new RegExp(g.match), tr: new RegExp(g.targets) }));
 /** 皇帝の型ごとの戦略AIの性格(仮想シナリオの漢。Version 67) */
 const TYPE_PERSONALITY: Record<string, Omit<Personality, "label">> = {
   // Version 69:指示書の9種類(万能型・明君型は Version 68 の明君型・仁君型の値を受け継ぐ)。武帝型・富国型・中興型・仁君型は前の版のセーブのため
@@ -574,6 +577,22 @@ export class StrategyAi {
     this.note(f, `停滞の診断:${reasons.join("/") || "理由を特定できない"}${actions.length ? ` → ${actions.join("/")}` : ""}`);
   }
 
+  /**
+   * 史実勢力の国家目標(Version 69。仮想シナリオ):史実の国家目標の相手なら、宣戦の候補の順で前に出す(0.3)。
+   * 楚・漢の皇統の国・完全仮想のモードでは使わない
+   */
+  histGoalBonus(f: string, g: string): number {
+    if (!scenario.virtual || this.c.historyMode === "virtual" || this.hanType(f)) return 0;
+    const me = scenario.factions.find((x) => x.id === f)?.name ?? "", them = scenario.factions.find((x) => x.id === g)?.name ?? "";
+    const goal = HIST_GOALS.find((x) => x.re.test(me));
+    return goal && goal.tr.test(them) ? 0.3 : 0;
+  }
+  /** 史実勢力の国家目標の文(画面・記録用) */
+  histGoalOf(f: string): string | null {
+    const me = scenario.factions.find((x) => x.id === f)?.name ?? "";
+    return HIST_GOALS.find((x) => x.re.test(me))?.goal ?? null;
+  }
+
   /** 漢の国の停滞:拡大の目標があるのに、10年のあいだ都市が増えていない(統一したあとは数えない) */
   hanStalled(f: string, day: number): boolean {
     const n = this.citiesOf(f).filter((k) => k.kind !== "pass").length;
@@ -1005,7 +1024,7 @@ export class StrategyAi {
         // 西域の小国は、遠い中国本土の国には仕掛けない
         .filter((x) => !(mine.every((m) => m.lon < 96) && this.citiesOf(x.g.id).every((t) => t.lon >= 96)))
         // 好機(劉裕の北伐の追加):君主の死・内紛で揺れる国、手薄な関中を持つ国を、先に選ぶ
-        .sort((a, b) => a.pw / (power + 1) + a.near / 1000 - this.warOpportunity(f, a.g.id) - (this.goalRegion(f, a.g.id) ? 0.35 : 0) - (b.pw / (power + 1) + b.near / 1000 - this.warOpportunity(f, b.g.id) - (this.goalRegion(f, b.g.id) ? 0.35 : 0)));
+        .sort((a, b) => a.pw / (power + 1) + a.near / 1000 - this.warOpportunity(f, a.g.id) - (this.goalRegion(f, a.g.id) ? 0.35 : 0) - this.histGoalBonus(f, a.g.id) - (b.pw / (power + 1) + b.near / 1000 - this.warOpportunity(f, b.g.id) - (this.goalRegion(f, b.g.id) ? 0.35 : 0) - this.histGoalBonus(f, b.g.id)));
       const t = cands[0];
       // 仮想シナリオの漢(Version 68):拡大の国家目標があれば、宣戦の見込みを月25%以上にする(能力値から決まる性格では、何年も「機が熟さない」が続いた)
       // 治世の方針(Version 69):拡大を重んじない方針の皇帝は、宣戦の見込みを半分にする
@@ -1739,7 +1758,9 @@ export class StrategyAi {
       // 戦略的な関心(Version 42):関心の薄い遠い目標は、勝算が大きく(3倍以上)価値も高い(200以上)ときだけ選ぶ
       const intr = this.interest(f, city);
       if (intr < 0.25 && (ratio < 3 || value < 200)) { reject("戦略的な関心の外(遠く、得るものが少ない)"); continue; }
-      const score = (value * Math.min(ratio, 3) * sustain * exposure * reserve * (0.3 + 0.7 * intr)) / (days + 5) / difficulty;
+      // 史実の遠征の目標(Version 69):歴史の事件で決まった目標の都市は、重みを2.5倍にする(実際に攻めるのは軍団)
+      const histGoal = this.c.history?.goalCity?.(f) === city.id ? 2.5 : 1;
+      const score = (value * Math.min(ratio, 3) * sustain * exposure * reserve * (0.3 + 0.7 * intr) * histGoal) / (days + 5) / difficulty;
       const why = `${city.name}(${this.name(owner)})の守りが${ratio >= 2.5 ? "薄い" : "崩せる"}ため攻撃目標に設定(${opp.why ? `${opp.why}・` : ""}勝算${ratio.toFixed(1)}倍・到着約${Math.round(days)}日${partner ? `・${partner.army.name}と共同` : ""}${relief > 0 ? "・援軍の見込みあり" : ""})`;
       const cand: Cand = { city, score, ratio, days, need: defense * attackRatio, why, partner, partner2, value: Math.round(value), foodNeed: Math.round(foodNeed), nearestMine: Math.round(nearestMine) };
       cands.push(cand);

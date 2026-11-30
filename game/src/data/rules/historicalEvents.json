@@ -1,0 +1,2950 @@
+{
+ "_note": "史実連動型の歴史事件(Version 69 第11工程)。roles=関係する国の見つけ方、requires=前提の条件、effect=実際のゲームの効果、alt=史実と違う選択、sources=出典、diff=ゲームでの扱いと史実の違い。年月は史書による(月の分からないものは推定)",
+ "events": [
+  {
+   "id": "lixiong306",
+   "name": "李雄の皇帝即位(成の建国)",
+   "year": 306,
+   "month": 6,
+   "kind": "皇帝・王の即位",
+   "era": 1,
+   "importance": "major",
+   "place": {
+    "name": "成都",
+    "lon": 104.07,
+    "lat": 30.67
+   },
+   "persons": [
+    "li_xiong"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "li_xiong"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "crown",
+     "role": "main",
+     "title": "皇帝"
+    },
+    {
+     "t": "rename",
+     "role": "main",
+     "name": "成(成漢)"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 5
+    }
+   ],
+   "background": "306年、成都王の李雄が皇帝を称し、国号を大成とした",
+   "history": "306年、成都王の李雄が皇帝を称し、国号を大成とした",
+   "sources": [
+    "『晋書』李雄載記",
+    "『資治通鑑』巻86"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "li_xiong"
+     ]
+    }
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "ゲームでは、李雄が成都を中心とする国の君主であるときだけ起こる"
+  },
+  {
+   "id": "bawang306",
+   "name": "八王の乱の終結(恵帝の崩御と東海王の専権)",
+   "year": 306,
+   "month": 11,
+   "kind": "内乱・反乱",
+   "era": 1,
+   "importance": "major",
+   "place": {
+    "name": "洛陽",
+    "lon": 112.45,
+    "lat": 34.62
+   },
+   "persons": [
+    "sima_yue"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "sima_yue"
+     ]
+    },
+    "target": {
+     "factions": [
+      "jin"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "peace",
+     "role": "main",
+     "target": "target"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 5
+    }
+   ],
+   "background": "306年、河間王司馬顒が敗れて八王の乱は終わり、東海王司馬越が朝政を握った。同年11月、恵帝が崩じ、懐帝が即位した",
+   "history": "306年、河間王司馬顒が敗れて八王の乱は終わり、東海王司馬越が朝政を握った。同年11月、恵帝が崩じ、懐帝が即位した",
+   "sources": [
+    "『晋書』恵帝紀・東海王越伝",
+    "『資治通鑑』巻86"
+   ],
+   "window": 10,
+   "requires": {
+    "alive": [
+     "sima_yue"
+    ]
+   },
+   "alt": {
+    "label": "争いを続ける",
+    "desc": "和を結ばない",
+    "effect": []
+   },
+   "diff": "ゲームでは、東海王の国と西晋の朝廷が戦争中なら和する。恵帝を強制的に死なせない"
+  },
+  {
+   "id": "liuyuan308",
+   "name": "劉淵の皇帝即位",
+   "year": 308,
+   "month": 10,
+   "kind": "皇帝・王の即位",
+   "era": 1,
+   "importance": "major",
+   "place": {
+    "name": "平陽",
+    "lon": 111.52,
+    "lat": 36.08
+   },
+   "persons": [
+    "liu_yuan"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "liu_yuan"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "crown",
+     "role": "main",
+     "title": "皇帝"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 5
+    }
+   ],
+   "background": "308年10月、漢王の劉淵が皇帝を称し、翌年に平陽へ都を移した",
+   "history": "308年10月、漢王の劉淵が皇帝を称し、翌年に平陽へ都を移した",
+   "sources": [
+    "『晋書』劉元海載記",
+    "『資治通鑑』巻86"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "liu_yuan"
+     ]
+    }
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "liuyao319",
+   "name": "劉曜の国号変更(趙)",
+   "year": 319,
+   "month": 6,
+   "kind": "国号変更",
+   "era": 2,
+   "importance": "major",
+   "place": {
+    "name": "長安",
+    "lon": 108.94,
+    "lat": 34.34
+   },
+   "persons": [
+    "liu_yao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "liu_yao"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "rename",
+     "role": "main",
+     "name": "趙(前趙)"
+    },
+    {
+     "t": "crown",
+     "role": "main",
+     "title": "皇帝"
+    }
+   ],
+   "background": "319年、劉曜は長安に都を置き、国号を漢から趙に改めた(前趙)",
+   "history": "319年、劉曜は長安に都を置き、国号を漢から趙に改めた(前趙)",
+   "sources": [
+    "『晋書』劉曜載記",
+    "『資治通鑑』巻91"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "liu_yao"
+     ]
+    }
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "shile330",
+   "name": "石勒の皇帝即位",
+   "year": 330,
+   "month": 9,
+   "kind": "皇帝・王の即位",
+   "era": 2,
+   "importance": "major",
+   "place": {
+    "name": "襄国",
+    "lon": 114.5,
+    "lat": 37.06
+   },
+   "persons": [
+    "shi_le"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "shi_le"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "crown",
+     "role": "main",
+     "title": "皇帝"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 5
+    }
+   ],
+   "background": "330年9月、趙天王の石勒が皇帝の位に即いた",
+   "history": "330年9月、趙天王の石勒が皇帝の位に即いた",
+   "sources": [
+    "『晋書』石勒載記下",
+    "『資治通鑑』巻94"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "shi_le"
+     ]
+    }
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "dai338",
+   "name": "代国の再建(拓跋什翼犍の即位)",
+   "year": 338,
+   "month": 11,
+   "kind": "建国・独立",
+   "era": 2,
+   "importance": "major",
+   "place": {
+    "name": "盛楽",
+    "lon": 111.65,
+    "lat": 40.4
+   },
+   "persons": [
+    "tuoba_shiyijian"
+   ],
+   "roles": {
+    "main": [
+     {
+      "factions": [
+       "dai"
+      ]
+     },
+     {
+      "nameRe": "拓跋|^代"
+     }
+    ]
+   },
+   "effect": [
+    {
+     "t": "rename",
+     "role": "main",
+     "name": "代(拓跋)"
+    },
+    {
+     "t": "crown",
+     "role": "main",
+     "title": "代王"
+    },
+    {
+     "t": "reform",
+     "role": "main",
+     "order": 5,
+     "stability": 5
+    }
+   ],
+   "background": "338年、拓跋什翼犍が代王に即位し、翌年、百官を置いて国の制度を整えた",
+   "history": "338年、拓跋什翼犍が代王に即位し、翌年、百官を置いて国の制度を整えた",
+   "sources": [
+    "『魏書』序紀",
+    "『資治通鑑』巻96"
+   ],
+   "window": 10,
+   "requires": {
+    "minCities": {
+     "role": "main",
+     "n": 1
+    }
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "ゲームでは、拓跋部の国が存続していれば起こる(什翼犍その人がいなくても、国の改革として扱う)"
+  },
+  {
+   "id": "huanwen356",
+   "name": "桓温の第二次北伐(洛陽の奪回)",
+   "year": 356,
+   "month": 8,
+   "kind": "宣戦・遠征",
+   "era": 3,
+   "importance": "major",
+   "place": {
+    "name": "洛陽",
+    "lon": 112.45,
+    "lat": 34.62
+   },
+   "persons": [
+    "huan_wen"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "huan_wen"
+     ]
+    },
+    "target": {
+     "cityOwner": "luoyang"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "luoyang",
+     "years": 2
+    }
+   ],
+   "background": "356年、桓温は伊水で姚襄を破り、洛陽を回復した",
+   "history": "356年、桓温は伊水で姚襄を破り、洛陽を回復した",
+   "sources": [
+    "『晋書』桓温伝",
+    "『資治通鑑』巻100"
+   ],
+   "window": 10,
+   "requires": {
+    "alive": [
+     "huan_wen"
+    ],
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "出兵を見送る",
+    "desc": "北伐をしない",
+    "effect": []
+   }
+  },
+  {
+   "id": "fangtou369",
+   "name": "桓温の第三次北伐(枋頭の戦い)",
+   "year": 369,
+   "month": 4,
+   "kind": "歴史的会戦",
+   "era": 3,
+   "importance": "critical",
+   "place": {
+    "name": "枋頭",
+    "lon": 114.5,
+    "lat": 35.6
+   },
+   "persons": [
+    "huan_wen",
+    "murong_chui"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "huan_wen"
+     ]
+    },
+    "target": [
+     {
+      "nameRe": "前燕"
+     },
+     {
+      "persons": [
+       "murong_wei",
+       "murong_ke",
+       "murong_chui"
+      ],
+      "ruler": false
+     }
+    ]
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "ye",
+     "years": 2
+    }
+   ],
+   "background": "369年、桓温は前燕を討って枋頭に至ったが、兵糧が続かず、退却中に慕容垂に大敗した",
+   "history": "369年、桓温は前燕を討って枋頭に至ったが、兵糧が続かず、退却中に慕容垂に大敗した",
+   "sources": [
+    "『晋書』桓温伝・慕容暐載記",
+    "『資治通鑑』巻102"
+   ],
+   "window": 10,
+   "requires": {
+    "alive": [
+     "huan_wen"
+    ],
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "出兵を見送る",
+    "desc": "北伐をしない",
+    "effect": []
+   },
+   "diff": "ゲームでは遠征(宣戦と目標の都市)を始め、勝敗は実際の会戦で決まる(必ず晋が負けるとはしない)"
+  },
+  {
+   "id": "qinshu373",
+   "name": "前秦の蜀攻略",
+   "year": 373,
+   "month": 9,
+   "kind": "宣戦・遠征",
+   "era": 3,
+   "importance": "major",
+   "place": {
+    "name": "成都",
+    "lon": 104.07,
+    "lat": 30.67
+   },
+   "persons": [
+    "fu_jian_jian"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "fu_jian_jian"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "cityOwner": "chengdu"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "chengdu",
+     "years": 2
+    }
+   ],
+   "background": "373年、前秦は楊安・朱肜らを遣わして東晋の梁州・益州を奪い、成都を取った",
+   "history": "373年、前秦は楊安・朱肜らを遣わして東晋の梁州・益州を奪い、成都を取った",
+   "sources": [
+    "『晋書』苻堅載記上",
+    "『資治通鑑』巻103"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "fu_jian_jian"
+     ]
+    },
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "wangmeng375",
+   "name": "王猛の死と遺言",
+   "year": 375,
+   "month": 7,
+   "kind": "宮廷政変",
+   "era": 3,
+   "importance": "major",
+   "place": {
+    "name": "長安",
+    "lon": 108.94,
+    "lat": 34.34
+   },
+   "persons": [
+    "wang_meng"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "fu_jian_jian"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -5
+    },
+    {
+     "t": "loyalty",
+     "role": "main",
+     "v": -3,
+     "people": "鮮卑"
+    }
+   ],
+   "background": "375年、王猛が亡くなり、死に臨んで「晋を攻めるな、鮮卑と羌こそ心配だ」と遺言した",
+   "history": "375年、王猛が亡くなり、死に臨んで「晋を攻めるな、鮮卑と羌こそ心配だ」と遺言した",
+   "sources": [
+    "『晋書』王猛載記",
+    "『資治通鑑』巻103"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "fu_jian_jian"
+     ]
+    },
+    "dead": [
+     "wang_meng"
+    ]
+   },
+   "diff": "ゲームでは王猛を強制的に死なせない。王猛が亡くなったあとで起こる事件として、ここでは前提(王猛の死)を満たしたときだけ起こる"
+  },
+  {
+   "id": "xiqin385",
+   "name": "西秦の成立(乞伏国仁の自立)",
+   "year": 385,
+   "month": 9,
+   "kind": "建国・独立",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "勇士川",
+    "lon": 104.0,
+    "lat": 35.9
+   },
+   "persons": [
+    "qifu_guoren"
+   ],
+   "roles": {
+    "main": [
+     {
+      "persons": [
+       "qifu_guoren"
+      ]
+     }
+    ]
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "qifu_guoren",
+     "city": "jincheng",
+     "state": "秦(西秦)",
+     "title": "大単于"
+    }
+   ],
+   "background": "385年、乞伏国仁は前秦の乱れに乗じて自立し、大単于・秦河二州牧を称した(西秦)",
+   "history": "385年、乞伏国仁は前秦の乱れに乗じて自立し、大単于・秦河二州牧を称した(西秦)",
+   "sources": [
+    "『晋書』乞伏国仁載記",
+    "『資治通鑑』巻106"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "qifu_guoren",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "留まる",
+    "desc": "自立しない",
+    "effect": []
+   }
+  },
+  {
+   "id": "qianqin394",
+   "name": "前秦の滅亡",
+   "year": 394,
+   "month": 10,
+   "kind": "国家滅亡",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "湟中",
+    "lon": 101.7,
+    "lat": 36.6
+   },
+   "persons": [
+    "fu_deng"
+   ],
+   "roles": {
+    "main": [
+     {
+      "nameRe": "後秦"
+     },
+     {
+      "nameRe": "西秦"
+     }
+    ]
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 5
+    }
+   ],
+   "background": "394年、苻登が後秦に敗れて殺され、子の苻崇も西秦に滅ぼされて前秦は絶えた",
+   "history": "394年、苻登が後秦に敗れて殺され、子の苻崇も西秦に滅ぼされて前秦は絶えた",
+   "sources": [
+    "『晋書』苻登載記",
+    "『資治通鑑』巻108"
+   ],
+   "window": 10,
+   "requires": {
+    "gone": "前秦"
+   },
+   "diff": "滅亡そのものは戦いで起こる。この事件は、前秦がすでに滅んでいることを確かめて記録する(事件で国を滅ぼさない)"
+  },
+  {
+   "id": "xiyan394",
+   "name": "後燕による西燕の攻略(長子の陥落)",
+   "year": 394,
+   "month": 8,
+   "kind": "宣戦・遠征",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "長子",
+    "lon": 112.88,
+    "lat": 36.12
+   },
+   "persons": [
+    "murong_chui"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "murong_chui"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "西燕"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "years": 2
+    }
+   ],
+   "background": "394年、慕容垂は西燕を攻めて長子を落とし、慕容永を斬った",
+   "history": "394年、慕容垂は西燕を攻めて長子を落とし、慕容永を斬った",
+   "sources": [
+    "『晋書』慕容垂載記",
+    "『資治通鑑』巻108"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "murong_chui"
+     ]
+    },
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "beiliang397",
+   "name": "北涼の成立(沮渠蒙遜の挙兵)",
+   "year": 397,
+   "month": 5,
+   "kind": "建国・独立",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "張掖",
+    "lon": 100.45,
+    "lat": 38.93
+   },
+   "persons": [
+    "juqu_mengxun"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "juqu_mengxun"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "juqu_mengxun",
+     "city": "zhangye",
+     "state": "涼(北涼)",
+     "title": "王"
+    }
+   ],
+   "background": "397年、沮渠蒙遜は後涼に背き、段業を立てて北涼を建てた(401年に蒙遜が自ら位に即いた)",
+   "history": "397年、沮渠蒙遜は後涼に背き、段業を立てて北涼を建てた(401年に蒙遜が自ら位に即いた)",
+   "sources": [
+    "『晋書』沮渠蒙遜載記",
+    "『資治通鑑』巻109"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "juqu_mengxun",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "留まる",
+    "desc": "自立しない",
+    "effect": []
+   },
+   "diff": "ゲームでは、段業を立てる段階を省き、沮渠蒙遜が自ら国を建てる形にした"
+  },
+  {
+   "id": "pingcheng398",
+   "name": "北魏の平城遷都と拓跋珪の皇帝即位",
+   "year": 398,
+   "month": 7,
+   "kind": "遷都",
+   "era": 4,
+   "importance": "critical",
+   "place": {
+    "name": "平城",
+    "lon": 113.3,
+    "lat": 40.08
+   },
+   "persons": [
+    "tuoba_gui"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "tuoba_gui"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "capital",
+     "role": "main",
+     "city": "pingcheng"
+    },
+    {
+     "t": "crown",
+     "role": "main",
+     "title": "皇帝"
+    },
+    {
+     "t": "reform",
+     "role": "main",
+     "agri": 5,
+     "order": 5,
+     "stability": 5
+    }
+   ],
+   "background": "398年7月、拓跋珪は平城に都を定め、12月に皇帝の位に即いた(道武帝)",
+   "history": "398年7月、拓跋珪は平城に都を定め、12月に皇帝の位に即いた(道武帝)",
+   "sources": [
+    "『魏書』太祖紀",
+    "『資治通鑑』巻110"
+   ],
+   "window": 10,
+   "requires": {
+    "rulerOf": {
+     "role": "main",
+     "persons": [
+      "tuoba_gui"
+     ]
+    },
+    "owns": {
+     "role": "main",
+     "cities": [
+      "pingcheng"
+     ]
+    }
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "nanyan398",
+   "name": "南燕の成立(慕容徳の自立)",
+   "year": 398,
+   "month": 1,
+   "kind": "建国・独立",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "滑台",
+    "lon": 114.6,
+    "lat": 35.6
+   },
+   "persons": [
+    "murong_de"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "murong_de"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "murong_de",
+     "city": "guanggu",
+     "state": "燕(南燕)",
+     "title": "燕王"
+    }
+   ],
+   "background": "398年、後燕の范陽王慕容徳は滑台で燕王を称し(南燕)、のち広固に移った",
+   "history": "398年、後燕の范陽王慕容徳は滑台で燕王を称し(南燕)、のち広固に移った",
+   "sources": [
+    "『晋書』慕容徳載記",
+    "『資治通鑑』巻110"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "murong_de",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "留まる",
+    "desc": "自立しない",
+    "effect": []
+   }
+  },
+  {
+   "id": "xiliang400",
+   "name": "西涼の成立(李暠の自立)",
+   "year": 400,
+   "month": 11,
+   "kind": "建国・独立",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "敦煌",
+    "lon": 94.66,
+    "lat": 40.14
+   },
+   "persons": [
+    "li_gao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "li_gao"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "li_gao",
+     "city": "dunhuang",
+     "state": "涼(西涼)",
+     "title": "涼公"
+    }
+   ],
+   "background": "400年、敦煌太守の李暠が北涼から自立し、涼公を称した(西涼)",
+   "history": "400年、敦煌太守の李暠が北涼から自立し、涼公を称した(西涼)",
+   "sources": [
+    "『晋書』涼武昭王李玄盛伝",
+    "『資治通鑑』巻111"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "li_gao",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "留まる",
+    "desc": "自立しない",
+    "effect": []
+   }
+  },
+  {
+   "id": "houliang403",
+   "name": "後涼の滅亡(呂隆の後秦への降伏)",
+   "year": 403,
+   "month": 8,
+   "kind": "国家滅亡",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "姑臧",
+    "lon": 102.64,
+    "lat": 37.93
+   },
+   "persons": [],
+   "roles": {
+    "main": {
+     "nameRe": "後秦"
+    },
+    "target": {
+     "nameRe": "後涼"
+    }
+   },
+   "effect": [
+    {
+     "t": "annex",
+     "role": "main",
+     "target": "target",
+     "ratio": 3
+    }
+   ],
+   "background": "403年、南涼・北涼に迫られた後涼の呂隆は、後秦の姚興に降り、後涼は滅んだ",
+   "history": "403年、南涼・北涼に迫られた後涼の呂隆は、後秦の姚興に降り、後涼は滅んだ",
+   "sources": [
+    "『晋書』呂隆載記",
+    "『資治通鑑』巻113"
+   ],
+   "window": 10,
+   "requires": {
+    "powerRatio": {
+     "a": "main",
+     "b": "target",
+     "min": 3
+    },
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "戦いのない降伏なので、事件で国を併合する(国力が3倍以上の後秦があるときだけ)"
+  },
+  {
+   "id": "xia407",
+   "name": "赫連勃勃の夏の建国",
+   "year": 407,
+   "month": 6,
+   "kind": "建国・独立",
+   "era": 4,
+   "importance": "critical",
+   "place": {
+    "name": "朔方",
+    "lon": 108.6,
+    "lat": 38.3
+   },
+   "persons": [
+    "helian_bobo"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "helian_bobo"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "helian_bobo",
+     "city": "shuofang",
+     "state": "夏",
+     "title": "天王"
+    }
+   ],
+   "background": "407年、後秦に仕えていた赫連勃勃が自立して大夏天王を称し、のち統万城を築いた",
+   "history": "407年、後秦に仕えていた赫連勃勃が自立して大夏天王を称し、のち統万城を築いた",
+   "sources": [
+    "『晋書』赫連勃勃載記",
+    "『資治通鑑』巻114"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "helian_bobo",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "留まる",
+    "desc": "自立しない",
+    "effect": []
+   }
+  },
+  {
+   "id": "beiyan407",
+   "name": "北燕への政権交代(馮跋・高雲)",
+   "year": 407,
+   "month": 7,
+   "kind": "宮廷政変",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "龍城",
+    "lon": 120.45,
+    "lat": 41.57
+   },
+   "persons": [
+    "feng_ba"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "feng_ba"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "feng_ba",
+     "name": "燕(北燕)",
+     "title": "天王"
+    }
+   ],
+   "background": "407年、馮跋らは後燕の暴君慕容熙を殺して高雲を立て、409年に高雲が殺されると馮跋が天王の位に即いた(北燕)",
+   "history": "407年、馮跋らは後燕の暴君慕容熙を殺して高雲を立て、409年に高雲が殺されると馮跋が天王の位に即いた(北燕)",
+   "sources": [
+    "『晋書』馮跋載記",
+    "『資治通鑑』巻114・115"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "feng_ba",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "仕え続ける",
+    "desc": "政変を起こさない",
+    "effect": []
+   },
+   "diff": "ゲームでは高雲の代を省き、馮跋が位を受け継ぐ形にした(戦いのない政権交代)"
+  },
+  {
+   "id": "nanliang414",
+   "name": "西秦による南涼の滅亡",
+   "year": 414,
+   "month": 7,
+   "kind": "宣戦・遠征",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "楽都",
+    "lon": 102.4,
+    "lat": 36.5
+   },
+   "persons": [],
+   "roles": {
+    "main": {
+     "nameRe": "西秦"
+    },
+    "target": {
+     "nameRe": "南涼"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "years": 2
+    }
+   ],
+   "background": "414年、西秦の乞伏熾磐が南涼を襲って楽都を落とし、禿髪傉檀は降って南涼は滅んだ",
+   "history": "414年、西秦の乞伏熾磐が南涼を襲って楽都を落とし、禿髪傉檀は降って南涼は滅んだ",
+   "sources": [
+    "『晋書』禿髪傉檀載記",
+    "『資治通鑑』巻116"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "xiliang421",
+   "name": "北涼による西涼の滅亡",
+   "year": 421,
+   "month": 3,
+   "kind": "宣戦・遠征",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "敦煌",
+    "lon": 94.66,
+    "lat": 40.14
+   },
+   "persons": [
+    "juqu_mengxun"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "juqu_mengxun"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "西涼"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "dunhuang",
+     "years": 2
+    }
+   ],
+   "background": "420年、沮渠蒙遜は西涼の李歆を破って殺し、421年に敦煌を落として西涼を滅ぼした",
+   "history": "420年、沮渠蒙遜は西涼の李歆を破って殺し、421年に敦煌を落として西涼を滅ぼした",
+   "sources": [
+    "『晋書』沮渠蒙遜載記",
+    "『宋書』氐胡伝",
+    "『資治通鑑』巻119"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "songwen424",
+   "name": "宋文帝の即位(少帝の廃位)",
+   "year": 424,
+   "month": 8,
+   "kind": "宮廷政変",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "liu_yilong"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "劉宋"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "liu_yilong"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -5
+    }
+   ],
+   "background": "424年、徐羨之らは少帝劉義符を廃して殺し、宜都王劉義隆を迎えて立てた(文帝)",
+   "history": "424年、徐羨之らは少帝劉義符を廃して殺し、宜都王劉義隆を迎えて立てた(文帝)",
+   "sources": [
+    "『宋書』文帝紀・少帝紀",
+    "『資治通鑑』巻120"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "liu_yilong",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "廃立をしない",
+    "desc": "少帝のまま",
+    "effect": []
+   },
+   "diff": "ゲームでは少帝を強制的に死なせず、位を劉義隆に移す政権交代として扱う"
+  },
+  {
+   "id": "tongwan427",
+   "name": "北魏による統万城の攻略",
+   "year": 427,
+   "month": 6,
+   "kind": "宣戦・遠征",
+   "era": 5,
+   "importance": "critical",
+   "place": {
+    "name": "統万",
+    "lon": 108.85,
+    "lat": 37.98
+   },
+   "persons": [
+    "tuoba_tao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "tuoba_tao"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "^夏"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "shuofang",
+     "years": 2
+    }
+   ],
+   "background": "427年、北魏の太武帝は夏の都統万城を攻め落とした",
+   "history": "427年、北魏の太武帝は夏の都統万城を攻め落とした",
+   "sources": [
+    "『魏書』世祖紀",
+    "『資治通鑑』巻120"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "xia431",
+   "name": "夏の滅亡",
+   "year": 431,
+   "month": 6,
+   "kind": "国家滅亡",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "平涼",
+    "lon": 106.7,
+    "lat": 35.5
+   },
+   "persons": [
+    "helian_bobo"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 5
+    }
+   ],
+   "background": "431年、夏の赫連定は西秦を滅ぼしたのち、吐谷渾に捕らえられて北魏に送られ、夏は滅んだ",
+   "history": "431年、夏の赫連定は西秦を滅ぼしたのち、吐谷渾に捕らえられて北魏に送られ、夏は滅んだ",
+   "sources": [
+    "『魏書』鉄弗劉虎伝",
+    "『資治通鑑』巻122"
+   ],
+   "window": 10,
+   "requires": {
+    "gone": "^夏"
+   },
+   "diff": "滅亡は戦いで起こる。この事件は記録する"
+  },
+  {
+   "id": "xiqin431",
+   "name": "西秦の滅亡",
+   "year": 431,
+   "month": 1,
+   "kind": "国家滅亡",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "南安",
+    "lon": 104.9,
+    "lat": 35.0
+   },
+   "persons": [],
+   "roles": {
+    "main": [
+     {
+      "nameRe": "^夏"
+     },
+     {
+      "nameRe": "北魏"
+     }
+    ]
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 3
+    }
+   ],
+   "background": "431年、夏の赫連定に攻められた西秦の乞伏暮末は降り、殺されて西秦は滅んだ",
+   "history": "431年、夏の赫連定に攻められた西秦の乞伏暮末は降り、殺されて西秦は滅んだ",
+   "sources": [
+    "『魏書』乞伏国仁伝",
+    "『資治通鑑』巻122"
+   ],
+   "window": 10,
+   "requires": {
+    "gone": "西秦"
+   },
+   "diff": "滅亡は戦いで起こる。この事件は記録する"
+  },
+  {
+   "id": "beiyan436",
+   "name": "北魏による北燕の滅亡",
+   "year": 436,
+   "month": 5,
+   "kind": "宣戦・遠征",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "龍城",
+    "lon": 120.45,
+    "lat": 41.57
+   },
+   "persons": [
+    "tuoba_tao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "tuoba_tao"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "北燕"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "years": 2
+    }
+   ],
+   "background": "436年、北魏が龍城を攻め、北燕の馮弘は高句麗へ逃れて北燕は滅んだ",
+   "history": "436年、北魏が龍城を攻め、北燕の馮弘は高句麗へ逃れて北燕は滅んだ",
+   "sources": [
+    "『魏書』世祖紀",
+    "『資治通鑑』巻123"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "beiliang439",
+   "name": "北魏による北涼の滅亡(華北の統一)",
+   "year": 439,
+   "month": 9,
+   "kind": "宣戦・遠征",
+   "era": 5,
+   "importance": "critical",
+   "place": {
+    "name": "姑臧",
+    "lon": 102.64,
+    "lat": 37.93
+   },
+   "persons": [
+    "tuoba_tao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "tuoba_tao"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "北涼"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "guzang",
+     "years": 2
+    }
+   ],
+   "background": "439年、太武帝は姑臧を落として北涼の沮渠牧犍を降し、華北を統一した",
+   "history": "439年、太武帝は姑臧を落として北涼の沮渠牧犍を降し、華北を統一した",
+   "sources": [
+    "『魏書』世祖紀",
+    "『資治通鑑』巻123"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "xiyu445",
+   "name": "北魏の鄯善攻略(万度帰の遠征)",
+   "year": 445,
+   "month": 8,
+   "kind": "宣戦・遠征",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "鄯善",
+    "lon": 88.2,
+    "lat": 39.0
+   },
+   "persons": [
+    "tuoba_tao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "tuoba_tao"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "factions": [
+      "shanshan"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "years": 2
+    }
+   ],
+   "background": "445年、北魏は万度帰を遣わして鄯善を討ち、王を降した",
+   "history": "445年、北魏は万度帰を遣わして鄯善を討ち、王を降した",
+   "sources": [
+    "『魏書』西域伝",
+    "『資治通鑑』巻124"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "yuanjia450",
+   "name": "元嘉の北伐と北魏の反攻",
+   "year": 450,
+   "month": 7,
+   "kind": "歴史的会戦",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "滑台",
+    "lon": 114.6,
+    "lat": 35.6
+   },
+   "persons": [
+    "liu_yilong",
+    "tuoba_tao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "liu_yilong"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "persons": [
+      "tuoba_tao"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "luoyang",
+     "years": 2
+    }
+   ],
+   "background": "450年、宋文帝は北伐の軍を出したが滑台で敗れ、太武帝の反攻で北魏軍は長江北岸の瓜歩に至った",
+   "history": "450年、宋文帝は北伐の軍を出したが滑台で敗れ、太武帝の反攻で北魏軍は長江北岸の瓜歩に至った",
+   "sources": [
+    "『宋書』文帝紀",
+    "『魏書』世祖紀",
+    "『資治通鑑』巻125"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "北伐をしない",
+    "desc": "守りを固める",
+    "effect": []
+   },
+   "diff": "ゲームでは遠征の始まりだけを起こし、勝敗は実際の戦いで決まる"
+  },
+  {
+   "id": "zongai452",
+   "name": "宗愛の乱(北魏の宮廷の混乱)",
+   "year": 452,
+   "month": 2,
+   "kind": "宮廷政変",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "平城",
+    "lon": 113.3,
+    "lat": 40.08
+   },
+   "persons": [
+    "tuoba_tao"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "tuoba_tao"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -15
+    },
+    {
+     "t": "loyalty",
+     "role": "main",
+     "v": -5
+    }
+   ],
+   "background": "452年、宦官の宗愛が太武帝を殺し、続いて立てた南安王も殺したが、文成帝が立って宗愛は誅された",
+   "history": "452年、宦官の宗愛が太武帝を殺し、続いて立てた南安王も殺したが、文成帝が立って宗愛は誅された",
+   "sources": [
+    "『魏書』世祖紀・閹官伝",
+    "『資治通鑑』巻126"
+   ],
+   "window": 10,
+   "diff": "ゲームでは太武帝を強制的に死なせず、宮廷の混乱(安定と忠誠の低下)として扱う"
+  },
+  {
+   "id": "song453",
+   "name": "劉宋の皇位継承の争い(元凶劉劭の弑逆)",
+   "year": 453,
+   "month": 2,
+   "kind": "皇位継承",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "liu_yilong"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "liu_yilong"
+     ],
+     "ruler": true
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -20
+    },
+    {
+     "t": "loyalty",
+     "role": "main",
+     "v": -5
+    }
+   ],
+   "background": "453年、皇太子劉劭が父の文帝を殺して位に即いたが、武陵王劉駿(孝武帝)に討たれた",
+   "history": "453年、皇太子劉劭が父の文帝を殺して位に即いたが、武陵王劉駿(孝武帝)に討たれた",
+   "sources": [
+    "『宋書』文帝紀・元凶劭伝",
+    "『資治通鑑』巻127"
+   ],
+   "window": 10,
+   "diff": "ゲームでは文帝を強制的に死なせず、継承の争い(安定と忠誠の大きな低下)として扱う"
+  },
+  {
+   "id": "song465",
+   "name": "劉宋の宮廷政変(前廃帝の殺害と明帝の即位)",
+   "year": 465,
+   "month": 11,
+   "kind": "宮廷政変",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [],
+   "roles": {
+    "main": {
+     "nameRe": "劉宋"
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -15
+    },
+    {
+     "t": "order",
+     "role": "main",
+     "v": -10
+    }
+   ],
+   "background": "465年、暴虐の前廃帝劉子業が殺され、湘東王劉彧(明帝)が立ったが、各地で反乱が起きた",
+   "history": "465年、暴虐の前廃帝劉子業が殺され、湘東王劉彧(明帝)が立ったが、各地で反乱が起きた",
+   "sources": [
+    "『宋書』前廃帝紀・明帝紀",
+    "『資治通鑑』巻130"
+   ],
+   "window": 10
+  },
+  {
+   "id": "nanqi479",
+   "name": "蕭道成の南斉建国(宋の禅譲)",
+   "year": 479,
+   "month": 4,
+   "kind": "建国・独立",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "xiao_daocheng"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "劉宋"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "xiao_daocheng",
+     "name": "斉(南斉)",
+     "title": "皇帝"
+    }
+   ],
+   "background": "479年、蕭道成は宋の順帝から禅譲を受けて皇帝となり、国号を斉とした(南斉)",
+   "history": "479年、蕭道成は宋の順帝から禅譲を受けて皇帝となり、国号を斉とした(南斉)",
+   "sources": [
+    "『南斉書』高帝紀",
+    "『資治通鑑』巻135"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "xiao_daocheng",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "宋に仕え続ける",
+    "desc": "禅譲を受けない",
+    "effect": []
+   }
+  },
+  {
+   "id": "juntian485",
+   "name": "北魏の均田制",
+   "year": 485,
+   "month": 10,
+   "kind": "国家改革",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "平城",
+    "lon": 113.3,
+    "lat": 40.08
+   },
+   "persons": [
+    "yuan_hong"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "reform",
+     "role": "main",
+     "agri": 10,
+     "order": 5,
+     "stability": 3
+    }
+   ],
+   "background": "485年、北魏は李安世の建議により均田の制を定め、土地を民に分け与えた",
+   "history": "485年、北魏は李安世の建議により均田の制を定め、土地を民に分け与えた",
+   "sources": [
+    "『魏書』高祖紀・食貨志",
+    "『資治通鑑』巻136"
+   ],
+   "window": 10,
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "luoyang494",
+   "name": "北魏の洛陽遷都",
+   "year": 494,
+   "month": 10,
+   "kind": "遷都",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "洛陽",
+    "lon": 112.45,
+    "lat": 34.62
+   },
+   "persons": [
+    "yuan_hong"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "capital",
+     "role": "main",
+     "city": "luoyang"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -5
+    }
+   ],
+   "background": "493年、孝文帝は南征を名目に洛陽へ入り、494年に都を平城から洛陽へ移した",
+   "history": "493年、孝文帝は南征を名目に洛陽へ入り、494年に都を平城から洛陽へ移した",
+   "sources": [
+    "『魏書』高祖紀",
+    "『資治通鑑』巻138・139"
+   ],
+   "window": 10,
+   "requires": {
+    "owns": {
+     "role": "main",
+     "cities": [
+      "luoyang"
+     ]
+    }
+   },
+   "alt": {
+    "label": "平城に留まる",
+    "desc": "遷都しない",
+    "effect": []
+   }
+  },
+  {
+   "id": "hanhua495",
+   "name": "北魏の漢化政策",
+   "year": 495,
+   "month": 6,
+   "kind": "文化・宗教・制度の発展",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "洛陽",
+    "lon": 112.45,
+    "lat": 34.62
+   },
+   "persons": [
+    "yuan_hong"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "reform",
+     "role": "main",
+     "commerce": 5,
+     "order": 3,
+     "stability": -3
+    },
+    {
+     "t": "loyalty",
+     "role": "main",
+     "v": -5,
+     "people": "鮮卑"
+    }
+   ],
+   "background": "495〜496年、孝文帝は胡服と胡語を禁じ、鮮卑の姓を漢風に改めさせた(拓跋氏は元氏に)",
+   "history": "495〜496年、孝文帝は胡服と胡語を禁じ、鮮卑の姓を漢風に改めさせた(拓跋氏は元氏に)",
+   "sources": [
+    "『魏書』高祖紀",
+    "『資治通鑑』巻140"
+   ],
+   "window": 10,
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "鮮卑の家臣の忠誠が下がる(六鎮の乱の下地)"
+  },
+  {
+   "id": "liang502",
+   "name": "蕭衍の梁建国(斉の禅譲)",
+   "year": 502,
+   "month": 4,
+   "kind": "建国・独立",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "xiao_yan"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "南斉"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "xiao_yan",
+     "name": "梁",
+     "title": "皇帝"
+    }
+   ],
+   "background": "502年、蕭衍は斉の和帝から禅譲を受けて皇帝となり、国号を梁とした",
+   "history": "502年、蕭衍は斉の和帝から禅譲を受けて皇帝となり、国号を梁とした",
+   "sources": [
+    "『梁書』武帝紀",
+    "『資治通鑑』巻145"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "xiao_yan",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "斉に仕え続ける",
+    "desc": "禅譲を受けない",
+    "effect": []
+   }
+  },
+  {
+   "id": "liuzhen523",
+   "name": "六鎮の乱",
+   "year": 523,
+   "month": 4,
+   "kind": "内乱・反乱",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "沃野",
+    "lon": 108.0,
+    "lat": 40.8
+   },
+   "persons": [],
+   "roles": {
+    "main": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -20
+    },
+    {
+     "t": "order",
+     "role": "main",
+     "v": -20,
+     "latMin": 39.5
+    }
+   ],
+   "background": "523年、北辺の六鎮で破六韓抜陵らが反乱を起こし、北魏は大きく揺らいだ",
+   "history": "523年、北辺の六鎮で破六韓抜陵らが反乱を起こし、北魏は大きく揺らいだ",
+   "sources": [
+    "『魏書』粛宗紀",
+    "『資治通鑑』巻149・150"
+   ],
+   "window": 10,
+   "diff": "ゲームでは北の都市の治安と宮廷の安定が大きく下がる(反乱の国は、忠誠の低い将の自立として別に起こりうる)"
+  },
+  {
+   "id": "heyin528",
+   "name": "河陰の変(爾朱栄の専権)",
+   "year": 528,
+   "month": 4,
+   "kind": "宮廷政変",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "河陰",
+    "lon": 112.6,
+    "lat": 34.8
+   },
+   "persons": [
+    "erzhu_rong"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -20
+    },
+    {
+     "t": "loyalty",
+     "role": "main",
+     "v": -10
+    }
+   ],
+   "background": "528年、爾朱栄は洛陽に入り、河陰で胡太后と幼帝を黄河に沈め、朝臣二千人余りを殺した",
+   "history": "528年、爾朱栄は洛陽に入り、河陰で胡太后と幼帝を黄河に沈め、朝臣二千人余りを殺した",
+   "sources": [
+    "『魏書』爾朱栄伝",
+    "『資治通鑑』巻152"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "erzhu_rong"
+    }
+   },
+   "diff": "ゲームでは人物を一度に殺さず、宮廷の安定と忠誠の大きな低下として扱う"
+  },
+  {
+   "id": "dongwei534",
+   "name": "北魏の分裂・東魏の成立",
+   "year": 534,
+   "month": 10,
+   "kind": "国家分裂",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "鄴",
+    "lon": 114.35,
+    "lat": 36.32
+   },
+   "persons": [
+    "gao_huan"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "gao_huan"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "gao_huan",
+     "city": "ye",
+     "state": "魏(東魏)",
+     "title": "大丞相"
+    }
+   ],
+   "background": "534年、孝武帝が高歓を嫌って関中の宇文泰のもとへ逃れると、高歓は孝静帝を立てて鄴に遷都した(東魏)",
+   "history": "534年、孝武帝が高歓を嫌って関中の宇文泰のもとへ逃れると、高歓は孝静帝を立てて鄴に遷都した(東魏)",
+   "sources": [
+    "『北斉書』神武紀",
+    "『資治通鑑』巻156"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "gao_huan",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "分裂させない",
+    "desc": "北魏にとどまる",
+    "effect": []
+   },
+   "diff": "ゲームでは、高歓が鄴(か自分の拠点)で自立する形にした(都市を事件で分け与えない)"
+  },
+  {
+   "id": "xiwei535",
+   "name": "西魏の成立",
+   "year": 535,
+   "month": 1,
+   "kind": "国家分裂",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "長安",
+    "lon": 108.94,
+    "lat": 34.34
+   },
+   "persons": [
+    "yuwen_tai"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "yuwen_tai"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "yuwen_tai",
+     "city": "changan",
+     "state": "魏(西魏)",
+     "title": "大丞相"
+    }
+   ],
+   "background": "535年、宇文泰は孝武帝を殺して文帝を立て、長安を都とした(西魏)",
+   "history": "535年、宇文泰は孝武帝を殺して文帝を立て、長安を都とした(西魏)",
+   "sources": [
+    "『周書』文帝紀",
+    "『資治通鑑』巻157"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "yuwen_tai",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "分裂させない",
+    "desc": "北魏にとどまる",
+    "effect": []
+   }
+  },
+  {
+   "id": "houjing548",
+   "name": "侯景の乱",
+   "year": 548,
+   "month": 8,
+   "kind": "内乱・反乱",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "hou_jing"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "^梁"
+    }
+   },
+   "effect": [
+    {
+     "t": "found",
+     "person": "hou_jing",
+     "city": "shouchun",
+     "state": "漢(侯景)",
+     "title": "皇帝"
+    },
+    {
+     "t": "stability",
+     "role": "main",
+     "v": -25
+    }
+   ],
+   "background": "548年、梁に降っていた侯景が寿春で背き、549年に建康の台城を落として武帝を死に至らせた",
+   "history": "548年、梁に降っていた侯景が寿春で背き、549年に建康の台城を落として武帝を死に至らせた",
+   "sources": [
+    "『梁書』侯景伝",
+    "『資治通鑑』巻161・162"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "hou_jing",
+     "notRuler": true
+    }
+   },
+   "diff": "ゲームでは侯景が寿春(か自分の拠点)で自立する。武帝を強制的に死なせない"
+  },
+  {
+   "id": "beiqi550",
+   "name": "高洋の北斉建国(東魏の禅譲)",
+   "year": 550,
+   "month": 5,
+   "kind": "建国・独立",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "鄴",
+    "lon": 114.35,
+    "lat": 36.32
+   },
+   "persons": [
+    "gao_yang"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "東魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "gao_yang",
+     "name": "斉(北斉)",
+     "title": "皇帝"
+    }
+   ],
+   "background": "550年、高洋は東魏の孝静帝から禅譲を受け、国号を斉とした(北斉)",
+   "history": "550年、高洋は東魏の孝静帝から禅譲を受け、国号を斉とした(北斉)",
+   "sources": [
+    "『北斉書』文宣帝紀",
+    "『資治通鑑』巻163"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "gao_yang",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "受けない",
+    "desc": "禅譲を受けない",
+    "effect": []
+   }
+  },
+  {
+   "id": "houjing552",
+   "name": "侯景の乱の終結",
+   "year": 552,
+   "month": 3,
+   "kind": "内乱・反乱",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "chen_baxian"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "^梁"
+    }
+   },
+   "effect": [
+    {
+     "t": "stability",
+     "role": "main",
+     "v": 10
+    },
+    {
+     "t": "order",
+     "role": "main",
+     "v": 10
+    }
+   ],
+   "background": "552年、王僧弁と陳霸先が建康を奪い返し、侯景は逃げる途中で殺された",
+   "history": "552年、王僧弁と陳霸先が建康を奪い返し、侯景は逃げる途中で殺された",
+   "sources": [
+    "『梁書』元帝紀",
+    "『陳書』高祖紀",
+    "『資治通鑑』巻164"
+   ],
+   "window": 10,
+   "requires": {
+    "gone": "侯景"
+   },
+   "diff": "侯景の国が戦いで滅んだあとで起こる(宮廷の安定と治安の回復)"
+  },
+  {
+   "id": "beizhou557",
+   "name": "宇文覚の北周建国(西魏の禅譲)",
+   "year": 557,
+   "month": 1,
+   "kind": "建国・独立",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "長安",
+    "lon": 108.94,
+    "lat": 34.34
+   },
+   "persons": [
+    "yuwen_jue"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "西魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "yuwen_jue",
+     "name": "周(北周)",
+     "title": "天王"
+    }
+   ],
+   "background": "557年、宇文泰の子宇文覚が西魏の恭帝から禅譲を受け、天王を称した(北周)",
+   "history": "557年、宇文泰の子宇文覚が西魏の恭帝から禅譲を受け、天王を称した(北周)",
+   "sources": [
+    "『周書』孝閔帝紀",
+    "『資治通鑑』巻167"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "yuwen_jue",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "受けない",
+    "desc": "禅譲を受けない",
+    "effect": []
+   }
+  },
+  {
+   "id": "chen557",
+   "name": "陳霸先の陳建国(梁の禅譲)",
+   "year": 557,
+   "month": 10,
+   "kind": "建国・独立",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "chen_baxian"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "^梁"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "chen_baxian",
+     "name": "陳",
+     "title": "皇帝"
+    }
+   ],
+   "background": "557年、陳霸先は梁の敬帝から禅譲を受けて皇帝となり、国号を陳とした",
+   "history": "557年、陳霸先は梁の敬帝から禅譲を受けて皇帝となり、国号を陳とした",
+   "sources": [
+    "『陳書』高祖紀",
+    "『資治通鑑』巻167"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "chen_baxian",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "受けない",
+    "desc": "禅譲を受けない",
+    "effect": []
+   }
+  },
+  {
+   "id": "beiqi577",
+   "name": "北周による北斉の攻略",
+   "year": 577,
+   "month": 1,
+   "kind": "宣戦・遠征",
+   "era": 6,
+   "importance": "major",
+   "place": {
+    "name": "鄴",
+    "lon": 114.35,
+    "lat": 36.32
+   },
+   "persons": [
+    "yuwen_yong"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "yuwen_yong"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "北斉"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "ye",
+     "years": 2
+    }
+   ],
+   "background": "576〜577年、北周の武帝は晋陽・鄴を落として北斉を滅ぼした",
+   "history": "576〜577年、北周の武帝は晋陽・鄴を落として北斉を滅ぼした",
+   "sources": [
+    "『周書』武帝紀",
+    "『資治通鑑』巻172・173"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "sui581",
+   "name": "楊堅の隋建国(北周の禅譲)",
+   "year": 581,
+   "month": 2,
+   "kind": "建国・独立",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "長安",
+    "lon": 108.94,
+    "lat": 34.34
+   },
+   "persons": [
+    "yang_jian"
+   ],
+   "roles": {
+    "main": {
+     "nameRe": "北周"
+    }
+   },
+   "effect": [
+    {
+     "t": "usurp",
+     "role": "main",
+     "person": "yang_jian",
+     "name": "隋",
+     "title": "皇帝"
+    }
+   ],
+   "background": "581年、楊堅は北周の静帝から禅譲を受けて皇帝となり、国号を隋とした",
+   "history": "581年、楊堅は北周の静帝から禅譲を受けて皇帝となり、国号を隋とした",
+   "sources": [
+    "『隋書』高祖紀",
+    "『資治通鑑』巻175"
+   ],
+   "window": 10,
+   "requires": {
+    "inRole": {
+     "role": "main",
+     "person": "yang_jian",
+     "notRuler": true
+    }
+   },
+   "alt": {
+    "label": "受けない",
+    "desc": "禅譲を受けない",
+    "effect": []
+   }
+  },
+  {
+   "id": "sui589",
+   "name": "隋による陳の攻略(中国の統一)",
+   "year": 589,
+   "month": 1,
+   "kind": "宣戦・遠征",
+   "era": 6,
+   "importance": "critical",
+   "place": {
+    "name": "建康",
+    "lon": 118.78,
+    "lat": 32.04
+   },
+   "persons": [
+    "yang_jian"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "yang_jian"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "nameRe": "^陳"
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "jiankang",
+     "years": 2
+    }
+   ],
+   "background": "588年末、隋は大軍で長江を渡り、589年1月に建康を落として陳の後主を捕らえ、中国を統一した",
+   "history": "588年末、隋は大軍で長江を渡り、589年1月に建康を落として陳の後主を捕らえ、中国を統一した",
+   "sources": [
+    "『隋書』高祖紀",
+    "『資治通鑑』巻176・177"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "baekje371",
+   "name": "百済の平壌攻撃(近肖古王)",
+   "year": 371,
+   "month": 10,
+   "kind": "歴史的会戦",
+   "era": 3,
+   "importance": "major",
+   "place": {
+    "name": "楽浪",
+    "lon": 125.75,
+    "lat": 39.02
+   },
+   "persons": [
+    "geunchogo"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "geunchogo"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "factions": [
+      "goguryeo"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "city": "pyongyang",
+     "years": 2
+    }
+   ],
+   "background": "371年、百済の近肖古王は高句麗の平壌城を攻め、高句麗の故国原王は流れ矢に当たって亡くなった",
+   "history": "371年、百済の近肖古王は高句麗の平壌城を攻め、高句麗の故国原王は流れ矢に当たって亡くなった",
+   "sources": [
+    "『三国史記』百済本紀・高句麗本紀"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "ゲームでは攻撃の始まりだけを起こし、故国原王を強制的に死なせない"
+  },
+  {
+   "id": "sosurim372",
+   "name": "高句麗の制度改革(小獣林王の太学と律令)",
+   "year": 372,
+   "month": 6,
+   "kind": "文化・宗教・制度の発展",
+   "era": 3,
+   "importance": "major",
+   "place": {
+    "name": "丸都",
+    "lon": 126.19,
+    "lat": 41.13
+   },
+   "persons": [
+    "sosurim"
+   ],
+   "roles": {
+    "main": {
+     "factions": [
+      "goguryeo"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "reform",
+     "role": "main",
+     "order": 5,
+     "stability": 5
+    }
+   ],
+   "background": "372年、高句麗の小獣林王は前秦から仏教を受け入れ、太学を立て、373年に律令を定めた",
+   "history": "372年、高句麗の小獣林王は前秦から仏教を受け入れ、太学を立て、373年に律令を定めた",
+   "sources": [
+    "『三国史記』高句麗本紀"
+   ],
+   "window": 10,
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "gwanggaeto392",
+   "name": "広開土王の百済遠征",
+   "year": 392,
+   "month": 7,
+   "kind": "宣戦・遠征",
+   "era": 4,
+   "importance": "major",
+   "place": {
+    "name": "漢城",
+    "lon": 127.0,
+    "lat": 37.5
+   },
+   "persons": [
+    "gwanggaeto"
+   ],
+   "roles": {
+    "main": {
+     "persons": [
+      "gwanggaeto"
+     ],
+     "ruler": true
+    },
+    "target": {
+     "factions": [
+      "baekje"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "war",
+     "role": "main",
+     "target": "target",
+     "years": 3
+    }
+   ],
+   "background": "391年に即位した広開土王は、392年から百済を攻め、396年には百済王を降した(広開土王碑)",
+   "history": "391年に即位した広開土王は、392年から百済を攻め、396年には百済王を降した(広開土王碑)",
+   "sources": [
+    "『三国史記』高句麗本紀",
+    "広開土王碑"
+   ],
+   "window": 10,
+   "requires": {
+    "notAllied": [
+     "main",
+     "target"
+    ]
+   },
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   }
+  },
+  {
+   "id": "pyongyang427",
+   "name": "高句麗の平壌遷都",
+   "year": 427,
+   "month": 1,
+   "kind": "遷都",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "楽浪",
+    "lon": 125.75,
+    "lat": 39.02
+   },
+   "persons": [
+    "jangsu"
+   ],
+   "roles": {
+    "main": {
+     "factions": [
+      "goguryeo"
+     ]
+    }
+   },
+   "effect": [
+    {
+     "t": "capital",
+     "role": "main",
+     "city": "pyongyang"
+    }
+   ],
+   "background": "427年、高句麗の長寿王は都を国内城(丸都)から平壌へ移した",
+   "history": "427年、高句麗の長寿王は都を国内城(丸都)から平壌へ移した",
+   "sources": [
+    "『三国史記』高句麗本紀"
+   ],
+   "window": 10,
+   "requires": {
+    "owns": {
+     "role": "main",
+     "cities": [
+      "pyongyang"
+     ]
+    }
+   },
+   "alt": {
+    "label": "移さない",
+    "desc": "遷都しない",
+    "effect": []
+   }
+  },
+  {
+   "id": "silla382",
+   "name": "新羅の前秦への遣使",
+   "year": 382,
+   "month": 1,
+   "kind": "外交・同盟",
+   "era": 3,
+   "importance": "major",
+   "place": {
+    "name": "金城(新羅)",
+    "lon": 129.2,
+    "lat": 35.8
+   },
+   "persons": [
+    "naemul"
+   ],
+   "roles": {
+    "main": {
+     "factions": [
+      "silla"
+     ]
+    },
+    "target": {
+     "nameRe": "前秦"
+    }
+   },
+   "effect": [
+    {
+     "t": "alliance",
+     "role": "main",
+     "target": "target"
+    }
+   ],
+   "background": "381〜382年、新羅の奈勿王は使者の衛頭を前秦に送り、初めて中国と通交した",
+   "history": "381〜382年、新羅の奈勿王は使者の衛頭を前秦に送り、初めて中国と通交した",
+   "sources": [
+    "『三国史記』新羅本紀",
+    "『資治通鑑』巻104"
+   ],
+   "window": 10,
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "ゲームでは同盟を結ぶ形で表した"
+  },
+  {
+   "id": "tuyuhun431",
+   "name": "吐谷渾による夏の赫連定の捕縛",
+   "year": 431,
+   "month": 6,
+   "kind": "外交・同盟",
+   "era": 5,
+   "importance": "major",
+   "place": {
+    "name": "吐谷渾庭",
+    "lon": 100.9,
+    "lat": 36.2
+   },
+   "persons": [],
+   "roles": {
+    "main": {
+     "nameRe": "吐谷渾"
+    },
+    "target": {
+     "nameRe": "北魏"
+    }
+   },
+   "effect": [
+    {
+     "t": "alliance",
+     "role": "main",
+     "target": "target"
+    }
+   ],
+   "background": "431年、吐谷渾の慕璝は西へ逃れる夏の赫連定を捕らえて北魏に送り、北魏から西秦王に封じられた",
+   "history": "431年、吐谷渾の慕璝は西へ逃れる夏の赫連定を捕らえて北魏に送り、北魏から西秦王に封じられた",
+   "sources": [
+    "『魏書』吐谷渾伝",
+    "『資治通鑑』巻122"
+   ],
+   "window": 10,
+   "alt": {
+    "label": "見送る",
+    "desc": "いまは事を起こさない",
+    "effect": []
+   },
+   "diff": "ゲームでは吐谷渾と北魏の友好(同盟)として表した"
+  }
+ ]
+}

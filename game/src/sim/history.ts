@@ -11,6 +11,7 @@ import { chance } from "./spoils";
 import { EXTRA_EVENTS } from "./historyEvents2";
 import { LIUYU_EVENTS } from "./historyLiuYu";
 import { VIRTUAL_EVENTS } from "./historyVirtual";
+import { DATA_EVENTS } from "./historyData";
 import { diffSnapshots, snapshot, type EventDiff } from "./eventDiff";
 
 /** 歴史の会戦・攻城戦を、その場で始めてよい距離(これより遠い軍団は、戦場まで進軍させる) */
@@ -26,8 +27,15 @@ export interface HistChoice {
   /** 予想される影響(画面に出す) */
   preview: string;
 }
-export type HistStatus = "pending" | "past" | "awaiting" | "occurred" | "branched" | "duplicate";
-export const STATUS_LABEL: Record<HistStatus, string> = { pending: "未発生", past: "開始前に発生(史実)", awaiting: "選択待ち", occurred: "発生(史実どおり)", branched: "分岐", duplicate: "発生済み(ほかの形で)" };
+export type HistStatus = "pending" | "past" | "awaiting" | "occurred" | "branched" | "duplicate" | "cancelled";
+export const STATUS_LABEL: Record<HistStatus, string> = { pending: "未発生", past: "開始前に発生(史実)", awaiting: "選択待ち", occurred: "発生(史実どおり)", branched: "分岐", duplicate: "発生済み(ほかの形で)", cancelled: "消滅" };
+/**
+ * 歴史改変の判定(Version 69):事件の状態を、指示書の6つの区分で表す。
+ * 発生予定=条件を満たせば将来起こる/史実発生=史実に近い条件で起きた/延期=いまは条件を満たさない(まだ起こりうる)/
+ * 歴史改変=史実と違う形で起きた/消滅=前提が失われ、もう起こらない/結果変更=戦いなどは起きたが、結果が史実と違う
+ */
+export type Deviation = "scheduled" | "historic" | "deferred" | "altered" | "cancelled" | "changed";
+export const DEVIATION_LABEL: Record<Deviation, string> = { scheduled: "発生予定", historic: "史実発生", deferred: "延期", altered: "歴史改変", cancelled: "消滅", changed: "結果変更" };
 export interface HistRecord {
   status: HistStatus;
   day?: number;
@@ -45,6 +53,8 @@ export interface HistRecord {
   changes?: EventDiff["changes"];
   /** 決まりに反した所(瞬間移動・存在しない人物)。空が正しい */
   violations?: string[];
+  /** 歴史改変の理由(Version 69。楚・漢の介入・前提の消失など) */
+  why?: string;
 }
 
 /** 発動の条件の1行(満たしているか・満たしていない理由) */
@@ -200,7 +210,7 @@ export class HistorySystem {
   timeline: TimelineEntry[] = [];
   /** プレイヤーに見せる順番待ち(decide:選択、news:結果の知らせ、branch:分岐の説明) */
   queue: { id: string; mode: "decide" | "news" | "branch" }[] = [];
-  readonly defs: HistEventDef[] = [...EVENTS, ...EXTRA_EVENTS, ...LIUYU_EVENTS, ...VIRTUAL_EVENTS].filter((d) => !d.scenarios || d.scenarios.includes(scenario.id)).sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month));
+  readonly defs: HistEventDef[] = [...EVENTS, ...EXTRA_EVENTS, ...LIUYU_EVENTS, ...VIRTUAL_EVENTS, ...DATA_EVENTS].filter((d) => !d.scenarios || d.scenarios.includes(scenario.id)).sort((a, b) => a.year * 12 + a.month - (b.year * 12 + b.month));
   /** 進軍中の歴史の会戦の目印(出会ったとき・城に着いたときの戦いに、事件のIDを付ける) */
   tags: { a: string; b?: string; city?: string; histId: string; until: number; tactics?: BattleEvent["tactics"] }[] = [];
   /** イベント前の準備行動の記録(集結・兵糧・援軍・防備・偵察) */
@@ -321,6 +331,8 @@ export class HistorySystem {
       const base = ledgerPerson(j.id);
       if (!base || (base.born !== null && base.born > year - 14) || (base.died !== null && base.died < year)) continue;
       const f = j.to(this.c);
+      // 楚・漢の国には、史実の合流で人物を送らない(Version 69)
+      if (f && this.hanFaction(f)) { this.log("history", `${base.name}は、史実では${j.year}年に${j.label}に加わったが、その国が楚・漢の皇統の国になっているため現れなかった`, "楚・漢による歴史改変"); continue; }
       if (!f || !live(this.c, f)) {
         this.log("history", `${base.name}は、史実では${j.year}年に${j.label}に加わったが、その国がないため現れなかった`, "史実と異なる");
         continue;
@@ -417,13 +429,34 @@ export class HistorySystem {
 
   /** 毎月:年月が来た事件を調べる */
   monthly(): void {
-    this.joins();
+    // 完全仮想(Version 69):史実の事件による国の動きの誘導を止める(仮想シナリオの楚・漢の事件だけ起こす)
+    const virtualOnly = this.c.historyMode === "virtual";
+    if (!virtualOnly) this.joins();
     this.prepare();
     const { year, month } = this.c.calendar();
     for (const d of this.defs) {
       const rec = this.records[d.id];
       if (rec.status !== "pending") continue;
       if (year < d.year || (year === d.year && month < d.month)) continue;
+      if (virtualOnly && !d.virtual) {
+        rec.status = "cancelled";
+        rec.day = Math.floor(this.c.day);
+        rec.date = this.c.dateText();
+        rec.why = "完全仮想のモードのため、史実の事件は起こさない";
+        rec.result = `${rec.why}(史実:${d.history})`;
+        continue;
+      }
+      // 楚・漢による歴史改変(Version 69):主要人物が楚・漢に仕えていれば、史実どおりには起こさない(強制的に移籍・独立させない)
+      const hanBlock = this.hanBlock(d);
+      if (hanBlock) {
+        rec.status = "cancelled";
+        rec.day = Math.floor(this.c.day);
+        rec.date = this.c.dateText();
+        rec.why = hanBlock;
+        rec.result = `歴史改変により消滅:${hanBlock}。史実では、${d.history}`;
+        this.log("history", `${d.name}:${rec.result}`, "楚・漢による歴史改変", d.id);
+        continue;
+      }
       // 条件で起こる事件:条件がそろった月にだけ起こす(そろわなければ待つ。分岐にはしない)
       if (d.conditional) {
         // 見送った事件(rearm)は、1年たつまで、また起こさない
@@ -434,6 +467,64 @@ export class HistorySystem {
       }
       this.trigger(d);
     }
+  }
+
+  /** 史実の遠征の目標の都市(Version 69。事件の「宣戦・遠征」で決まる。期限つき) */
+  goalCity(f: string): string | null {
+    const v = this.flags[`goal|${f}`];
+    if (!v) return null;
+    const [city, until] = v.split("|");
+    return Math.floor(this.c.day) <= +until ? city : null;
+  }
+
+  /** 楚・漢の国(劉皓の皇統の君主の国)か(仮想シナリオ) */
+  hanFaction(f: string | undefined): boolean {
+    if (!f || !scenario.virtual) return false;
+    const r = this.c.rulerOf(f);
+    return !!r && r.bloodline === "xuandi";
+  }
+
+  /**
+   * 楚・漢による歴史改変(Version 69):史実の事件(仮想シナリオの事件を除く)の主要人物が、楚・漢に仕えている・捕らわれているなら、
+   * その事件は史実どおりには起こさない(理由の文を返す)。楚・漢の国そのものが主役の史実の事件も起こさない(楚・漢は独自の歴史を歩む)
+   */
+  hanBlock(d: HistEventDef): string | null {
+    if (!scenario.virtual || d.virtual) return null;
+    for (const id of d.persons.slice(0, 2)) {
+      const p = P(id);
+      if (!p) continue;
+      if (this.hanFaction(p.factionId)) return `${p.name}が${name(p.factionId)}に仕えているため(史実のように独立・移籍させない)`;
+      const cu = this.c.spoils.custodyOf(id);
+      if (cu && this.hanFaction(cu.holder)) return `${p.name}が${name(cu.holder)}に捕らわれているため`;
+    }
+    const roles = d.roles(this.ctx());
+    const first = Object.keys(d.choices)[0];
+    if (first && this.hanFaction(roles[first])) return `この事件の主役の国(${name(roles[first])})が、楚・漢の皇統の国になっているため(楚・漢は独自の歴史を歩む)`;
+    return null;
+  }
+
+  /**
+   * 事件の状態を6つの区分で返す(Version 69):理由つき。画面「天下の歴史」と報告に使う
+   */
+  deviation(d: HistEventDef): { kind: Deviation; why: string } {
+    const rec = this.records[d.id];
+    const { year, month } = this.c.calendar();
+    const now = year * 12 + month, at = d.year * 12 + d.month;
+    if (rec.status === "past") return { kind: "historic", why: "シナリオの開始の前に、史実どおり起きた" };
+    if (rec.status === "cancelled") return { kind: "cancelled", why: rec.why ?? rec.result ?? "前提が失われた" };
+    if (rec.status === "occurred") return /会戦:/.test(rec.result ?? "") && /分岐/.test(rec.result ?? "") ? { kind: "changed", why: "会戦の結果が史実と違った" } : { kind: "historic", why: "史実に近い条件で起きた" };
+    if (rec.status === "duplicate") return { kind: "altered", why: "ゲームの中で別の形で、すでに起きていた" };
+    if (rec.status === "awaiting") return { kind: "scheduled", why: "選択を待っている" };
+    if (rec.status === "branched") {
+      if (/会戦:/.test(rec.result ?? "")) return { kind: "changed", why: rec.result!.slice(rec.result!.indexOf("会戦:")) };
+      if (Object.keys(rec.picks).length) return { kind: "altered", why: `史実と違う選択(${Object.values(rec.picks).map((x) => x.choice).join("・")})` };
+      // 条件がそろわずに分岐した事件:通常・自由歴史では10年のうちは、条件がそろえば起こりうる(延期)。過ぎれば消滅
+      const late = this.c.historyMode !== "historic" && now - at <= 120;
+      return late ? { kind: "deferred", why: (rec.result ?? "").replace(/^歴史の分岐:/, "").split("。史実では")[0] } : { kind: "cancelled", why: (rec.result ?? "前提が失われた").replace(/^歴史の分岐:/, "").split("。史実では")[0] };
+    }
+    // まだ起きていない
+    if (now < at) return { kind: "scheduled", why: `${d.year}年${d.month}月ごろ、条件を満たせば起こる` };
+    return { kind: "deferred", why: "条件がそろうのを待っている" };
   }
 
   /** 事件を起こす(または分岐として示す)。年月が来たら必ず呼ばれる */
@@ -508,7 +599,10 @@ export class HistorySystem {
     rec.result = undefined;
     const before = snapshot(this.c);
     this.notDone = null;
-    const text = d.apply(x, roles, picks);
+    // 楚・漢の領土と人物を守る(Version 69):史実の事件の結果で、楚・漢の都市・人物を奪わない(戦いで失うことは別)
+    const guard = scenario.virtual && !d.virtual ? this.hanAssets() : null;
+    let text = d.apply(x, roles, picks);
+    if (guard) { const kept = this.restoreHanAssets(guard); if (kept) { text += `(楚・漢の${kept}は史実の事件では動かさない)`; rec.why = `楚・漢の${kept}を守った`; } }
     // 戦略マップの変化(Version 41):変わった所を記録し、地図で光らせる
     const diff = diffSnapshots(this.c, before, snapshot(this.c));
     rec.changes = diff.changes;
@@ -529,6 +623,24 @@ export class HistorySystem {
     else this.queue.push({ id: d.id, mode: "news" });
     this.onPrompt?.();
     return text;
+  }
+
+  /** 楚・漢の国の都市と人物(事件の前の記録) */
+  private hanAssets(): { cities: Record<string, string>; people: Record<string, string> } {
+    const cities: Record<string, string> = {}, people: Record<string, string> = {};
+    for (const k of this.c.cities) { const o = owner(k.id); if (o && this.hanFaction(o)) cities[k.id] = o; }
+    for (const p of persons) if (this.hanFaction(p.factionId) && this.c.personStatus(p.id) !== "dead") people[p.id] = p.factionId;
+    return { cities, people };
+  }
+  /** 事件で動いた楚・漢の都市と人物を戻す。戻したものの説明を返す */
+  private restoreHanAssets(g: { cities: Record<string, string>; people: Record<string, string> }): string {
+    let nc = 0, np = 0;
+    for (const [id, f] of Object.entries(g.cities)) if (owner(id) !== f && live(this.c, f)) { this.c.transferCity(id, f); nc++; }
+    for (const [id, f] of Object.entries(g.people)) {
+      const p = P(id);
+      if (p && p.factionId !== f && this.c.personStatus(id) !== "dead" && !this.c.spoils.custodyOf(id) && live(this.c, f)) { this.c.spoils.setFaction(id, f); np++; }
+    }
+    return [nc ? `都市${nc}` : "", np ? `人物${np}人` : ""].filter(Boolean).join("と");
   }
 
   // ================= 一覧からの発動(Version 40) =================
@@ -610,6 +722,7 @@ export class HistorySystem {
     if (rec.status === "past") return { state: "past", can: false, reasons: ["シナリオ開始の前に、史実で起きた"], conds: [] };
     if (rec.status === "awaiting") return { state: "awaiting", can: false, reasons: ["選択を待っている"], conds: [] };
     if (rec.status === "occurred" || rec.status === "duplicate") return { state: "occurred", can: false, reasons: [STATUS_LABEL[rec.status]], conds: [] };
+    if (rec.status === "cancelled") return { state: "branched", can: false, reasons: [`消滅:${rec.why ?? rec.result ?? ""}`], conds: [] };
     const conds = this.conditions(d);
     const unmet = conds.filter((x) => !x.ok && !x.info).map((x) => x.why ?? x.label);
     const me = this.c.playerFactionId;
@@ -724,6 +837,13 @@ export class HistorySystem {
       return;
     }
     for (const [id, r] of Object.entries(save.records)) if (this.records[id]) this.records[id] = r;
+    // 前の版のセーブ(Version 69):セーブに無い新しい事件のうち、時期を過ぎたものは「消滅」にする(途中から過去の事件が大量に起きないように)
+    const { year: y0, month: m0 } = this.c.calendar();
+    for (const d of this.defs) {
+      if (save.records[d.id] || d.conditional) continue;
+      const r = this.records[d.id];
+      if (r.status === "pending" && d.year * 12 + d.month < y0 * 12 + m0) { r.status = "cancelled"; r.why = "前の版のセーブ:この事件の時期はすでに過ぎていた(あとから起こさない)"; r.result = r.why; }
+    }
     this.flags = { ...save.flags };
     this.timeline = [...save.timeline];
     this.queue = [...(save.queue ?? [])];

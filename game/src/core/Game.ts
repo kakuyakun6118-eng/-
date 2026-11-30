@@ -444,6 +444,7 @@ export class Game {
     // 勢力の選択(シナリオを選んだあと、操作する勢力を選んでから始める。Version 41)
     this.factionSelect = new FactionSelect(root.querySelector("#faction-select") as HTMLElement, {
       campaign: () => this.campaign,
+      setHistoryMode: (m) => this.changeSettings({ historyMode: m }),
       current: () => this.playerFactionId,
       preview: (id) => this.previewFaction(id),
       onChoose: (id) => {
@@ -484,6 +485,8 @@ export class Game {
     (root.querySelector("#spoils-open") as HTMLElement).addEventListener("click", () => this.spoilsScreen?.open());
     // 皇室(家系・妃・子女・後継者・即位)
     const court = new CourtScreen(root.querySelector("#court") as HTMLElement, {
+      // 天下の歴史(Version 69):宮廷の画面から開く
+      openWorldHistory: () => this.eventsScreen?.open("world"),
       campaign: () => this.campaign,
       playerFactionId: () => this.playerFactionId,
       onChanged: () => {

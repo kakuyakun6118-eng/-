@@ -406,6 +406,14 @@
               <option value="politics">政治</option>
               <option value="diplomacy">外交</option>
               <option value="founding">建国・滅亡</option>
+              <option value="world">天下の歴史(史実との比較・すべて)</option>
+              <option value="dev-scheduled">天下の歴史:発生予定</option>
+              <option value="dev-historic">天下の歴史:史実発生</option>
+              <option value="dev-deferred">天下の歴史:延期</option>
+              <option value="dev-altered">天下の歴史:歴史改変</option>
+              <option value="dev-cancelled">天下の歴史:消滅</option>
+              <option value="dev-changed">天下の歴史:結果変更</option>
+              <option value="states">天下の歴史:各国の建国・滅亡</option>
             </select>
             <span class="ev-count"></span>
             <span class="ev-mode"></span>
@@ -490,8 +498,9 @@
                 <button type="button" data-mode="historic">史実重視</button>
                 <button type="button" data-mode="normal">通常</button>
                 <button type="button" data-mode="free">自由歴史</button>
+                <button type="button" data-mode="virtual">完全仮想</button>
               </div>
-              <p class="difficulty-note">史実重視:AIの国は史実の行動を選びやすく、歴史イベントは史実の年月になってから発動できます(年月を過ぎて分岐した事件は発動しません)。通常:中間。史実の年月に達して条件がそろった事件を発動できます(分岐した事件も10年以内なら)。自由歴史:AIも別案や大胆な改変を選び、条件がそろえば史実より早く(15年前まで)発動できます。どのモードでも、滅んだ国が生き返ったり、まだいない人物や国が現れたり、プレイヤーの選択が取り消されたりはしません。</p>
+              <p class="difficulty-note">史実重視:AIの国は史実の行動を選びやすく、歴史イベントは史実の年月になってから発動できます(年月を過ぎて分岐した事件は発動しません)。通常:中間。史実の年月に達して条件がそろった事件を発動できます(分岐した事件も10年以内なら)。自由歴史:AIも別案や大胆な改変を選び、条件がそろえば史実より早く(15年前まで)発動できます。完全仮想(Version 69):史実の事件による国の動きの誘導を止め、すべての勢力が通常のAIで独自の歴史を歩みます(仮想シナリオの楚・漢の事件は起こります)。どのモードでも、滅んだ国が生き返ったり、まだいない人物や国が現れたり、プレイヤーの選択が取り消されたりはしません。</p>
               <label for="menu-opacity">領土の色の濃さ</label>
               <input id="menu-opacity" type="range" min="0.3" max="1.6" step="0.1" />
               <label for="menu-bgm-volume">音楽の音量(場面ごとの曲。本作のために作った旋律を、その場で合成して鳴らします)</label>

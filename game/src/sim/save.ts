@@ -98,7 +98,7 @@ export interface GameSettings {
   /** 自分の国が滅びたとき:ゲームオーバーにするか、独立した後継国家で続けるか(古いセーブには無い) */
   onFall?: "gameover" | "continue";
   /** 歴史の流れ:史実重視(AIは史実の行動を選びやすい)か、自由歴史か(古いセーブには無い。無ければ史実重視) */
-  historyMode?: "normal" | "historic" | "free";
+  historyMode?: "normal" | "historic" | "free" | "virtual";
 }
 
 /** 都市1つ分の保存内容(所属と、いまの状態をまとめたもの) */

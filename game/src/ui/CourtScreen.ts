@@ -9,6 +9,8 @@ import { factionFlat, factionMult, factionTraitEffects, HAN_LEGITIMACY, incomeMu
 
 export interface CourtActions {
   campaign: () => Campaign;
+  /** 天下の歴史(Version 69)を開く */
+  openWorldHistory?: () => void;
   playerFactionId: () => string | null;
   onChanged: () => void;
 }
@@ -241,6 +243,7 @@ export class CourtScreen {
     const tabs = this.el("div", "court-tabs");
     const T: [typeof this.histTab, string][] = [["emperors", "歴代皇帝"], ["annals", "漢朝実録"], ["royals", "皇統譜"], ["golden", "盛世"]];
     for (const [k, label] of T) tabs.append(this.button(label, () => { this.histTab = k; this.render(); }, this.histTab === k ? "court-tab on" : "court-tab"));
+    if (this.actions.openWorldHistory) tabs.append(this.button("天下の歴史", () => this.actions.openWorldHistory!(), "court-tab"));
     box.append(tabs);
     if (this.histTab === "emperors") box.append(this.emperorList(c, f));
     else if (this.histTab === "annals") box.append(this.annalList(c, f));

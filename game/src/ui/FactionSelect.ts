@@ -12,6 +12,8 @@ export interface FactionSelectActions {
   /** 一覧で選んだ勢力の領土を、地図で強調する(null で消す) */
   preview: (factionId: string | null) => void;
   current: () => string | null;
+  /** 歴史の進め方を変える(Version 69) */
+  setHistoryMode?: (m: Campaign["historyMode"]) => void;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] => {
@@ -76,6 +78,22 @@ export class FactionSelect {
       close.type = "button";
       close.addEventListener("click", () => this.close());
       head.append(close);
+    }
+    // 歴史の進め方(Version 69。仮想シナリオ「炎漢再興」の開始のとき):A 史実重視(推奨)・B 史実・仮想混合・C 完全仮想。セーブに残る
+    if (this.mode === "start" && scenario.virtual) {
+      const c = this.actions.campaign();
+      const box = el("div", "fs-history");
+      box.append(el("span", "fs-sub", "歴史の進め方:"));
+      const MODES: [typeof c.historyMode, string, string][] = [["historic", "A 史実重視(推奨)", "楚・漢以外の国は、できるだけ史実に沿って動く。楚・漢の介入で条件が変われば、事件は変わる・延びる・消える"], ["normal", "B 史実・仮想混合", "史実の事件を基本に、ほかの国のAIの判断による歴史の改変も認める"], ["virtual", "C 完全仮想", "史実の事件による国の誘導を止め、すべての国が通常のAIで独自の歴史を歩む"]];
+      for (const [m, label, tip] of MODES) {
+        const b = el("button", c.historyMode === m ? "fs-hist on" : "fs-hist", label);
+        b.type = "button";
+        b.title = tip;
+        b.setAttribute("aria-pressed", String(c.historyMode === m));
+        b.addEventListener("click", () => { this.actions.setHistoryMode?.(m); this.render(); });
+        box.append(b);
+      }
+      head.append(box);
     }
     const list = el("div", "fs-list");
     for (const r of rows) {

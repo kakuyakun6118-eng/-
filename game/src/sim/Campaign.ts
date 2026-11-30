@@ -492,7 +492,7 @@ export class Campaign {
   readonly trade!: TradeSystem;
   /** 歴史の流れ:史実重視か自由歴史か(AIの選択の重みが変わる。国の復活やプレイヤーの選択の取り消しはしない) */
   /** 歴史の流れ:通常・史実重視・自由歴史(Version 40で「通常」を追加) */
-  historyMode: "normal" | "historic" | "free" = "historic";
+  historyMode: "normal" | "historic" | "free" | "virtual" = "historic";
   /** 兵站の記録:補給が尽きて失った兵(国ごと)・砂漠や山での損耗 */
   readonly logistics: { attrition: Record<string, number>; expeditions: Record<string, number>; losses?: Record<string, Record<string, number>> } = { attrition: {}, expeditions: {}, losses: {} };
 
@@ -737,6 +737,17 @@ export class Campaign {
     this.armies.push(s);
     this.listener.onArmyAdded(s);
     return s;
+  }
+
+  /** 戦いのない政権交代(禅譲・廃立。Version 69 の史実の事件):人物を君主にし、前の君主を臣下にする */
+  historicSuccession(f: string, personId: string): boolean {
+    const p = personById(personId);
+    const old = this.rulerOf(f);
+    if (!p || p.factionId !== f || p.role === "ruler" || this.personStatus(personId) !== "active" || this.spoils.custodyOf(personId)) return false;
+    if (old) this.setRole(old.id, "general");
+    this.setRole(personId, "ruler");
+    this.loyalty.noteRulerChange(f);
+    return true;
   }
 
   /** 国号と旗の色を改める(禅譲・建国。セーブに残す) */
@@ -1871,6 +1882,10 @@ export class Campaign {
 
   isFallen(factionId: string): boolean {
     return !!this.dynasty.fallen[factionId];
+  }
+  /** 滅亡の日と、滅ぼした国(Version 69。画面「天下の歴史」) */
+  fallInfo(factionId: string): { day: number; by: string | null } | undefined {
+    return this.dynasty.fallen[factionId];
   }
 
   /**

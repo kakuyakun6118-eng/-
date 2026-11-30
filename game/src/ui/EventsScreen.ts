@@ -2,7 +2,8 @@
 // 発動すると、従来の事件の画面(3つの選択肢と予想される影響)が開き、選んだ結果がゲームに反映される。
 import { ledgerPerson, scenario } from "../data";
 import type { Campaign } from "../sim/Campaign";
-import { CATEGORY_LABEL, categoriesOf, LIST_STATE_LABEL, type HistEventDef } from "../sim/history";
+import { CATEGORY_LABEL, categoriesOf, DEVIATION_LABEL, LIST_STATE_LABEL, type HistEventDef } from "../sim/history";
+import { DATA_EVENT_META } from "../sim/historyData";
 
 export interface EventsActions {
   campaign: () => Campaign;
@@ -16,7 +17,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""):
   if (text) e.textContent = text;
   return e;
 };
-const MODE_LABEL = { normal: "通常", historic: "史実重視", free: "自由歴史" } as const;
+const MODE_LABEL = { normal: "通常", historic: "史実重視", free: "自由歴史", virtual: "完全仮想" } as const;
 
 export class EventsScreen {
   private selected: string | null = null;
@@ -26,8 +27,9 @@ export class EventsScreen {
     (root.querySelector(".ev-filter") as HTMLSelectElement).addEventListener("change", () => this.render());
   }
 
-  open(): void {
+  open(filter?: string): void {
     this.root.hidden = false;
+    if (filter) (this.root.querySelector(".ev-filter") as HTMLSelectElement).value = filter;
     this.render();
   }
 
@@ -39,6 +41,8 @@ export class EventsScreen {
     const c = this.actions.campaign();
     const h = c.history;
     const filter = (this.root.querySelector(".ev-filter") as HTMLSelectElement).value;
+    if (filter === "world" || filter.startsWith("dev-")) return this.renderWorld(filter);
+    if (filter === "states") return this.renderStates();
     const rows = h.defs.map((d) => ({ d, st: h.listState(d), cats: categoriesOf(d) }));
     const shown = rows.filter(({ d, st, cats }) =>
       filter === "all" ? true
@@ -113,6 +117,8 @@ export class EventsScreen {
       parts.push(ol);
     }
     if (rec.result) parts.push(el("p", "ev-result", `結果:${rec.result}`));
+    const dv = h.deviation(d);
+    parts.push(el("p", "ev-result", `判定(天下の歴史):${DEVIATION_LABEL[dv.kind]} — ${dv.why}${DATA_EVENT_META[d.id]?.diff ? `。ゲームでの扱い:${DATA_EVENT_META[d.id]!.diff}` : ""}`));
     parts.push(el("p", "ev-sources", `史料:${d.sources.join("、")}`));
     const fire = el("button", "ev-fire", st.can ? "イベント発動" : "発動できません");
     fire.type = "button";
@@ -123,6 +129,57 @@ export class EventsScreen {
     const msg = el("p", "ev-message");
     parts.push(msg);
     box.replaceChildren(...parts);
+  }
+
+  /**
+   * 天下の歴史(Version 69):史実の事件ごとに、史実・ゲームの中の出来事・判定(6つの区分)・理由を並べる。
+   * 楚・漢の王朝年代記とは別に、世界全体の歴史を見る
+   */
+  private renderWorld(filter: string): void {
+    const c = this.actions.campaign();
+    const h = c.history;
+    const want = filter.startsWith("dev-") ? filter.slice(4) : null;
+    const rows = h.defs.filter((d) => !d.virtual).map((d) => ({ d, dev: h.deviation(d), rec: h.records[d.id] })).filter((r) => !want || r.dev.kind === want);
+    const all = h.defs.filter((d) => !d.virtual).map((d) => h.deviation(d).kind);
+    const count = (k: string) => all.filter((x) => x === k).length;
+    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${rows.length}件 / 史実の事件 全${all.length}件(${Object.entries(DEVIATION_LABEL).map(([k, v]) => `${v}${count(k)}`).join("・")})`;
+    (this.root.querySelector(".ev-mode") as HTMLElement).textContent = `歴史の流れ:${MODE_LABEL[c.historyMode]}・いま ${c.dateText()}`;
+    const table = el("table", "ev-table");
+    const head = el("tr");
+    for (const t of ["年月", "事件", "種類", "判定", "史実", "ゲームの中", "理由"]) head.append(el("th", "", t));
+    table.append(head);
+    for (const { d, dev, rec } of rows) {
+      const tr = el("tr", `ev-row ev-dev-${dev.kind}`);
+      tr.setAttribute("aria-selected", String(d.id === this.selected));
+      const meta = DATA_EVENT_META[d.id];
+      tr.append(el("td", "", `${d.year}年${d.month}月`), el("td", "ev-name", d.name), el("td", "", meta?.kind ?? categoriesOf(d).map((x) => CATEGORY_LABEL[x]).join("・")),
+        el("td", "ev-state", DEVIATION_LABEL[dev.kind]), el("td", "", d.history), el("td", "", rec.result ? `${rec.date ?? ""} ${rec.result}` : dev.kind === "scheduled" ? "(まだ)" : "—"),
+        el("td", "", `${dev.why}${meta?.diff ? `(扱い:${meta.diff})` : ""}`));
+      tr.addEventListener("click", () => { this.selected = d.id; this.renderDetail(); });
+      table.append(tr);
+    }
+    (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(table);
+    this.renderDetail();
+  }
+
+  /** 各国の建国・滅亡(Version 69):シナリオの国と、ゲームの中で生まれた国 */
+  private renderStates(): void {
+    const c = this.actions.campaign();
+    const y0 = scenario.year;
+    const yearOf = (day: number) => y0 + Math.floor((day + ((scenario.startMonth ?? 1) - 1) * 30) / 360);
+    const rows = scenario.factions.filter((f) => !f.passive).map((f) => {
+      const fall = c.fallInfo(f.id);
+      const alive = !fall && c.cities.some((k) => scenario.cityOwners[k.id] === f.id);
+      return [f.name, f.founded ? `${yearOf(f.founded.day)}年(${scenario.factions.find((g) => g.id === f.founded!.from)?.name ?? "—"}から)` : `${y0}年以前`, fall ? `${yearOf(fall.day)}年${fall.by ? `(${scenario.factions.find((g) => g.id === fall.by)?.name ?? fall.by}による)` : ""}` : alive ? "存続" : "都市なし", c.rulerOf(f.id)?.name ?? "—"];
+    });
+    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${rows.length}国`;
+    const table = el("table", "ev-table");
+    const head = el("tr");
+    for (const t of ["国", "建国", "滅亡", "いまの君主"]) head.append(el("th", "", t));
+    table.append(head);
+    for (const r of rows) { const tr = el("tr"); for (const x of r) tr.append(el("td", "", x)); table.append(tr); }
+    (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(table);
+    (this.root.querySelector(".ev-detail") as HTMLElement).replaceChildren(el("p", "", "シナリオの開始の国と、ゲームの中で建った国の、建国と滅亡の年です(滅亡は戦い・併合・君主の捕縛による)。"));
   }
 
   private fire(d: HistEventDef): void {
