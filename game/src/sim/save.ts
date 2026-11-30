@@ -62,6 +62,10 @@ export interface CampaignSave {
   history?: import("./history").HistorySave;
   /** Version 70:柔然の興り(仮想シナリオ) */
   nomads?: { risenDay?: number | null; passive?: boolean };
+  /** Version 70:帝国の運営(指標・改革・災害・宮廷政治) */
+  empire?: ReturnType<import("./empire").Empire["serialize"]>;
+  /** Version 70:歴史年表と世界情勢の差分 */
+  chronicle?: ReturnType<import("./chronicle").WorldChronicle["serialize"]>;
   /** 交易と兵站の記録。古いセーブには無い */
   trade?: import("./trade").TradeSave;
   /** 皇帝生活モード(後宮の人物・時刻・報告) */

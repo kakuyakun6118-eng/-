@@ -1,6 +1,7 @@
 // 歴史の重大事件の画面と、歴史年表の画面(PC向け)。
 // 事件:名称・年月・背景・関係人物の肖像・関係国・地図上の地点・選択肢と予想される影響・史実ではどうなったか・史料。
 // 永嘉の乱・淝水の戦いなどの最重要の事件は、大きな演出で示す。肖像の無い人物はシルエットのまま(勝手に割り当てない)。
+import { eventImageOf } from "../data/eventImages";
 import { CHANGE_LABEL } from "../sim/eventDiff";
 import { persons, scenario } from "../data";
 import type { Campaign } from "../sim/Campaign";
@@ -62,6 +63,10 @@ export class HistoryEventScreen {
     const head = el("div", "hist-head");
     head.append(el("span", "hist-badge", d.importance === "critical" ? "歴史の大事件" : "歴史の事件"), el("h2", "", d.name), el("span", "hist-date", `史実:${d.year}年${d.month}月 / いま:${c.dateText()} / ${STATUS_LABEL[rec.status]}`));
     const left = el("div", "hist-col");
+    // Version 70:事件の一枚絵(無ければ「未制作」と出す。ほかの絵で代用しない)
+    const art = eventImageOf(d.id);
+    if (art) { const im = el("img", "hist-art"); im.src = art; im.alt = `${d.name}(${d.year}年${d.month}月)`; left.append(im); }
+    else if (!d.virtual) left.append(el("p", "hist-art-none", "一枚絵:未制作"));
     left.append(el("h4", "", "歴史的背景"), el("p", "", d.background));
     // 関係人物(肖像の無い人はシルエット)
     const ps = el("div", "hist-persons");

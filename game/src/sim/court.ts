@@ -12,6 +12,7 @@ import type { Person } from "../data/types";
 import type { Campaign } from "./Campaign";
 import type { Marriage } from "./diplomacy";
 import { affinity, surnameOf } from "./loyalty";
+import { chronKindOf } from "./chronicle";
 import { chance } from "./spoils";
 
 export type Rank = "emperor" | "king" | "duke" | "chief" | "lord";
@@ -215,7 +216,7 @@ export const TYPE_POLICY = (hanDynastyData as unknown as { policy: Record<string
 /** Version 68 までの型の名前を、Version 69 の名前に置き換える(明君型=万能 → 万能型、仁君型=民生 → 明君型) */
 export const migrateTypeName = (t: string | undefined): string | undefined => (t === "明君型" ? "万能型" : t === "仁君型" ? "明君型" : t);
 /** 盛世(Version 69):始まり・終わり・続いた年・主な功績 */
-export interface GoldenAge { factionId: string; name: string; emperor: string; startYear: number; startDate: string; endYear: number | null; endDate: string | null; works: string[] }
+export interface GoldenAge { factionId: string; name: string; emperor: string; startYear: number; startDate: string; endYear: number | null; endDate: string | null; works: string[]; /** Version 70:発生の理由と国への効果 */ reason?: string; effects?: string }
 /** 能力値の上限:仮想シナリオの上限120は、仮想の人物と宣帝の血統だけ。ほかの人物(ゲームの中で生まれた史実の家の子など)は100のまま(Version 67) */
 function capOf(p: Person): number {
   return p.virtual || p.bloodline ? statCap() : Math.min(100, statCap());
@@ -2169,6 +2170,8 @@ export class Court {
    * 重要度2は300件まで残し、重要度3(建国・即位・崩御・統一・滅亡・復興など)はすべて残す
    */
   chronicle(f: string, kind: string, text: string, level = 1): void {
+    // Version 70:歴史年表(王朝の大事・中事。ゲームの中の出来事として記す)
+    if (level >= 2) this.c.chronicle?.add(chronKindOf(kind, text), `${scenario.factions.find((x) => x.id === f)?.name ?? ""}:${text}`, false, f);
     if (!scenario.virtual) return;
     const list = (this.annals[f] ??= []);
     const day = Math.floor(this.c.day);
@@ -2227,17 +2230,27 @@ export class Court {
     const d = m1.cities - m0.cities;
     const unifiedStart = m0.core >= 0.8;
     const yearsOf = (a: ReignMetrics, b: ReignMetrics) => Math.max(1, ((b.day ?? 0) - (a.day ?? 0)) / 360 || ((r.endYear ?? this.year()) - r.accYear));
+    // Version 70:帝国の運営(国家発展の指標の増減・災害への対応・制度の改革)。天下統一のあとも、皇帝ごとの政治の差が出る
+    const ef = this.c.empire?.reignFactors(r.factionId, r.accYear, r.endYear) ?? { disasters: 0, relief: 1, d: {}, reforms: 0 };
+    const dx = (k: string) => (ef.d as Record<string, number>)[k] ?? 0;
+    const emp = {
+      econ: lim(dx("農業") * 0.3 + dx("商業") * 0.3, 10),
+      people: (ef.disasters ? lim((ef.relief - 0.5) * 24, 12) : 0) + lim(dx("民心") * 0.3, 8),
+      staff: -lim(dx("官僚の腐敗") * 0.4, 12) + Math.min(12, ef.reforms * 3),
+      culture: lim(dx("教育") * 0.3 + dx("技術") * 0.3, 10),
+      stable: lim(dx("地方の統制力") * 0.3 + dx("皇帝の権威") * 0.3, 12),
+    };
     return {
-      "軍事・国防": cl(50 + Math.min(20, conq) + lim((r.wins - r.losses) * 0.5, 15) - Math.min(30, lost * 2) + lim(rate(m0.troops, m1.troops) * 20, 10)),
+      "軍事・国防": cl(50 + lim(dx("軍事") * 0.3, 8) + Math.min(20, conq) + lim((r.wins - r.losses) * 0.5, 15) - Math.min(30, lost * 2) + lim(rate(m0.troops, m1.troops) * 20, 10)),
       "領土・国家発展": cl(unifiedStart ? 55 + (d >= 0 ? 10 : -Math.min(40, -d * 3)) + lim(rate(m0.pop, m1.pop) * 20, 10) : 50 + lim((d / Math.max(5, m0.cities)) * 60, 40) + (m1.core - m0.core) * 60),
       // 経済:収入の伸びに加えて、財政の黒字の割合と、在位中に蓄えた金(1年あたり、収入に対して)。保った国でも、財政の良し悪しで差がつく
-      "経済・財政": cl(45 + lim(rate(m0.income, m1.income) * 40, 20) + lim((m1.net / Math.max(1, m1.income)) * 60, 15) + lim(((m1.gold - m0.gold) / yearsOf(m0, m1)) / Math.max(1, m1.income * 12) * 40, 12)),
+      "経済・財政": cl(45 + emp.econ + lim(rate(m0.income, m1.income) * 40, 20) + lim((m1.net / Math.max(1, m1.income)) * 60, 15) + lim(((m1.gold - m0.gold) / yearsOf(m0, m1)) / Math.max(1, m1.income * 12) * 40, 12)),
       // 民生:人口の伸びに加えて、治安と民忠、国の大きさに対する人口の多さ
-      "民生・人口": cl(45 + lim(rate(m0.pop, m1.pop) * 40, 20) + lim((m1.order - 60) * 0.4, 12) + lim(((m1.support ?? 60) - 60) * 0.4, 12) + (m1.popCap ? lim((m1.pop / m1.popCap - 1) * 25, 10) : 0)),
-      "人材・官僚制度": cl(40 + Math.min(25, w.talents) + w.notable * 4 + w.inst.length * 5 + Math.min(10, w.edu / 5)),
-      "文化・教育": cl(15 + m1.culture * 0.7 + lim((m1.culture - m0.culture) * 0.8, 20) + Math.min(10, w.edu / 8)),
+      "民生・人口": cl(45 + emp.people + lim(rate(m0.pop, m1.pop) * 40, 20) + lim((m1.order - 60) * 0.4, 12) + lim(((m1.support ?? 60) - 60) * 0.4, 12) + (m1.popCap ? lim((m1.pop / m1.popCap - 1) * 25, 10) : 0)),
+      "人材・官僚制度": cl(40 + emp.staff + Math.min(25, w.talents) + w.notable * 4 + w.inst.length * 5 + Math.min(10, w.edu / 5)),
+      "文化・教育": cl(15 + emp.culture + m1.culture * 0.7 + lim((m1.culture - m0.culture) * 0.8, 20) + Math.min(10, w.edu / 8)),
       "外交・国際的威信": cl(20 + m1.prestige * 0.5 + lim((m1.prestige - m0.prestige) * 0.8, 15) + (r.vassalized?.length ?? 0) * 4 + w.alliances * 2 + w.trade),
-      "皇統・国内安定": cl((r.stabilityEnd ?? this.stability[r.factionId] ?? 60) - w.rebellions * 8 + (r.heir || r.successor ? 10 : -10) - (m1.cities === 0 ? 60 : 0)),
+      "皇統・国内安定": cl(emp.stable + (r.stabilityEnd ?? this.stability[r.factionId] ?? 60) - w.rebellions * 8 + (r.heir || r.successor ? 10 : -10) - (m1.cities === 0 ? 60 : 0)),
     };
   }
 
@@ -2268,16 +2281,16 @@ export class Court {
     rec.earned ??= [];
     if (rec.earned.length >= 2 || (p.traits?.length ?? 0) >= 6 || this.year() - rec.accYear < 3) return;
     const t = this.tally[f] ?? { wins: 0, losses: 0, captures: 0, lost: 0 };
-    const wins = rec.wins + t.wins, conq = (rec.conquered?.length ?? 0) + t.captures;
+    const wins = rec.wins + t.wins;
     const now = this.metricsOf(f), cnt = this.reignCounts(f), s0 = rec.startCounts;
     const vass = Object.entries(this.c.diplo.overlord).filter(([, o]) => o === f).length - (rec.vassalsStart?.length ?? 0);
     const peak = Math.max(0, ...this.emperors.filter((r) => r.factionId === f && r.gen < rec.gen).map((r) => Math.max(r.citiesStart, r.citiesEnd ?? 0)));
     const cand: [boolean, string, string][] = [
-      [conq >= 6, "開疆拓土", `${conq}都市を攻め取った`], [wins >= 8, "武略雄才", `会戦に${wins}勝した`],
+      [(rec.conquered?.length ?? 0) >= 8 && now.cities - rec.citiesStart >= 4, "開疆拓土", `${rec.conquered?.length ?? 0}都市を新たに得た`], [wins >= 8, "武略雄才", `会戦に${wins}勝した`],
       [this.goldenAges.some((g) => g.factionId === f && g.emperor === p.name && g.endYear === null), "盛世之治", "盛世を開いた"],
       [vass >= 2, "威震四夷", `${vass}国を属国・朝貢国にした`],
       [(this.stability[f] ?? 0) >= 80 && this.year() - rec.accYear >= 10, "帝国守護", "10年、皇室と国を安らかに保った"],
-      [!!s0 && cnt.talents - s0.talents >= 5, "知人善任", `新しい人材${cnt.talents - (s0?.talents ?? 0)}人を世に出した`],
+      [!!s0 && cnt.talents - s0.talents >= 12 && cnt.notable - s0.notable >= 1, "知人善任", `新しい人材${cnt.talents - (s0?.talents ?? 0)}人(能力100以上を含む)を世に出した`],
       [now.culture >= 60 && now.culture - rec.m0.culture >= 15, "文治天下", `文化を${now.culture}に高めた`],
       [now.income >= rec.m0.income * 1.3, "経世済民", "国の収入を3割以上伸ばした"],
       [peak > 0 && rec.citiesStart < peak * 0.8 && now.cities >= rec.citiesStart + 3, "中興之主", "失った地を取り戻した"],
@@ -2295,7 +2308,13 @@ export class Court {
 
   /** 総合点:8分野の配点の和。在位の短い皇帝は、50(保った)に寄せる(6年で本来の点。短い在位で極端な点にしない) */
   reignTotal(r: EmperorRecord, a: Record<string, number>): number {
-    const raw = Object.entries(AREA_WEIGHTS).reduce((n, [k, wt]) => n + (a[k] ?? 50) * wt / 100, 0);
+    let raw = Object.entries(AREA_WEIGHTS).reduce((n, [k, wt]) => n + (a[k] ?? 50) * wt / 100, 0);
+    // Version 70:歴代の皇帝との比べ(史家の評価のように、同じ王朝の前の皇帝たちの平均との差を6割上乗せする。平均と同じなら点は変わらない。初代は比べない)
+    const prev = this.emperors.filter((x) => x.factionId === r.factionId && x.gen < r.gen && x.areas8);
+    if (prev.length && scenario.virtual) {
+      const mean = prev.reduce((n, x) => n + Object.entries(AREA_WEIGHTS).reduce((m, [k, wt]) => m + (x.areas8![k] ?? 50) * wt / 100, 0), 0) / prev.length;
+      raw = raw + (raw - mean) * 0.6;
+    }
     const years = Math.max(0.5, (r.endYear ?? this.year()) - r.accYear);
     return Math.round(50 + (raw - 50) * Math.min(1, years / 6));
   }
@@ -2461,10 +2480,17 @@ export class Court {
     if (!open && ok && st.good >= need) {
       const used = new Set(this.goldenAges.map((g) => g.name));
       const t = rec.type ?? "";
-      const cand = [t === "文化型" || t === "賢帝型" ? `${rec.era}の文治` : t === "中興型" || this.lostCitiesRegained(rec) >= 3 ? `${rec.era}中興` : `${rec.era}の治`, `${rec.era}の盛世`, "太平の盛世", "文治の盛世", `${rec.era}の治(第${this.goldenAges.filter((g) => g.factionId === f).length + 1}期)`];
+      // Version 70:実績による名前(大漢中興・万邦来朝・シルクロードの繁栄)を先に考える
+      const vassN = Object.entries(this.c.diplo.overlord).filter(([, o]) => o === f).length;
+      const silk = this.c.cities.some((k) => scenario.cityOwners[k.id] === f && k.lon < 96 && this.c.trade.market(k) > 0);
+      const regained = this.lostCitiesRegained(rec) >= 3;
+      const cand = [...(regained ? ["大漢中興"] : []), ...(vassN >= 3 ? ["万邦来朝"] : []), ...(silk && (this.culture[f] ?? 0) >= 40 ? ["シルクロードの繁栄"] : []),
+        t === "文化型" || t === "賢帝型" ? `${rec.era}の文治` : t === "中興型" || regained ? `${rec.era}中興` : `${rec.era}の治`, `${rec.era}の盛世`, "太平の盛世", "文治の盛世", `${rec.era}の治(第${this.goldenAges.filter((g) => g.factionId === f).length + 1}期)`];
       const name = cand.find((x) => !used.has(x)) ?? cand[cand.length - 1];
       const g: GoldenAge = { factionId: f, name, emperor: rec.name, startYear: this.year(), startDate: this.c.dateText(), endYear: null, endDate: null, works: [] };
       g.works.push(`人口${pw.pop.toLocaleString("ja-JP")}・都市${cities.length}・治安の平均${Math.round(order)}`);
+      g.reason = `${need}か月、皇室の安定${Math.round(this.stability[f] ?? 0)}・治安${Math.round(order)}・黒字と蓄え・人口の増加・10年の平穏・皇帝の評価${score}を保った${regained ? "(失地を取り戻した)" : ""}${vassN >= 3 ? `(属国・朝貢${vassN}国)` : ""}`;
+      g.effects = "金と兵糧の収入×1.15・人口の増え方×1.2・人材×1.15・外交×1.2・治安の戻り×1.15・文化の伸び×1.25(上限つき)";
       this.goldenAges.push(g);
       this.note(f, `盛世「${name}」が始まる`);
       this.chronicle(f, "盛世", `${rec.name}の治世、天下は治まり「${name}」と称される(盛世の到来)`, 3);
@@ -2491,6 +2517,8 @@ export class Court {
     if (this.goldenAges.some((g) => g.factionId === f && g.endYear === null)) {
       out.push({ scope: "faction", label: "盛世", income: 1.15, grain: 1.15, pop: 1.2, talent: 1.15, amity: 1.2, order: 1.15, culture: 1.25 });
     }
+    // Version 70:国家発展の指標(腐敗・技術・教育・統制力)の効果
+    out.push(...(this.c.empire?.effects(f) ?? []));
     return out;
   }
 

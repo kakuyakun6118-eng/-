@@ -3,6 +3,7 @@
 import { ledgerPerson, scenario } from "../data";
 import type { Campaign } from "../sim/Campaign";
 import { CATEGORY_LABEL, categoriesOf, CAUSE_LABEL, DEVIATION_LABEL, LIST_STATE_LABEL, STATE7_LABEL, type HistEventDef } from "../sim/history";
+import { CHRON_KINDS } from "../sim/chronicle";
 import { AGENTS, AGENT_ASSIST, AGENT_STATE_LABEL } from "../sim/historyAgents";
 import { DATA_EVENT_META } from "../sim/historyData";
 
@@ -49,6 +50,8 @@ export class EventsScreen {
     (this.root.querySelector(".ev-filter") as HTMLSelectElement).hidden = view !== "list";
     if (view === "world" || view.startsWith("dev-") || view.startsWith("s7-")) return this.renderWorld(view);
     if (view === "agents") return this.renderAgents();
+    if (view === "chron") return this.renderChron();
+    if (view === "worldat") return this.renderWorldAt();
     if (view === "states") return this.renderStates();
     const rows = h.defs.map((d) => ({ d, st: h.listState(d), cats: categoriesOf(d) }));
     const shown = rows.filter(({ d, st, cats }) =>
@@ -193,6 +196,56 @@ export class EventsScreen {
     }
     (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(table);
     (this.root.querySelector(".ev-detail") as HTMLElement).replaceChildren(el("p", "", "史実の重要人物は、生きていて、目標の年代にあり、楚・漢に仕えていない・捕らわれていないとき、いる国のAIが目標(活動地域の都市・宣戦の相手・建国)に向けて動きます。死んだ人物を生き返らせたり、都市を事件で奪ったり、滅んだ国を理由なく生き返らせたりはしません。補助の内容は src/data/rules/historicalPersonGoals.json にあります。"));
+  }
+
+  private chronKind = "all";
+  private worldYear: number | null = null;
+  /** 歴史年表(Version 70):史実どおりの事件(史実)と、ゲームの中の出来事(仮想)を分けて示す。種類で絞り込める */
+  private renderChron(): void {
+    const c = this.actions.campaign();
+    const all = c.chronicle.entries;
+    const list = all.filter((e) => this.chronKind === "all" || e.kind === this.chronKind).slice(-400).reverse();
+    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${list.length}件 / 全${all.length}件(史実${all.filter((e) => e.historic).length}・仮想${all.filter((e) => !e.historic).length})`;
+    const sel = document.createElement("select");
+    sel.className = "chron-kind";
+    sel.setAttribute("aria-label", "年表の種類");
+    for (const k of ["all", ...CHRON_KINDS]) { const o = document.createElement("option"); o.value = k; o.textContent = k === "all" ? "すべての種類" : k; o.selected = k === this.chronKind; sel.append(o); }
+    sel.addEventListener("change", () => { this.chronKind = sel.value; this.render(); });
+    const table = el("table", "ev-table");
+    const head = el("tr");
+    for (const t of ["年月", "種類", "区分", "出来事"]) head.append(el("th", "", t));
+    table.append(head);
+    for (const e of list) {
+      const tr = el("tr", e.historic ? "chron-row-hist" : "chron-row-virt");
+      tr.append(el("td", "", e.date), el("td", "", e.kind), el("td", e.historic ? "chron-hist" : "chron-virt", e.historic ? "史実" : "仮想"), el("td", "", e.text));
+      table.append(tr);
+    }
+    const wrap = el("div");
+    wrap.append(sel, table);
+    (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(wrap);
+    (this.root.querySelector(".ev-detail") as HTMLElement).replaceChildren(el("p", "", "「史実」は史実の事件が史実に近い形で起きたもの、「仮想」はゲームの中の出来事(楚・漢の王朝・ほかの国のAI・災害など)です。楚・漢によって消えた史実の事件の理由は「7つの状態:歴史改変により消滅」で見られます。"));
+  }
+  /** 任意の年の世界情勢(Version 70):年ごとの差分の記録から、その年の国・君主・都市の数・都を作り直す */
+  private renderWorldAt(): void {
+    const c = this.actions.campaign();
+    const y0 = scenario.year, y1 = c.calendar().year;
+    const y = Math.max(y0, Math.min(y1, this.worldYear ?? y1));
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.min = String(y0); inp.max = String(y1); inp.value = String(y); inp.className = "world-year";
+    inp.setAttribute("aria-label", "年");
+    inp.addEventListener("change", () => { this.worldYear = Number(inp.value) || y1; this.render(); });
+    const w = c.chronicle.worldAt(y);
+    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${y}年:${w.facs.length}国`;
+    const table = el("table", "ev-table");
+    const head = el("tr");
+    for (const t of ["国", "君主", "都市", "都"]) head.append(el("th", "", t));
+    table.append(head);
+    for (const f of w.facs) { const tr = el("tr"); tr.append(el("td", "ev-name", f.name), el("td", "", f.ruler), el("td", "", String(f.cities)), el("td", "", f.capital)); table.append(tr); }
+    const wrap = el("div");
+    wrap.append(el("span", "", `年(${y0}〜${y1}):`), inp, table);
+    if (!w.facs.length) wrap.append(el("p", "court-empty", "この年の記録はまだありません(世界情勢は毎年1月に記録します)"));
+    (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(wrap);
+    (this.root.querySelector(".ev-detail") as HTMLElement).replaceChildren(el("p", "", "毎年1月の国・君主・都市の数・都と、都市の持ち主の変わったところだけを記録し(差分の記録)、その年の情勢を作り直しています。長いプレイでもセーブが大きくなりすぎないようにしています。"));
   }
 
   /** 各国の建国・滅亡(Version 69):シナリオの国と、ゲームの中で生まれた国 */

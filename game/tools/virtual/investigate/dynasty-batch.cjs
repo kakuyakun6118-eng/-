@@ -79,6 +79,8 @@ const fs = require('fs');
     if (c.history.state7) { out.state7 = c.history.defs.filter((d) => !d.virtual).map((d) => { const x = c.history.state7(d); return [d.id, d.year, x.state, x.cause, x.why.slice(0, 60)]; }); }
     if (c.history.agents) out.agents = Object.fromEntries(Object.entries(c.history.agents.status).map(([k, v]) => [k, [v.state, v.why.slice(0, 60)]]));
     out.histMode = c.historyMode;
+    // Version 70:帝国の運営(指標・改革・災害・宮廷政治)
+    if (c.empire) { out.empire = { indices: c.empire.indices(F), reforms: c.empire.st[F]?.reforms ?? {}, disasters: c.empire.disasters.filter((d) => d.f === F).map((d) => [d.y, d.label, d.choice, d.popLost]), allDisasters: c.empire.disasters.length, politics: c.empire.politics.filter((p) => p.f === F).map((p) => [p.y, p.kind]) }; }
     out.emperorYear = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.accYear)[0] ?? null;
     out.ruler = { evac: st.rulerEvacuations ?? 0, returns: st.rulerReturns ?? 0, caught: st.rulerCaught ?? 0 };
     out.west = { plans: st.westPlans ?? 0, dispatched: st.westDispatched ?? 0, arrived: st.westArrived ?? 0, won: st.westWon ?? 0, failed: st.westFailed ?? 0, vassals: st.westVassals ?? 0, diplomatic: st.westDiplomatic ?? 0, annexed: st.annexed ?? 0, wars: st.wars ?? 0 };

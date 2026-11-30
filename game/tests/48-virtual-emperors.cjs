@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
           c.speed = 8; c.update(0.25); } };
       // 国の補正をまとめて読む(上限つきの実際の値)
       window.__fx = (f) => { const c = window.__goko.campaign, V = window.__gokoVirtual; V.clearTraitCache(); const l = V.factionTraitEffects(f, Math.floor(c.day)); const inc = V.incomeMult(l);
-        return { legit: l.filter(e => /漢の皇帝/.test(e.label)).length, battle: +V.factionMult(l, 'armyBattle', 1, 2).toFixed(3), con: +V.factionMult(l, 'conscript', 1, 1.6).toFixed(3), food: +V.factionMult(l, 'armyFood', 0.5, 1).toFixed(3), reb: +V.factionMult(l, 'rebellion', 0.2, 1).toFixed(3), growth: +V.factionMult(l, 'growth', 1, 2.5).toFixed(3), lm: V.factionFlat(l, 'loyaltyMonthly'), om: V.factionFlat(l, 'orderMonthly'), rec: +V.sumOf(l, 'recruit').toFixed(3), gold: +inc.gold.toFixed(3), amity: +V.prodOf(l, 'amity').toFixed(3), cultureGrowth: +(l.filter(e => /^文化/.test(e.label ?? '')).reduce((m, e) => m * (e.growth ?? 1), 1)).toFixed(4) }; };
+        return { legit: l.filter(e => /漢の皇帝/.test(e.label)).length, battle: +V.factionMult(l, 'armyBattle', 1, 2).toFixed(3), con: +V.factionMult(l, 'conscript', 1, 1.6).toFixed(3), food: +V.factionMult(l, 'armyFood', 0.5, 1).toFixed(3), reb: +V.factionMult(l, 'rebellion', 0.2, 1).toFixed(3), growth: +V.factionMult(l, 'growth', 1, 2.5).toFixed(3), lm: V.factionFlat(l, 'loyaltyMonthly'), om: V.factionFlat(l, 'orderMonthly'), rec: +V.sumOf(l, 'recruit').toFixed(3), gold: +inc.gold.toFixed(3), amity: +V.prodOf(l, 'amity').toFixed(3), cultureGrowth: +(l.filter(e => /^文化/.test(e.label ?? '')).reduce((m, e) => m * (e.growth ?? 1), 1)).toFixed(4), empReb: +(l.filter(e => /^国家の発展/.test(e.label ?? '')).reduce((m, e) => m * (e.rebellion ?? 1), 1)).toFixed(4) }; };
       // 徴兵:1,000人を集める金(同じ都市・同じ状態で比べる)
       window.__recruitCost = () => { const c = window.__goko.campaign, D = window.__gokoData; const k = c.cities.find(x => x.id === 'xiangyang'); const saved = JSON.parse(JSON.stringify(c.cityStates[k.id] ?? c.cityState(k))); const st = c.factionStates.chu; const g0 = st.gold, gr0 = st.grain;
         c.cityStates[k.id] = { ...c.cityState(k), garrison: 1000, order: 80, support: 80, recruitRecent: 0, recruitDay: undefined }; st.gold = 1e6; st.grain = 1e6; const r = c.recruit(k.id, 1000); const cost = 1e6 - st.gold; st.gold = g0; st.grain = gr0; c.cityStates[k.id] = saved; return { r, cost: Math.round(cost) }; };
@@ -43,8 +43,11 @@ const { chromium } = require('playwright');
   // Version 69 で変えたこと:国の文化(文化の効果「文化N・威信N」)が皇族の伸びを少し上げる(1+文化/500)ようになったため、
   // 皇族の伸びは、その文化の効果の分を割ってから1.5倍か調べる(前の版:国の皇族の伸びの倍率がちょうど1.5。新しい版:文化の分を除いて1.5)。
   // 漢の正統の効果の値そのもの(×1.5)は変えていない
+  // Version 70 で変えたこと:国家発展の指標の効果(「国家の発展(腐敗・技術・教育・統制)」。地方の統制力が反乱の起こりやすさを少し変える)が
+  // 国の効果に加わったため、反乱の倍率は、その国家の発展の効果の分を割ってから0.5倍か調べる(前の版:国の反乱の倍率がちょうど0.5。新しい版:国家の発展の分を除いて0.5)。
+  // 漢の正統の効果の値そのもの(×0.5)は変えていない。ほかの値の確かめ方も同じ(基準はゆるめていない)
   check('2 漢の正統の効果の値:全軍の戦闘力×1.3・徴兵の効率×1.25・兵糧の消費×0.75・反乱×0.5・皇族の伸び×1.5・忠誠と治安が毎月+2・登用+0.25・金の収入は上限の2倍まで・外交×1.3以上',
-    r1.after.battle === 1.3 && r1.after.con === 1.25 && r1.after.food === 0.75 && r1.after.reb === 0.5 && Math.abs(r1.after.growth / r1.after.cultureGrowth - 1.5) < 0.01 && r1.after.lm === 2 && r1.after.om === 2 && Math.abs(r1.after.rec - r1.before.rec - 0.25) < 0.001 && r1.after.gold <= 2 && r1.after.amity >= 1.3, { before: r1.before, after: r1.after });
+    r1.after.battle === 1.3 && r1.after.con === 1.25 && r1.after.food === 0.75 && Math.abs(r1.after.reb / r1.after.empReb - 0.5) < 0.002 && Math.abs(r1.after.growth / r1.after.cultureGrowth - 1.5) < 0.01 && r1.after.lm === 2 && r1.after.om === 2 && Math.abs(r1.after.rec - r1.before.rec - 0.25) < 0.001 && r1.after.gold <= 2 && r1.after.amity >= 1.3, { before: r1.before, after: r1.after });
   check('3 徴兵の効率が実際の計算に効く:同じ都市で1,000人を集める金が、即位のあと約0.8倍になる', r1.costBefore.r === null && r1.costAfter.r === null && Math.abs(r1.costAfter.cost / r1.costBefore.cost - 0.8) < 0.02, { before: r1.costBefore, after: r1.costAfter });
   check('4 劉皓は既存の8つの固有能力を保ち、型は覇王型、国家目標を持つ', r1.rec?.type === '覇王型' && r1.rec.traits.length === 8 && r1.rec.traits.includes('天命覇王') && r1.rec.goals.length >= 3, r1.rec);
 

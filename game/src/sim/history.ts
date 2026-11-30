@@ -2,6 +2,7 @@
 // 史実の条件がそろえば史実の事件として起こり、そろわなければ「歴史の分岐」として示す(存在しない国や軍団は出さない)。
 // 関係する勢力は、選択肢(史実どおり・合理的な別案・大胆な改変)を選ぶ。プレイヤーの国はプレイヤーが、ほかはAIが選ぶ。
 // 結果は国・都市・軍団・人物に反映し、年表に史実との違いとともに残す。同じ事件は二重に起こさない。
+import { chronKindOf } from "./chronicle";
 import { HistoryAgents } from "./historyAgents";
 import { ledgerPerson, persons, scenario, totalTroops } from "../data";
 import type { BattleEvent, Person } from "../data/types";
@@ -441,6 +442,10 @@ export class HistorySystem {
 
   log(kind: TimelineEntry["kind"], text: string, diff?: string, eventId?: string): void {
     this.timeline.push({ day: Math.floor(this.c.day), date: this.c.dateText(), kind, text, diff, eventId });
+    // Version 70:歴史年表(史実どおりに起きた史実の事件は「史実」、ほかはゲームの中の出来事)
+    const def = eventId ? this.def(eventId) : undefined;
+    const historic = !!def && !def.virtual && (kind === "history" || kind === "past" || kind === "crown") && !diff;
+    this.c.chronicle?.add(eventId && kind !== "fall" && kind !== "state" ? "歴史の事件" : chronKindOf(kind, text), text, historic, undefined, eventId);
     if (this.timeline.length > 400) this.timeline.splice(0, this.timeline.length - 400);
   }
 

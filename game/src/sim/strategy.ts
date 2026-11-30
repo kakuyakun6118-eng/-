@@ -544,7 +544,9 @@ export class StrategyAi {
     if (this.c.court.rankOf(f) === "emperor") return core >= 0.9 || this.c.history?.flags.vh_unified === f ? 5 : 4;
     if (!this.jinAlive()) return 3;
     const jz = HAN_PLAN.jingzhou.filter((id) => this.c.cities.some((k) => k.id === id));
-    return jz.every((id) => scenario.cityOwners[id] === f) || core >= 0.25 ? 2 : 1;
+    // 荊州の7都市のうち6つを持つ・中国本土の18%を持つ、のどれかで段階2へ(一つの州に固執しない。Version 70 の L3 で、荊州の2都市のために80年止まった)
+    const own = jz.filter((id) => scenario.cityOwners[id] === f).length;
+    return own >= Math.min(jz.length, 6) || core >= 0.18 ? 2 : 1;
   }
   /** 段階の名前(画面・記録用) */
   hanPhaseLabel(f: string): string | null {
@@ -601,7 +603,8 @@ export class StrategyAi {
     if (!scenario.virtual || !this.jinAlive()) return false;
     const han = a === "jin" ? b : b === "jin" ? a : null;
     if (!han || han === this.c.playerFactionId || !this.hanType(han)) return false;
-    return this.hanPhase(han) >= 2;
+    // 段階2から。段階1でも、西晋が荊州の都市を持っていれば結ばない(荊州の掌握を条約で止めない)
+    return this.hanPhase(han) >= 2 || HAN_PLAN.jingzhou.some((id) => scenario.cityOwners[id] === "jin");
   }
   /** 金を兵にする軍備の増強のとき、軍団の上限に足す数 */
   hanExtraArmies(f: string): number {
@@ -646,7 +649,7 @@ export class StrategyAi {
     this.hanGoalSet[f] = set;
 
     // 漢室再興の使命:段階2から、西晋に宣戦する(実際の戦いの力で上回るとき)。西晋との条約は、新しく結ばず期限を待つ
-    if (ph >= 2 && this.jinAlive() && f !== this.c.playerFactionId) {
+    if ((ph >= 2 || (ph === 1 && HAN_PLAN.jingzhou.some((id) => scenario.cityOwners[id] === "jin"))) && this.jinAlive() && f !== this.c.playerFactionId) {
       const rel = this.c.relationOf(f, "jin");
       const jinN = this.citiesOf("jin").filter((k) => k.kind !== "pass").length;
       // 西晋が楚・漢の属国になって2年:西晋の皇帝が楚王に位を譲る(禅譲。戦いを伴わない政権交代)。Version 69 の M1 では、属国の西晋が100年続き、即位できなかった
@@ -722,11 +725,11 @@ export class StrategyAi {
     if (day - st.lastCheck < 360) return;
     st.lastCheck = day;
     st.troops.push(Math.round(power)); if (st.troops.length > 4) st.troops.shift();
-    this.hanCheckStall(f, ph, st, p, n, day, atWar, power);
+    this.hanCheckStall(f, ph, st, p, n, day, atWar, power, rep.net > 0 && purse.gold > rep.expense.total * HAN_PLAN.army.hoardMonths);
   }
 
   /** 停滞の検知と見直し(Version 70。年に1度) */
-  private hanCheckStall(f: string, ph: number, st: HanState, p: StrategyProfile, n: number, day: number, atWar: boolean, power: number): void {
+  private hanCheckStall(f: string, ph: number, st: HanState, p: StrategyProfile, n: number, day: number, atWar: boolean, power: number, rich: boolean): void {
     const S = HAN_PLAN.stall, Y = 360;
     const kinds: string[] = [];
     // 攻略できる相手:条約・属国でなく、届く、中国本土か西域の国(諸部族などの受け身の国は除く)
@@ -752,7 +755,9 @@ export class StrategyAi {
       // 見直し:経路を変える・金を兵にする・西晋との条約を更新しない(hanForbidsTreaty)・繰り返し失敗した目標を外す
       const rs = HAN_PLAN.routes[String(ph)] ?? [];
       if (rs.length > 1) { st.route = (st.route + 1) % rs.length; st.routeDay = day; actions.push(`攻略経路を「${this.hanRoute(f)?.name ?? rs[st.route].name}」に変える`); }
-      if (attackable || ph < 5) { st.armUntil = Math.max(st.armUntil, day + 3 * Y); actions.push(`軍備を増強する(3年、軍団の上限+${HAN_PLAN.army.extraArmies})`); }
+      // 軍備の増強は、財政に余裕(黒字で、蓄えが支出の18か月分以上)があるときだけ(Version 70 の L3 で、毎年の増強が国庫を使い果たした)
+      if ((attackable || ph < 5) && rich) { st.armUntil = Math.max(st.armUntil, day + 3 * Y); actions.push(`軍備を増強する(3年、軍団の上限+${HAN_PLAN.army.extraArmies})`); }
+      else if (attackable || ph < 5) actions.push("財政に余裕がないため、軍備の増強は見送り、内政で国力を蓄える");
       // 統一のあと(段階5):周りの国と交易・親善を結び、発展の道を探す
       if (ph === 5) {
         const nb = scenario.factions.filter((g) => g.id !== f && !g.passive && this.isLive(g.id) && g.id !== this.c.playerFactionId && !["war", "vassal"].includes(this.c.relationOf(f, g.id)) && this.c.diplo.overlord[g.id] !== f).slice(0, 2);

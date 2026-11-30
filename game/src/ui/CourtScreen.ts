@@ -5,6 +5,7 @@ import type { Person } from "../data/types";
 import type { Campaign } from "../sim/Campaign";
 import { fillPortrait } from "./portrait";
 import { AREA_WEIGHTS, CAUSE_LABEL, EDU_LABEL, gradeOf, type EduPolicy, type EmperorRecord } from "../sim/court";
+import { INDEX_KEYS, REFORMS, RELIEF_LABEL, type IndexKey, type ReliefChoice } from "../sim/empire";
 import { factionFlat, factionMult, factionTraitEffects, HAN_LEGITIMACY, incomeMult, LIMITS, prodOf, sumOf, TRAITS } from "../sim/virtualTraits";
 
 export interface CourtActions {
@@ -22,7 +23,9 @@ export class CourtScreen {
   /** 歴代皇帝一覧で詳しく見る代 */
   private emperorDetail: number | null = null;
   /** Version 69:王朝の記録の見出し(漢朝実録・歴代皇帝・皇統譜・盛世)と、絞り込み */
-  private histTab: "emperors" | "annals" | "royals" | "golden" = "emperors";
+  private histTab: "emperors" | "annals" | "royals" | "golden" | "empire" = "emperors";
+  /** 国家の発展のグラフで選んだ指標(Version 70) */
+  private chartKey: IndexKey = "人口";
   private annalFilter: { gen: string; era: string; kind: string } = { gen: "", era: "", kind: "" };
   private royalFilter: { gen: string; house: string; alive: string; page: number } = { gen: "", house: "", alive: "", page: 0 };
   private message = "";
@@ -241,14 +244,75 @@ export class CourtScreen {
   private dynastyPanel(c: Campaign, f: string): HTMLElement {
     const box = this.el("div", "court-dynasty");
     const tabs = this.el("div", "court-tabs");
-    const T: [typeof this.histTab, string][] = [["emperors", "歴代皇帝"], ["annals", "漢朝実録"], ["royals", "皇統譜"], ["golden", "盛世"]];
+    const T: [typeof this.histTab, string][] = [["emperors", "歴代皇帝"], ["annals", "漢朝実録"], ["royals", "皇統譜"], ["golden", "盛世"], ["empire", "国家の発展"]];
     for (const [k, label] of T) tabs.append(this.button(label, () => { this.histTab = k; this.render(); }, this.histTab === k ? "court-tab on" : "court-tab"));
     if (this.actions.openWorldHistory) tabs.append(this.button("天下の歴史", () => this.actions.openWorldHistory!(), "court-tab"));
     box.append(tabs);
     if (this.histTab === "emperors") box.append(this.emperorList(c, f));
     else if (this.histTab === "annals") box.append(this.annalList(c, f));
     else if (this.histTab === "royals") box.append(this.royalList(c, f));
+    else if (this.histTab === "empire") box.append(this.empirePanel(c, f));
     else box.append(this.goldenList(c, f));
+    return box;
+  }
+
+  /**
+   * 国家の発展(Version 70):13の指標のいま・年ごとのグラフ・制度の改革(プレイヤーの楚・漢は押して行う)・災害と救済の選択・宮廷政治の記録
+   */
+  private empirePanel(c: Campaign, f: string): HTMLElement {
+    const box = this.el("div", "court-empire");
+    const em = c.empire;
+    const ix = em.indices(f);
+    box.append(this.table(INDEX_KEYS.map((k) => k), [INDEX_KEYS.map((k) => String(ix[k]))], "court-emperors court-index"));
+    // グラフ:選んだ指標の年ごとの値(0〜100)
+    const sel = document.createElement("select");
+    sel.className = "court-chart-key";
+    sel.setAttribute("aria-label", "グラフの指標");
+    for (const k of INDEX_KEYS) { const o = document.createElement("option"); o.value = k; o.textContent = k; o.selected = k === this.chartKey; sel.append(o); }
+    sel.addEventListener("change", () => { this.chartKey = sel.value as IndexKey; this.render(); });
+    box.append(this.el("p", "", "国家の発展の推移:"), sel);
+    const hist = em.st[f]?.history ?? [];
+    const i = INDEX_KEYS.indexOf(this.chartKey);
+    if (hist.length >= 2) {
+      const W = 640, H = 160, x0 = hist[0].y, x1 = hist[hist.length - 1].y;
+      const pts = hist.map((h) => `${(((h.y - x0) / Math.max(1, x1 - x0)) * (W - 40) + 30).toFixed(1)},${(H - 20 - (h.v[i] / 100) * (H - 30)).toFixed(1)}`).join(" ");
+      const svg = `<svg class="court-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${this.chartKey}の推移"><rect x="30" y="10" width="${W - 40}" height="${H - 30}" class="court-chart-bg"/>`
+        + `<line x1="30" y1="${H - 20 - (H - 30) / 2}" x2="${W - 10}" y2="${H - 20 - (H - 30) / 2}" class="court-chart-grid"/><polyline points="${pts}" class="court-chart-line"/>`
+        + `<text x="2" y="16" class="court-chart-text">100</text><text x="8" y="${H - 18}" class="court-chart-text">0</text><text x="30" y="${H - 4}" class="court-chart-text">${x0}年</text><text x="${W - 50}" y="${H - 4}" class="court-chart-text">${x1}年</text></svg>`;
+      const wrap = this.el("div", "court-chart-wrap");
+      wrap.innerHTML = svg;
+      box.append(wrap);
+    } else box.append(this.el("p", "court-empty", "記録が2年分たまると、グラフが出ます"));
+    // 制度の改革
+    const y = c.calendar().year;
+    const mine = f === c.playerFactionId;
+    box.append(this.el("h5", "", "国家制度の改革(その時代にある制度だけ。30年に1度まで)"));
+    const rows = REFORMS.map((r) => {
+      const last = em.st[f]?.reforms[r.id];
+      const can = y >= r.from && (last === undefined || y - last >= 30);
+      const cell: string | HTMLElement = mine && can ? this.button(`行う(金${em.costOf(f, r)})`, () => { const why = em.doReform(f, r.id); if (why) alert(why); this.render(); }, "court-reform") : can ? `金${em.costOf(f, r)}` : y < r.from ? `${r.from}年から` : `${last}年に実施`;
+      return [r.label(y), cell];
+    });
+    box.append(this.table(["改革", mine ? "実施" : "状態(AIの皇帝が選ぶ)"], rows, "court-emperors"));
+    // 災害と救済
+    box.append(this.el("h5", "", "災害と救済"));
+    const ds = em.disasters.filter((d) => d.f === f).slice(-15).reverse();
+    if (!ds.length) box.append(this.el("p", "court-empty", "まだ災害はありません"));
+    else box.append(this.table(["年月", "災害", "都市", "対応", "失われた人口"], ds.map((d) => {
+      const names = d.cities.map((id) => c.cities.find((k) => k.id === id)?.name ?? id).join("・");
+      let cell: string | HTMLElement = d.choice ? `${RELIEF_LABEL[d.choice]}${d.cost ? `(金${d.cost})` : ""}` : "(決めていない)";
+      if (!d.choice && mine) {
+        const span = this.el("span");
+        for (const ch of ["relief", "tax", "none"] as ReliefChoice[]) span.append(this.button(`${RELIEF_LABEL[ch]}${em.reliefCost(d, ch) ? `(金${em.reliefCost(d, ch)})` : ""}`, () => { const why = em.resolve(d.id, ch); if (why) alert(why); this.render(); }, "court-relief"));
+        cell = span;
+      }
+      return [d.date, `${d.label}(強さ${d.severity})`, names, cell, d.choice ? d.popLost.toLocaleString("ja-JP") : "—"];
+    }), "court-emperors"));
+    // 宮廷政治
+    box.append(this.el("h5", "", "宮廷政治"));
+    const ps = em.politics.filter((p) => p.f === f).slice(-15).reverse();
+    if (!ps.length) box.append(this.el("p", "court-empty", "まだ記録はありません"));
+    else box.append(this.table(["年月", "出来事", "内容"], ps.map((p) => [p.date, p.kind, p.text]), "court-emperors"));
     return box;
   }
 
@@ -407,7 +471,7 @@ export class CourtScreen {
     const st = ct.ageState[f] as { good: number; bad: number } | undefined;
     box.append(this.el("p", "", `文化 ${Math.round(ct.culture[f] ?? 0)}・威信 ${Math.round(ct.prestige[f] ?? 0)}・盛世の条件を満たした月 ${st?.good ?? 0}(36か月続けば盛世。盛世之主なら24か月)`));
     if (!list.length) { box.append(this.el("p", "court-empty", "まだ盛世はありません")); return box; }
-    box.append(this.table(["名", "皇帝", "始まり", "終わり", "続いた年", "主な功績"], list.map((g) => [g.name, g.emperor, g.startDate, g.endDate ?? "(続いている)", `${(g.endYear ?? ct.year()) - g.startYear}年`, g.works.join("/")]), "court-emperors"));
+    box.append(this.table(["名", "皇帝", "始まり", "終わり", "続いた年", "発生の理由", "国への効果", "主な功績"], list.map((g) => [g.name, g.emperor, g.startDate, g.endDate ?? "(続いている)", `${(g.endYear ?? ct.year()) - g.startYear}年`, g.reason ?? "記録なし", g.effects ?? "記録なし", g.works.join("/")]), "court-emperors"));
     return box;
   }
 

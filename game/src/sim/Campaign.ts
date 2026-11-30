@@ -8,6 +8,8 @@ import relationRules from "../data/rules/diplomacyStart.json";
 import { autoResolve } from "./autoBattle";
 import { createBattleSetup, governorIdOf, initialCityState, placeName } from "./battle";
 import { isNomad, Nomads } from "./nomads";
+import { Empire } from "./empire";
+import { WorldChronicle } from "./chronicle";
 import { StrategyAi, strategyRules } from "./strategy";
 import { addToGarrison, sumTroops, takeFromGarrison, type Troops } from "./garrison";
 import { Placement } from "./placement";
@@ -282,6 +284,7 @@ export class Campaign {
     const ruler = entry.rulerId ? personById(entry.rulerId) : undefined;
     const remaining = this.cities.filter((c) => c.kind !== "pass" && scenario.cityOwners[c.id] === def);
     const lost = this.cities.find((c) => c.id === entry.cityId)!;
+    if (entry.wasCapital !== false) this.chronicle.add("都城の陥落", `${factionName(def)}の都、${lost.name}が陥落する`, false, def);
     // 落ちた都市が首都でなかった(歴史の事件の攻城戦)なら、首都はそのまま
     const keepCap = entry.wasCapital === false ? this.capitalCityOf(def) : undefined;
     const pickCapital = (): City | undefined => keepCap ?? [...remaining].sort((a, b) => cityLevelOf(b) * 1000 - distanceKm(b, lost) / 10 - (cityLevelOf(a) * 1000 - distanceKm(a, lost) / 10))[0];
@@ -469,6 +472,10 @@ export class Campaign {
   readonly strategy = new StrategyAi(this);
   /** Version 70:柔然(遊牧の国)と西域諸国(仮想シナリオ) */
   readonly nomads = new Nomads(this);
+  /** Version 70:帝国の運営(国家発展の指標・制度の改革・災害・宮廷政治) */
+  readonly empire = new Empire(this);
+  /** Version 70:歴史年表と、年ごとの世界情勢(差分の記録) */
+  readonly chronicle = new WorldChronicle(this);
   /** 人物の所在(Version 40) */
   readonly placement = new Placement(this);
   /** 国家の首都(Version 41):勢力 → 都市・確かさ・由来 */
@@ -1213,6 +1220,8 @@ export class Campaign {
       court: this.court.serialize(),
       history: this.history.serialize(),
       nomads: this.nomads.serialize(),
+      empire: this.empire.serialize(),
+      chronicle: this.chronicle.serialize(),
       trade: this.trade.serialize(),
       palace: this.palace.serialize(),
       logistics: this.logistics,
@@ -1259,6 +1268,8 @@ export class Campaign {
     this.diplo.restore(data.diplomacy);
     this.history.restore(data.history);
     this.nomads.restore(data.nomads);
+    this.empire.restore(data.empire);
+    this.chronicle.restore(data.chronicle);
     this.trade.restore(data.trade);
     this.palace.restore(data.palace);
     this.logistics.attrition = { ...(data.logistics?.attrition ?? {}) };
@@ -1720,6 +1731,8 @@ export class Campaign {
         this.checkRulers();
         this.history.monthly();
         this.nomads.monthly();
+        this.empire.monthly();
+        if (this.calendar().month === 1) this.chronicle.yearly();
         if (this.playerFactionId !== null && (d + 1) % 360 === 210) this.court.aiYearly();
       }
       this.diplo.daily();

@@ -1,0 +1,14 @@
+/* Version 70:国家の発展(指標・グラフ・改革・災害) */
+.court-empire .court-index td, .court-empire .court-index th { text-align: center; font-size: 12px; }
+.court-chart-wrap { width: 100%; max-width: 680px; overflow: hidden; }
+.court-chart { width: 100%; height: auto; display: block; }
+.court-chart-bg { fill: rgba(0, 0, 0, 0.25); stroke: rgba(212, 178, 106, 0.35); }
+.court-chart-grid { stroke: rgba(212, 178, 106, 0.25); stroke-dasharray: 4 4; }
+.court-chart-line { fill: none; stroke: #e0b860; stroke-width: 2; }
+.court-chart-text { fill: #cdbf9c; font-size: 11px; }
+.court-reform, .court-relief { margin: 2px; font-size: 12px; }
+.court-founder { color: #e8c977; font-weight: bold; letter-spacing: 0.05em; }
+.hist-art { width: 100%; max-width: 480px; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid rgba(212, 178, 106, 0.4); border-radius: 4px; display: block; margin: 0 0 8px; }
+.hist-art-none { color: #9a8c6c; font-size: 12px; margin: 0 0 6px; }
+.chron-hist { color: #e8c977; font-weight: bold; }
+.chron-virt { color: #8fb7d6; }
