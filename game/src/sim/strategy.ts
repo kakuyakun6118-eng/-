@@ -4,7 +4,7 @@
 // 判断の理由は、開発用のログ(log)に残す(通常のプレイでは表示しない)。
 import { cityLevelOf, initialCityOwners, personById, persons, scenario, totalTroops } from "../data";
 import rules from "../data/rules/strategyAi.json";
-import type { BattleEvent, City, Person } from "../data/types";
+import type { BattleEvent, City, Faction, Person } from "../data/types";
 import type { BattleResult } from "../battle/types";
 import type { ArmyState, Campaign } from "./Campaign";
 import { wallBonus } from "./autoBattle";
@@ -141,6 +141,8 @@ export interface AiStats {
   capitalRecall: number;
   rulerEvacuations: number;
   rulerCaught: number;
+  /** 危険が去って首都へ戻った回数(Version 69) */
+  rulerReturns?: number;
   capitalPeace: number;
   capitalHoldout: number;
   westArrived: number;
@@ -148,6 +150,9 @@ export interface AiStats {
   westFailed: number;
   westDiplomatic: number;
 }
+
+/** 停滞の診断(Version 69):10年領土が増えないとき、1年に1度、理由を調べて記録し、国家戦略を見直す */
+export interface StallEntry { day: number; date: string; cities: number; reasons: string[]; rivals: { name: string; why: string }[]; actions: string[] }
 
 export interface AiLogEntry { day: number; date: string; factionId: string; text: string }
 
@@ -165,6 +170,8 @@ export interface StrategySave {
   westPause?: Record<string, { until: number; base: number }>;
   /** 領土が最後に変わった日(停滞の検出。Version 68) */
   lastGrowth?: Record<string, { day: number; cities: number }>;
+  /** 停滞の診断の記録(Version 69) */
+  stallLog?: Record<string, StallEntry[]>;
 }
 
 const emptyStats = (): AiStats => ({ planned: 0, dispatched: 0, arrived: 0, fieldBattles: 0, sieges: 0, captures: 0, retreats: 0, moves: 0, vsPlayer: 0, vsPlayerSieges: 0, vsPlayerCaptures: 0, notLaunched: {}, aborted: {}, wars: 0, coordinated: 0, guards: 0, intercepts: 0, postureChanges: 0, peaceTries: 0, vassalDemands: 0, reorganized: 0, blockades: 0, buildUps: 0, annexed: 0, westPlans: 0, westVassalTries: 0, westVassals: 0, westDispatched: 0, westArrived: 0, westWon: 0, westFailed: 0, westDiplomatic: 0, capitalAttacks: 0, capitalGuards: 0, capitalRelief: 0, capitalMoves: 0, capitalReinforce: 0, capitalRecall: 0, rulerEvacuations: 0, rulerCaught: 0, capitalPeace: 0, capitalHoldout: 0 });
@@ -430,6 +437,10 @@ export class StrategyAi {
   /** 国家の性格:君主に、重臣(王猛など、表にある文官・軍師)の考えを少し混ぜる */
   /** 西域遠征を控える期限(仮想シナリオの漢。失敗が続いたとき) */
   westPause: Record<string, { until: number; base: number }> = {};
+  /** 停滞の診断の記録(Version 69。国ごとに最新30件) */
+  stallLog: Record<string, StallEntry[]> = {};
+  /** 蓄えを軍備と開発に回す(停滞の再評価。Version 69) */
+  private hoard: Record<string, boolean> = {};
   /** 領土が最後に変わった日(停滞の検出) */
   lastGrowth: Record<string, { day: number; cities: number }> = {};
 
@@ -491,6 +502,76 @@ export class StrategyAi {
     return true;
   }
 
+  /** 相手の実際に向けられる力(Version 69):ほかの国(自国以外)と戦っていれば3割引き、自国の同盟国がすでに相手と戦っていれば、その力の4割を引く */
+  effectiveRivalPower(f: string, g: string): number {
+    let pw = this.strengthOf(g);
+    const engaged = scenario.factions.filter((h) => h.id !== f && h.id !== g && this.isLive(h.id) && this.c.atWar(g, h.id)).reduce((s2, h) => s2 + this.strengthOf(h.id), 0);
+    if (engaged >= pw * 0.3) pw *= 0.7;
+    const help = scenario.factions.filter((a) => a.id !== f && a.id !== g && this.isLive(a.id) && this.c.relationOf(f, a.id) === "alliance" && this.c.atWar(a.id, g)).reduce((s2, a) => s2 + this.strengthOf(a.id) * 0.4, 0);
+    return Math.max(pw * 0.3, pw - help);
+  }
+
+  /**
+   * 停滞の診断(Version 69):国が拡大できない理由を調べて記録し(内部の記録と停滞の記録)、打てる手を打つ。
+   * 調べること:条約・属国の関係で宣戦できない/相手が強い/軍団の不足/財政・兵糧の不足/軍団が動かない/長い戦争の膠着/
+   * 君主の消極性/攻める道が無い/守備兵の上限で蓄えが兵にならない/関心の外。
+   * 手:①相手が強いときは、ほかの大国と同盟を結んで共に当たる ②蓄えが多ければ、開発と軍団に回す(act で使う)
+   * ③ほかの国と戦っている相手・同盟国が戦っている相手は、手薄とみて宣戦の比べに入れる(effectiveRivalPower)。攻撃の頻度や戦いの強さは上げない
+   */
+  private diagnoseStall(f: string, p: StrategyProfile, pers: Personality, power: number, mine: City[], enemies: Faction[], rep: ReturnType<Campaign["economy"]["report"]>, purse: { gold: number; grain: number }, posture: Posture, broke: boolean, hungry: boolean, day: number): void {
+    const reasons: string[] = [], actions: string[] = [], rivals: { name: string; why: string }[] = [];
+    const ratioNeed = p.warRatio * (1 - 0.25 * pers.aggr + 0.15 * pers.caution) * 0.7;
+    const others = scenario.factions.filter((g) => g.id !== f && !g.passive && this.isLive(g.id) && this.citiesOf(g.id).length > 0 && this.reachable(f, g.id, p));
+    let treaty = 0, strong = 0;
+    for (const g of others) {
+      const rel = this.c.relationOf(f, g.id);
+      const why: string[] = [];
+      if (["alliance", "nonaggression", "vassal"].includes(rel) || this.c.diplo.overlord[g.id] === f || this.c.diplo.overlord[f] === g.id) { why.push(rel === "vassal" || this.c.diplo.overlord[g.id] === f ? "属国" : "条約"); treaty++; }
+      else if (rel === "war") why.push("戦争中");
+      else {
+        const eff = this.effectiveRivalPower(f, g.id);
+        if (power < eff * ratioNeed) { why.push(`国力で劣る(${Math.round(power)}対${Math.round(eff)})`); strong++; }
+        if (this.c.relationAge(f, g.id) < 360) why.push("関係が変わって1年たたない");
+        if (this.interestIn(f, g.id) < 0.3) why.push("戦略の関心の外");
+      }
+      rivals.push({ name: g.name, why: why.join("・") || "宣戦できる" });
+    }
+    if (!others.length) reasons.push("届く範囲に相手がいない");
+    if (others.length && treaty === others.length) reasons.push("届く相手がすべて同盟・不可侵・属国の関係(宣戦できない)");
+    if (strong) reasons.push(`届く相手のうち${strong}国が、自国より強い(宣戦に要る国力の比に届かない)`);
+    const armies = this.c.armies.filter((s) => s.army.factionId === f);
+    if (armies.length < 2) reasons.push(`軍団が少ない(${armies.length})`);
+    if (broke) reasons.push("財政が赤字で蓄えが少ない");
+    if (hungry) reasons.push("兵糧が足りない");
+    if (enemies.length && armies.length && armies.every((s) => s.status === "camping" && !this.opOf(s.army.id))) reasons.push("戦争中なのに、軍団が動いていない(攻める目標が見つからない)");
+    for (const g of enemies) {
+      const age = Math.min(this.c.relationAge(f, g.id), day), lastCap = this.lastCapture[this.pairKey(f, g.id)] ?? -99999;
+      if (age > 1080 && day - lastCap > 1080) reasons.push(`${this.name(g.id)}との戦争が${Math.round(age / 360)}年続き、都市を取れていない`);
+    }
+    if (pers.aggr < -0.2 || posture === "develop" || posture === "diplomacy") reasons.push(`君主の方針が消極的(方針:${POSTURE_LABEL[posture]}・攻撃性${pers.aggr.toFixed(2)})`);
+    const cap = this.capitalOf(f);
+    const nearFoe = others.filter((g) => this.c.relationOf(f, g.id) !== "alliance").flatMap((g) => this.citiesOf(g.id)).sort((a, b) => (cap ? distanceKm(a, cap) - distanceKm(b, cap) : 0))[0];
+    if (cap && nearFoe && !this.c.pathBetween(cap, nearFoe)) reasons.push(`攻める道が見つからない(${cap.name}から${nearFoe.name})`);
+    if (purse.gold > rep.expense.total * 24) reasons.push(`蓄え(金${Math.round(purse.gold)})が多いのに、守備兵の上限で兵にならない`);
+    // 手①:相手が強いときは、ほかの大国と同盟を結ぶ(強い相手と同盟していない国のうち、いちばん強い国)
+    const target = others.filter((g) => this.c.relationOf(f, g.id) !== "alliance" && this.c.diplo.overlord[g.id] !== f).sort((a, b) => this.strengthOf(b.id) - this.strengthOf(a.id))[0];
+    if (strong && target) {
+      const partner = scenario.factions.filter((a) => a.id !== f && a.id !== target.id && !a.passive && this.isLive(a.id) && this.citiesOf(a.id).length > 0 && !["war", "alliance"].includes(this.c.relationOf(f, a.id))
+        && this.c.relationOf(a.id, target.id) !== "alliance" && this.c.diplo.overlord[a.id] !== target.id && a.id !== this.c.playerFactionId).sort((a, b) => this.strengthOf(b.id) - this.strengthOf(a.id))[0];
+      if (partner) {
+        const r = this.c.diplo.act(f, partner.id, "alliance");
+        actions.push(`${partner.name}に同盟を申し入れる(${this.name(target.id)}に共に当たるため・${r.ok ? "結んだ" : "断られた"})`);
+      }
+    }
+    if (this.hoard[f]) actions.push("蓄えを都市の開発(人口を増やし、募兵の上限を上げる)と軍団の編成に回す");
+    if (strong) actions.push("ほかの国と戦っている相手・同盟国が戦っている相手を、手薄とみて宣戦の比べに入れる");
+    const e: StallEntry = { day, date: this.c.dateText(), cities: mine.filter((k) => k.kind !== "pass").length, reasons, rivals: rivals.slice(0, 8), actions };
+    const log = (this.stallLog[f] ??= []);
+    log.push(e);
+    if (log.length > 30) log.splice(0, log.length - 30);
+    this.note(f, `停滞の診断:${reasons.join("/") || "理由を特定できない"}${actions.length ? ` → ${actions.join("/")}` : ""}`);
+  }
+
   /** 漢の国の停滞:拡大の目標があるのに、10年のあいだ都市が増えていない(統一したあとは数えない) */
   hanStalled(f: string, day: number): boolean {
     const n = this.citiesOf(f).filter((k) => k.kind !== "pass").length;
@@ -550,9 +631,43 @@ export class StrategyAi {
   }
 
   /**
-   * 君主の身の安全(Version 68。仮想シナリオだけ):君主が首都ではない都市に住んでいて(軍団とともに帰城したあとなど)、
-   * その都市に戦争相手の軍団が迫っていれば(200km以内)、首都へ戻る。首都への道が敵の近くを通るなら、敵から遠い自国の都市へ移る。
-   * 試験で、劉皓が前線の上邽に住んだまま包囲され、捕らえられて楚が滅んだため(滅亡の処理そのものは変えない)
+   * 都市の危うさ(Version 69):近くの敵の軍団の力(近いほど重い)を、守備兵(士気・城壁)と近くの自国の軍団の力で割り、
+   * まわりの敵の都市(戦争相手が150km以内に持つ都市)の数を足したもの。0.3未満なら安全、0.6以上なら危険
+   */
+  cityDanger(f: string, city: City): { level: number; foeKm: number; foePower: number; own: number; enemyCities: number } {
+    let foePower = 0, foeKm = 9999;
+    for (const o of this.c.armies) {
+      if (!this.c.atWar(f, o.army.factionId)) continue;
+      const d = distanceKm(o.army, city);
+      foeKm = Math.min(foeKm, d);
+      if (d < 300) foePower += this.armyPower(o) * (1 - d / 300);
+    }
+    const cs = this.c.cityState(city);
+    const own = cs.garrison * (0.55 + cs.morale / 220) * wallBonus(city.defense ?? 40) + this.c.armies.filter((x) => x.army.factionId === f && distanceKm(x.army, city) < 80).reduce((s2, x) => s2 + this.armyPower(x), 0);
+    const enemyCities = this.c.cities.filter((k) => k.kind !== "pass" && k.id !== city.id && distanceKm(k, city) < 150 && this.c.atWar(f, scenario.cityOwners[k.id] ?? "")).length;
+    return { level: foePower / Math.max(1, own) + Math.min(0.6, enemyCities * 0.15), foeKm, foePower, own, enemyCities };
+  }
+
+  /** 安全な道か(Version 69):道が敵の軍団の30km以内も、戦争相手の都市の25km以内も通らない(出発の都市のそば20kmは除く)。補給路の安全も兼ねる */
+  private safePath(f: string, from: City, to: City): ReturnType<Campaign["pathBetween"]> {
+    const pth = this.c.pathBetween(from, to);
+    if (!pth) return null;
+    const hostile = this.c.armies.filter((o) => this.c.atWar(f, o.army.factionId) && distanceKm(o.army, from) < 900);
+    const foeCities = this.c.cities.filter((k) => k.kind !== "pass" && this.c.atWar(f, scenario.cityOwners[k.id] ?? "") && distanceKm(k, from) < 900);
+    for (const pt of pth.points) {
+      if (distanceKm(pt, from) <= 20) continue;
+      if (hostile.some((o) => distanceKm(o.army, pt) < 30) || foeCities.some((k) => distanceKm(k, pt) < 25)) return null;
+    }
+    return pth;
+  }
+
+  /**
+   * 君主の身の安全(Version 68・69。仮想シナリオだけ)。3日に1度、君主のいる都市を調べる。
+   * ・首都でない都市にいて危うい(危うさ0.6以上か、敵の軍団が200km以内)なら、首都か、いちばん安全な都市へ、安全な道で移る
+   * ・首都でない都市にいて、そこも首都も安全(危うさ0.3未満・敵の軍団が250kmより遠い)になれば、首都へ戻る(原則)
+   * ・軍団を率いて出ているとき・移動中は、ここでは扱わない(軍団の処理に任せる)。首都にいるときは、首都の防衛の退避が受け持つ
+   * 移動は道に沿って日数をかけ、途中で捕まることもある(瞬間移動はしない)。
+   * Version 68 の試験で、劉皓が前線の上邽に住んだまま捕らえられたため(68)、また逃げた先の長安に住み続けて捕らえられたため(69)
    */
   private rulerToSafety(f: string, cap: City): void {
     const ruler = this.c.rulerOf(f);
@@ -562,24 +677,39 @@ export class StrategyAi {
     if ((loc.kind !== "city" && loc.kind !== "court") || !loc.cityId || loc.cityId === cap.id) return;
     const here = this.c.cities.find((k) => k.id === loc.cityId);
     if (!here || scenario.cityOwners[here.id] !== f) return;
-    const hostile = this.c.armies.filter((o) => this.c.atWar(f, o.army.factionId) && distanceKm(o.army, here) < 600);
-    const foeDist = (m: { lon: number; lat: number }): number => Math.min(9999, ...hostile.map((o) => distanceKm(o.army, m)));
-    if (foeDist(here) > 200) return;
     const day = Math.floor(this.c.day);
     const last = (this.capDefDay[f] ??= {});
-    if (day - (last.rulerSafe ?? -9999) < 30) return;
-    last.rulerSafe = day;
-    const cands = [cap, ...this.citiesOf(f).filter((x) => x.id !== cap.id && x.id !== here.id && x.kind !== "pass" && foeDist(x) > 250).sort((x, y) => cityLevelOf(y) - cityLevelOf(x) || foeDist(y) - foeDist(x))];
-    for (const m of cands) {
-      if (m.id !== cap.id && foeDist(m) <= foeDist(here)) continue;
-      const pth = this.c.pathBetween(here, m);
-      if (!pth || pth.points.some((pt) => distanceKm(pt, here) > 20 && hostile.some((o) => distanceKm(o.army, pt) < 30))) continue;
-      this.c.placement.startTravel(ruler.id, here.id, m.id, pth.points, pth.km, `${here.name}に敵が迫るため、${m.id === cap.id ? "首都" : ""}${m.name}へ移る`);
+    const dh = this.cityDanger(f, here), dc = this.cityDanger(f, cap);
+    const go = (m: City, pth: NonNullable<ReturnType<Campaign["pathBetween"]>>, why: string): void => {
+      this.c.placement.startTravel(ruler.id, here.id, m.id, pth.points, pth.km, why);
       if (this.c.postOf(ruler.id)?.id === here.id) this.c.cityStates[here.id] = { ...this.c.cityState(here), governorId: null };
-      this.st(f).rulerEvacuations++;
-      this.note(f, `君主${ruler.name}が、敵の迫る${here.name}を離れ、${m.id === cap.id ? "首都" : ""}${m.name}へ移る(道のり${Math.round(pth.km)}km)`);
-      this.c.addNews(`${this.name(f)}の君主${ruler.name}が、敵の迫る${here.name}から${m.name}へ移りました`);
+      last.rulerSafe = day;
+      this.note(f, `君主${ruler.name}が、${why}(道のり${Math.round(pth.km)}km・${here.name}の危うさ${dh.level.toFixed(2)})`);
+    };
+    if (dh.level >= 0.6 || dh.foeKm < 200) {
+      if (day - (last.rulerSafe ?? -9999) < 20) return;
+      // 退避:首都が安全で道も安全なら首都へ。だめなら、ここより十分に安全な自国の都市(危うさの低い順・格の高い順)
+      const capPath = dc.level < 0.5 && dc.foeKm > 150 ? this.safePath(f, here, cap) : null;
+      if (capPath) { this.st(f).rulerEvacuations++; go(cap, capPath, `敵の迫る${here.name}を離れ、首都${cap.name}へ移る`); this.c.addNews(`${this.name(f)}の君主${ruler.name}が、敵の迫る${here.name}から首都${cap.name}へ移りました`); return; }
+      const cands = this.citiesOf(f).filter((x) => x.id !== here.id && x.kind !== "pass").map((x) => ({ x, d: this.cityDanger(f, x) }))
+        .filter((o) => o.d.level < Math.min(0.4, dh.level - 0.2) && o.d.foeKm > 250).sort((a, b) => a.d.level - b.d.level || cityLevelOf(b.x) - cityLevelOf(a.x)).slice(0, 6);
+      for (const o of cands) {
+        const pth = this.safePath(f, here, o.x);
+        if (!pth) continue;
+        this.st(f).rulerEvacuations++;
+        go(o.x, pth, `敵の迫る${here.name}を離れ、安全な${o.x.name}へ移る`);
+        this.c.addNews(`${this.name(f)}の君主${ruler.name}が、敵の迫る${here.name}から${o.x.name}へ移りました`);
+        return;
+      }
       return;
+    }
+    // 首都への帰還:ここも首都も安全になって30日たてば、首都へ戻る
+    if (dh.level < 0.3 && dh.foeKm > 250 && dc.level < 0.3 && dc.foeKm > 250 && day - (last.rulerSafe ?? -9999) >= 30 && day - (last.rulerHome ?? -9999) >= 60) {
+      last.rulerHome = day;
+      const pth = this.safePath(f, here, cap);
+      if (!pth) return;
+      this.st(f).rulerReturns = (this.st(f).rulerReturns ?? 0) + 1;
+      go(cap, pth, `危険が去ったため、首都${cap.name}へ戻る`);
     }
   }
 
@@ -824,6 +954,13 @@ export class StrategyAi {
         }
       }
     }
+    // 停滞の診断と国家戦略の見直し(Version 69):10年領土が増えていなければ、1年に1度、理由を調べて記録し、打てる手を打つ
+    this.hoard[f] = false;
+    if (scenario.virtual && this.hanType(f) && this.hanStalled(f, day)) {
+      this.hoard[f] = purse.gold > rep.expense.total * 24 && !broke;
+      const log = (this.stallLog[f] ??= []);
+      if (!log.length || day - log[log.length - 1].day >= 360) this.diagnoseStall(f, p, pers, power, mine, enemies, rep, purse, posture, broke, hungry, day);
+    }
     // 宣戦:拡大・統一の方針で、戦う相手がいないか少ないとき、弱い隣国を選ぶ(同盟・不可侵・従属の相手は除く)
     const wars = enemies.length;
     // 仮想シナリオの漢(Version 68):戦っている相手の総力が自国の4割を超えるあいだは、新しい戦争を始めない(戦線を広げすぎない)
@@ -839,9 +976,10 @@ export class StrategyAi {
         .map((g) => {
           const theirs = this.citiesOf(g.id);
           const near = theirs.length ? Math.min(...theirs.map((t) => Math.min(...mine.map((m) => distanceKm(m, t))))) : 9999;
-          return { g, pw: this.strengthOf(g.id), near, cities: theirs.length };
+          // 停滞しているとき(Version 69):ほかの国と戦っている相手は、その分だけ手薄とみる。同盟国がすでに戦っていれば、その力も足す
+          return { g, pw: this.strengthOf(g.id), pwEff: stalled ? this.effectiveRivalPower(f, g.id) : this.strengthOf(g.id), near, cities: theirs.length };
         })
-        .filter((x) => x.cities > 0 && x.near < p.reachKm * (posture === "unify" ? 2 : 1.2) * (this.goalRegion(f, x.g.id) ? 1.8 : 1) && power >= x.pw * ratioNeed * (this.goalRegion(f, x.g.id) ? 1.4 : 1))
+        .filter((x) => x.cities > 0 && x.near < p.reachKm * (posture === "unify" ? 2 : 1.2) * (this.goalRegion(f, x.g.id) ? 1.8 : 1) && power >= x.pwEff * ratioNeed * (this.goalRegion(f, x.g.id) ? 1.4 : 1))
         // 仮想シナリオの漢(Version 68):建国期(中国本土の半分を持つまで)は、国境から450km以内の相手だけに宣戦する(遠い北方への遠征で主力を失い、都を落とされた)
         .filter((x) => !(scenario.virtual && this.hanType(f) && this.c.court.coreShare(f) < 0.5 && x.near > 450))
         // 戦略的な関心の外の国には、宣戦しない(Version 42:本拠から遠い飛び地のそばの小国など)。漢の国家目標の地域(西域・失った都市)は、関心が薄くても候補にする
@@ -909,7 +1047,8 @@ export class StrategyAi {
     }
     // 内政:さらに余裕があれば都市を開発する(内政重視の方針なら1都市多く)
     const extra = (posture === "develop" || posture === "diplomacy" ? 1 : 0) + (hgo.includes("経済・人口の発展") || hgo.includes("首都・主要都市の発展") ? 1 : 0);
-    const projects = Math.min(4, (purse.gold - reserve > 3000 ? 3 : purse.gold - reserve > 1200 ? 2 : purse.gold - reserve > 400 ? 1 : 0) + (purse.gold - reserve > 400 ? extra : 0));
+    // 停滞の見直し(Version 69):蓄えが多いのに兵にできないときは、開発を4つ増やす(人口が増えると、募兵の上限も上がる)
+    const projects = Math.min(this.hoard[factionId] ? 8 : 4, (purse.gold - reserve > 3000 ? 3 : purse.gold - reserve > 1200 ? 2 : purse.gold - reserve > 400 ? 1 : 0) + (purse.gold - reserve > 400 ? extra : 0) + (this.hoard[factionId] ? 4 : 0));
     const capId = hgo.includes("首都・主要都市の発展") ? this.capitalOf(factionId)?.id : undefined;
     const ready = [...mine].filter((c) => c.kind !== "pass").sort((a, b) => (b.id === capId ? 1e6 : 0) + (b.economy ?? 0) + (b.food ?? 0) - ((a.id === capId ? 1e6 : 0) + (a.economy ?? 0) + (a.food ?? 0)))
       .filter((c) => { const st = this.c.cityStates[c.id]; return st?.devDay === undefined || Math.floor(this.c.day) - st.devDay >= 60; });
@@ -922,11 +1061,12 @@ export class StrategyAi {
     }
     // 軍団の維持費をまかなえないなら、新しい軍団は作らない
     // (小国でも、収支に見合えば軍団を持てるように:支出の8%か25の、大きいほうの黒字があればよい)
-    const canAffordArmy = rep.net > Math.max(25, rep.expense.total * 0.08) && spare > 150;
+    // 停滞の見直し(Version 69):収支が細くても、蓄えが支出の24か月分を超えていれば、蓄えで軍団を養える
+    const canAffordArmy = (rep.net > Math.max(25, rep.expense.total * 0.08) && spare > 150) || (!!this.hoard[factionId] && spare > rep.expense.total * 12);
 
     // 軍団の編成:守備兵に余裕のある都市から出す(侵攻・統一の方針なら、1軍団多く持つ)
     const armies = this.c.armies.filter((s) => s.army.factionId === factionId);
-    const maxArmies = 1 + Math.floor(mine.length / 5) + p.extraArmies + (posture === "unify" || posture === "invade" ? 1 : 0) + (this.buildUp[factionId] ? 1 : 0);
+    const maxArmies = 1 + Math.floor(mine.length / 5) + p.extraArmies + (posture === "unify" || posture === "invade" ? 1 : 0) + (this.buildUp[factionId] ? 1 : 0) + (this.hoard[factionId] ? 1 : 0);
     if (armies.length < maxArmies && canAffordArmy && wantsArmy) {
       const base = [...mine].filter((c) => c.kind !== "pass").sort((a, b) => this.c.cityState(b).garrison - this.c.cityState(a).garrison)[0];
       // そばに手の空いた軍団があれば、新しく作らず、その軍団に兵を足す(編成してすぐ合流させる無駄をしない)
@@ -1881,7 +2021,7 @@ export class StrategyAi {
 
   // ===== 保存 =====
   serialize(): StrategySave {
-    return JSON.parse(JSON.stringify({ ops: this.ops, stats: this.stats, posture: this.posture, log: this.log.slice(-150), nextOp: this.nextOp, failed: this.failed, lastCapture: this.lastCapture, expeditions: this.expeditions, capitalMoved: this.capitalMoved, westPause: this.westPause, lastGrowth: this.lastGrowth })) as StrategySave;
+    return JSON.parse(JSON.stringify({ ops: this.ops, stats: this.stats, posture: this.posture, log: this.log.slice(-150), nextOp: this.nextOp, failed: this.failed, lastCapture: this.lastCapture, expeditions: this.expeditions, capitalMoved: this.capitalMoved, westPause: this.westPause, lastGrowth: this.lastGrowth, stallLog: this.stallLog })) as StrategySave;
   }
 
   restore(save: StrategySave | undefined): void {
@@ -1896,6 +2036,7 @@ export class StrategyAi {
     this.expeditions = {};
     this.westPause = {};
     this.lastGrowth = {};
+    this.stallLog = {};
     if (!save) return;
     this.ops = (save.ops ?? []).filter((o) => this.c.stateOf(o.armyId));
     this.stats = save.stats ?? {};
@@ -1909,5 +2050,6 @@ export class StrategyAi {
     this.expeditions = { ...(save.expeditions ?? {}) };
     this.westPause = JSON.parse(JSON.stringify(save.westPause ?? {}));
     this.lastGrowth = JSON.parse(JSON.stringify(save.lastGrowth ?? {}));
+    this.stallLog = JSON.parse(JSON.stringify(save.stallLog ?? {}));
   }
 }

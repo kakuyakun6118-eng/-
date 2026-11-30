@@ -63,6 +63,10 @@ const fs = require('fs');
     out.annals = (ct.annals?.[F] ?? []).length; out.annalsTop = (ct.annals?.[F] ?? []).filter((e) => e.level >= 3).slice(0, 12).map((e) => e.date + ' ' + e.text);
     out.virtualOfficers = D.persons.filter((x) => x.factionId === F && x.virtual && !x.bloodline && c.personStatus(x.id) === 'active').length;
     const st = c.strategy.st?.(F) ?? {};
+    // Version 69:停滞の診断の記録と、君主の退避・首都への帰還の数
+    out.stall = (c.strategy.stallLog?.[F] ?? []).slice(-6).map((e) => ({ date: e.date, cities: e.cities, reasons: e.reasons, actions: e.actions }));
+    out.stallCount = (c.strategy.stallLog?.[F] ?? []).length;
+    out.ruler = { evac: st.rulerEvacuations ?? 0, returns: st.rulerReturns ?? 0, caught: st.rulerCaught ?? 0 };
     out.west = { plans: st.westPlans ?? 0, dispatched: st.westDispatched ?? 0, arrived: st.westArrived ?? 0, won: st.westWon ?? 0, failed: st.westFailed ?? 0, vassals: st.westVassals ?? 0, diplomatic: st.westDiplomatic ?? 0, annexed: st.annexed ?? 0, wars: st.wars ?? 0 };
     out.unrest = { rebellions: c.loyalty.counts?.rebellions ?? null, defections: c.loyalty.counts?.defections ?? null, disputes: ct.counts?.disputes ?? null, civilWars: ct.counts?.civilWars ?? null, usurpations: ct.counts?.usurpations ?? null, successions: ct.counts?.successions ?? null };
     out.final = { date: c.dateText(), name: fn(F), rank: ct.rankOf?.(F), ...power(), core: core(), unifiedFlag: c.history?.flags?.vh_unified === F, ruler: c.rulerOf(F)?.name ?? null, survived: !out.fell && cityN() > 0 };
