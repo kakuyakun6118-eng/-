@@ -118,6 +118,8 @@ export interface PalaceSave {
   talkLog?: { day: number; npc: string; text: string }[];
   /** 人間関係の種類・事件・皇后の廃立(Version 53 第4工程) */
   affairs?: AffairsSave;
+  /** 王朝の記録から知らせを移した最後の日(Version 69) */
+  annalDay?: number;
 }
 
 /** 交流の種類 */
@@ -145,6 +147,8 @@ export class PalaceSystem {
   npcs: PalaceNpc[] = [];
   reports: PalaceReport[] = [];
   newsSeen = 0;
+  /** 王朝の記録から知らせを移した最後の日(Version 69) */
+  annalDay = -1;
   log: { day: number; text: string }[] = [];
   avatar?: { x: number; z: number; facing: number };
   /** 2Dの後宮で、いまいる区画(Version 54 の2D化) */
@@ -813,7 +817,42 @@ export class PalaceSystem {
       if (kind) this.reports.push({ day: news[i].day, date: t.split(" ")[0], kind, text: t.slice(t.indexOf(" ") + 1) });
     }
     this.newsSeen = news.length;
+    this.dynastyReports();
     if (this.reports.length > 120) this.reports.splice(0, this.reports.length - 120);
+  }
+
+  /**
+   * 王朝の知らせ(Version 69):後宮で過ごすあいだにも、国と王朝の歴史は進む。王朝の記録から、皇族の誕生・皇太子の冊立・諸侯王の冊封・
+   * 名臣と名将の登場・国家の改革・盛世の到来・朝貢と属国・大きな戦争と都市の攻略を、皇帝への報告に移す。
+   * あわせて、年の初めに皇太子の成長を、国の重大な危機(皇室の安定30未満・首都の危機)を報告する
+   */
+  private dynastyReports(): void {
+    const f = this.factionId;
+    if (!f || !scenario.virtual) return;
+    const ct = this.c.court;
+    const KIND: Record<string, PalaceReport["kind"]> = { 皇族の誕生: "court", 皇族: "court", 皇后: "court", 人材: "event", 国家の改革: "event", 内政: "event", 盛世: "event", 外交: "diplomacy", 戦争: "war", 主要都市の攻略: "city", 反乱: "war", 西晋の滅亡: "event", 統一: "event", 改元: "court" };
+    const LABEL: Record<string, string> = { 皇族の誕生: "皇族の誕生", 皇族: "皇族", 人材: "名臣・名将の登場", 国家の改革: "国家の改革", 内政: "国家の改革", 盛世: "盛世", 外交: "外国からの朝貢・属国", 戦争: "戦争", 主要都市の攻略: "主要都市", 反乱: "国家の危機", 西晋の滅亡: "天下", 統一: "天下", 皇后: "皇后", 改元: "改元" };
+    const ann = ct.annals[f] ?? [];
+    let last = this.annalDay;
+    for (const e of ann) {
+      if (e.day <= this.annalDay) continue;
+      last = Math.max(last, e.day);
+      const k = KIND[e.kind];
+      if (k && (e.level >= 2 || e.kind === "人材" || e.kind === "皇族の誕生")) this.reports.push({ day: e.day, date: e.date, kind: k, text: `【${LABEL[e.kind] ?? e.kind}】${e.text}` });
+    }
+    this.annalDay = last;
+    const day = Math.floor(this.c.day);
+    const cal = this.c.calendar();
+    if (cal.month === 1 && !this.reports.some((r) => r.day > day - 30 && r.text.startsWith("【皇太子の成長】"))) {
+      const heir = ct.heirOf(f);
+      const a = heir ? ct.age(heir) : null;
+      if (heir && a !== null && a < 30) this.reports.push({ day, date: this.c.dateText(), kind: "court", text: `【皇太子の成長】皇太子${heir.name}は${a}歳。統率${heir.leadership}・武力${heir.war}・知力${heir.intelligence}・政治${heir.politics}・魅力${heir.charisma}${ct.edu[heir.id] ? `(教育:${ct.edu[heir.id].policy})` : ""}` });
+    }
+    const crisis = (ct.stability[f] ?? 60) < 30 ? `皇室の安定が${Math.round(ct.stability[f] ?? 0)}まで落ちています` : null;
+    const cap = this.c.strategy.capitalOf?.(f);
+    const danger = cap ? this.c.strategy.cityDanger(f, cap) : null;
+    const msg = crisis ?? (danger && danger.level >= 1 ? `都の${cap!.name}に敵が迫っています(危うさ${danger.level.toFixed(1)})` : null);
+    if (msg && !this.reports.some((r) => r.day > day - 90 && r.text.startsWith("【国家の重大な危機】"))) this.reports.push({ day, date: this.c.dateText(), kind: "war", text: `【国家の重大な危機】${msg}` });
   }
 
   // ===================== 重臣(政治の委任) =====================
@@ -1366,7 +1405,7 @@ export class PalaceSystem {
   // ===================== セーブ =====================
 
   serialize(): PalaceSave {
-    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize() })) as PalaceSave;
+    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize() })) as PalaceSave;
   }
 
   restore(save: PalaceSave | undefined): void {
@@ -1377,6 +1416,7 @@ export class PalaceSystem {
     this.npcs = s?.npcs ?? [];
     this.reports = s?.reports ?? [];
     this.newsSeen = s?.newsSeen ?? 0;
+    this.annalDay = s?.annalDay ?? -1;
     this.log = s?.log ?? [];
     this.avatar = s?.avatar;
     // 2D化の前(3Dの宮殿)のセーブ:皇帝が立っていた位置から、その区画へ移す

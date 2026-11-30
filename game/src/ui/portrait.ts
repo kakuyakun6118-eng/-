@@ -1,12 +1,12 @@
 // 肖像の表示。人物の詳細・一覧・任命の画面・君主の一覧で、同じ処理を使う。
 // 画像(public/portraits/<人物ID>.webp)があればそれを、無ければ勢力の色を背景にした仮のシルエットを出す。
-import { factionById, personById, portraitOf, portraitVariantOf, scenario, type PortraitAge, type PortraitDress } from "../data";
+import { factionById, personById, portraitOf, portraitVariantOf, scenario, type PortraitAge, type PortraitDress, type PortraitScene } from "../data";
 
 /**
  * 肖像の差分を選ぶための情報(Version 68):年齢と、即位の前後・軍団の指揮。ゲームが登録する。
  * 登録が無い・差分の無い人物は、これまでどおりの絵
  */
-let variantContext: (p: Person) => { age: PortraitAge; dress: PortraitDress } | null = () => null;
+let variantContext: (p: Person) => { age: PortraitAge; dress: PortraitDress; court?: "king" | "emperor" } | null = () => null;
 export function setPortraitContext(fn: typeof variantContext): void { variantContext = fn; }
 import type { Person } from "../data/types";
 
@@ -20,16 +20,18 @@ function silhouette(color: string): string {
 }
 
 /** 肖像の絵の場所と、本物の画像かどうか */
-export function portraitFor(person: Person | undefined, dressOverride?: PortraitDress): { src: string; real: boolean } {
+export function portraitFor(person: Person | undefined, scene?: PortraitScene): { src: string; real: boolean } {
   const ctx = person ? variantContext(person) : null;
-  const url = person ? (ctx ? portraitVariantOf(person.id, ctx.age, dressOverride ?? ctx.dress) : portraitOf(person.id)) : undefined;
+  // 画面の使い方(Version 69):宮廷の画面・皇帝生活は宮廷の姿(即位の前は楚王)、軍団・会戦の画面は戦場の姿
+  const dress: PortraitDress | undefined = ctx ? (scene === "court" ? ctx.court ?? (ctx.dress === "battle" ? "king" : ctx.dress) : scene === "emperor" && ctx.court === "king" ? "king" : scene ?? ctx.dress) : undefined;
+  const url = person ? (ctx ? portraitVariantOf(person.id, ctx.age, dress!) : portraitOf(person.id)) : undefined;
   if (url) return { src: url, real: true };
   return { src: silhouette((person && factionById(person.factionId)?.color) || "#777777"), real: false };
 }
 
 /** 画像の要素に肖像を入れる。読み込みに失敗したら、仮のシルエットに戻す */
-export function fillPortrait(img: HTMLImageElement, person: Person | undefined, dress?: PortraitDress): boolean {
-  const p = portraitFor(person, dress);
+export function fillPortrait(img: HTMLImageElement, person: Person | undefined, scene?: PortraitScene): boolean {
+  const p = portraitFor(person, scene);
   img.onerror = () => {
     img.onerror = null;
     img.src = portraitFor(undefined).src;

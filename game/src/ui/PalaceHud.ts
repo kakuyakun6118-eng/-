@@ -440,7 +440,7 @@ export class PalaceHud {
         const row = this.el("div", "ph-row");
         const img = this.el("img", "ph-face-s");
         img.alt = "";
-        fillPortrait(img, m.person);
+        fillPortrait(img, m.person, "court");
         row.append(img, this.el("b", "", `${m.role}:${m.person?.name ?? "(なし)"}`), this.el("span", "", m.summary));
         body.append(row);
       }

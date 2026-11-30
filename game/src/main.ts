@@ -39,7 +39,7 @@ Game.create(root)
       const a = age < 35 ? "youth" : age < 60 ? "prime" : "old";
       const battle = c.armies.some((s) => s.army.commanderId === p.id);
       const emperor = /^漢/.test(p.title ?? "") || (p.role === "ruler" && c.court.rankOf(p.factionId) === "emperor");
-      return { age: a, dress: battle ? "battle" : emperor ? "emperor" : "king" };
+      return { age: a, dress: battle ? "battle" : emperor ? "emperor" : "king", court: emperor ? "emperor" : "king" };
     });
     (window as unknown as { __goko: Game }).__goko = game;
     // 点検用:データ(シナリオ・人物)

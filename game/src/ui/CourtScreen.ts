@@ -86,7 +86,7 @@ export class CourtScreen {
     if (st === "dead") k.classList.add("dead");
     const img = this.el("img");
     img.alt = "";
-    fillPortrait(img, p);
+    fillPortrait(img, p, "court");
     const age = c.court.age(p);
     const t = this.el("span", "court-card-text");
     const cause = c.court.causeOf(p.id);
@@ -128,7 +128,7 @@ export class CourtScreen {
     const head = this.el("div", "court-ruler");
     const face = this.el("img", "court-face");
     face.alt = ruler.name;
-    fillPortrait(face, ruler);
+    fillPortrait(face, ruler, "court");
     const info = this.el("div");
     // 漢の皇帝(仮想シナリオ)は「漢皇帝・劉皓」と元号を出す
     const era = ct.eraText(f);

@@ -36,7 +36,7 @@ function commanderLine(side: BattleSide): HTMLElement {
     const img = document.createElement("img");
     img.className = "battle-face";
     img.alt = "";
-    fillPortrait(img, side.commander);
+    fillPortrait(img, side.commander, "battle");
     line.append(img);
   }
   line.append(side.commander ? `${side.kind === "city" ? "守将" : "指揮官"} ${side.commander.name}` : side.kind === "city" ? "守将 不明" : "指揮官なし");

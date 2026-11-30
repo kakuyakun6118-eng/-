@@ -137,7 +137,7 @@ export class Palace2DScreen {
     this.shownEmperor = key;
     box.hidden = !r;
     if (!r) return;
-    fillPortrait(box.querySelector("img") as HTMLImageElement, r, "emperor");
+    fillPortrait(box.querySelector("img") as HTMLImageElement, r, "court");
     (box.querySelector("span") as HTMLElement).textContent = `${r.title === "漢皇帝" ? "漢皇帝・" : ""}${r.name}`;
   }
 

@@ -193,7 +193,7 @@ export interface EmperorRecord {
   ageAtAccession?: number | null;
 }
 /** 治世の評価に使う国の状態(Version 69) */
-export interface ReignMetrics { income: number; order: number; culture: number; prestige: number; core: number; officials: number; pop: number; gold: number; troops: number; cities: number; net: number }
+export interface ReignMetrics { income: number; order: number; culture: number; prestige: number; core: number; officials: number; pop: number; gold: number; troops: number; cities: number; net: number; support?: number; popCap?: number; day?: number }
 /** 8分野の配点(合計100。Version 69) */
 export const AREA_WEIGHTS: Record<string, number> = { "軍事・国防": 15, "領土・国家発展": 10, "経済・財政": 20, "民生・人口": 15, "人材・官僚制度": 10, "文化・教育": 10, "外交・国際的威信": 10, "皇統・国内安定": 10 };
 /** 総合の評価の区分(Version 69) */
@@ -2170,8 +2170,12 @@ export class Court {
     const rep = this.c.economy.report(f);
     const cities = this.c.cities.filter((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === f);
     const order = cities.length ? cities.reduce((n, k) => n + (this.c.cityStates[k.id]?.order ?? 60), 0) / cities.length : 0;
+    const support = cities.length ? cities.reduce((n, k) => n + (this.c.cityStates[k.id]?.support ?? 60), 0) / cities.length : 0;
+    // 都市のもとの人口の合計(人口の多さを、国の大きさに対して測るため)
+    const popCap = cities.reduce((n, k) => n + (k.population ?? 0), 0);
     return { income: Math.round(rep.income.total), order: Math.round(order), culture: Math.round(this.culture[f] ?? 0), prestige: Math.round(this.prestige[f] ?? 0), core: +this.coreShare(f).toFixed(3),
-      officials: persons.filter((p) => p.factionId === f && this.c.personStatus(p.id) === "active").length, pop: pw.pop, gold: pw.gold, troops: pw.troops, cities: cities.length, net: Math.round(rep.net) };
+      officials: persons.filter((p) => p.factionId === f && this.c.personStatus(p.id) === "active").length, pop: pw.pop, gold: pw.gold, troops: pw.troops, cities: cities.length, net: Math.round(rep.net),
+      support: Math.round(support), popCap, day: Math.floor(this.c.day) };
   }
 
   /**
@@ -2187,14 +2191,17 @@ export class Court {
     const lost = r.lostList?.length ?? 0, conq = r.conquered?.length ?? 0;
     const d = m1.cities - m0.cities;
     const unifiedStart = m0.core >= 0.8;
+    const yearsOf = (a: ReignMetrics, b: ReignMetrics) => Math.max(1, ((b.day ?? 0) - (a.day ?? 0)) / 360 || ((r.endYear ?? this.year()) - r.accYear));
     return {
       "軍事・国防": cl(50 + Math.min(20, conq) + lim((r.wins - r.losses) * 0.5, 15) - Math.min(30, lost * 2) + lim(rate(m0.troops, m1.troops) * 20, 10)),
       "領土・国家発展": cl(unifiedStart ? 55 + (d >= 0 ? 10 : -Math.min(40, -d * 3)) + lim(rate(m0.pop, m1.pop) * 20, 10) : 50 + lim((d / Math.max(5, m0.cities)) * 60, 40) + (m1.core - m0.core) * 60),
-      "経済・財政": cl(50 + lim(rate(m0.income, m1.income) * 40, 25) + lim(rate(m0.gold, m1.gold) * 8, 10) + (m1.net > 0 ? 5 : -10)),
-      "民生・人口": cl(50 + lim(rate(m0.pop, m1.pop) * 40, 25) + lim((m1.order - 60) * 0.5, 15)),
+      // 経済:収入の伸びに加えて、財政の黒字の割合と、在位中に蓄えた金(1年あたり、収入に対して)。保った国でも、財政の良し悪しで差がつく
+      "経済・財政": cl(45 + lim(rate(m0.income, m1.income) * 40, 20) + lim((m1.net / Math.max(1, m1.income)) * 60, 15) + lim(((m1.gold - m0.gold) / yearsOf(m0, m1)) / Math.max(1, m1.income * 12) * 40, 12)),
+      // 民生:人口の伸びに加えて、治安と民忠、国の大きさに対する人口の多さ
+      "民生・人口": cl(45 + lim(rate(m0.pop, m1.pop) * 40, 20) + lim((m1.order - 60) * 0.4, 12) + lim(((m1.support ?? 60) - 60) * 0.4, 12) + (m1.popCap ? lim((m1.pop / m1.popCap - 1) * 25, 10) : 0)),
       "人材・官僚制度": cl(40 + Math.min(25, w.talents) + w.notable * 4 + w.inst.length * 5 + Math.min(10, w.edu / 5)),
-      "文化・教育": cl(30 + m1.culture * 0.5 + lim((m1.culture - m0.culture) * 0.8, 20)),
-      "外交・国際的威信": cl(30 + m1.prestige * 0.4 + lim((m1.prestige - m0.prestige) * 0.8, 15) + (r.vassalized?.length ?? 0) * 4 + w.alliances * 2 + w.trade),
+      "文化・教育": cl(15 + m1.culture * 0.7 + lim((m1.culture - m0.culture) * 0.8, 20) + Math.min(10, w.edu / 8)),
+      "外交・国際的威信": cl(20 + m1.prestige * 0.5 + lim((m1.prestige - m0.prestige) * 0.8, 15) + (r.vassalized?.length ?? 0) * 4 + w.alliances * 2 + w.trade),
       "皇統・国内安定": cl((r.stabilityEnd ?? this.stability[r.factionId] ?? 60) - w.rebellions * 8 + (r.heir || r.successor ? 10 : -10) - (m1.cities === 0 ? 60 : 0)),
     };
   }
@@ -2582,7 +2589,7 @@ export class Court {
       this.lifespan[p.id] = 55 + Math.floor(chance(`${day}|${f}|tlife${i}`) * 25);
       this.talent.newTalents++;
       this.talent.byKind[kind.kind] = (this.talent.byKind[kind.kind] ?? 0) + 1;
-      if (STAT_KEYS.some((k) => st[k] >= 100)) { this.talent.notable++; this.note(f, `${city.name}から${kind.kind}の${name}が世に出た(能力${Math.max(...STAT_KEYS.map((k) => st[k]))})`); }
+      if (STAT_KEYS.some((k) => st[k] >= 100)) { this.talent.notable++; this.note(f, `${city.name}から${kind.kind}の${name}が世に出た(能力${Math.max(...STAT_KEYS.map((k) => st[k]))})`); this.chronicle(f, "人材", `${city.name}から${kind.kind}の${name}が世に出る(名臣・名将)`, 1); }
     }
   }
 

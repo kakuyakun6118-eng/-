@@ -95,7 +95,7 @@ export class ArmyPanel {
     const c = marker.commander;
     const face = this.q(".army-face") as HTMLImageElement;
     face.hidden = !c;
-    if (c) fillPortrait(face, c);
+    if (c) fillPortrait(face, c, "battle");
     this.q(".army-commander-name").textContent = c ? `指揮官 ${c.name}(統${c.leadership} 武${c.war} 知${c.intelligence})` : "指揮官なし";
     const badge = this.q(".army-badge");
     badge.textContent = STATUS_TEXT[marker.state.status];

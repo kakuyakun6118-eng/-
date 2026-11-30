@@ -183,6 +183,8 @@ export function portraitOf(personId: string): string | undefined {
 
 export type PortraitAge = "youth" | "prime" | "old";
 export type PortraitDress = "king" | "emperor" | "battle";
+/** 画面の使い方(Version 69):court=宮廷の姿(即位の前は楚王、即位のあとは皇帝)・battle=戦場の姿 */
+export type PortraitScene = PortraitDress | "court";
 /** 差分の一覧(肖像の台帳と画面の点検用) */
 export function portraitVariantList(personId: string): string[] {
   return [...(portraitVariants.get(personId)?.keys() ?? [])];
@@ -194,14 +196,16 @@ export function portraitVariantList(personId: string): string[] {
 export function portraitVariantOf(personId: string, age: PortraitAge, dress: PortraitDress): string | undefined {
   const mm = portraitVariants.get(personId);
   if (!mm || !mm.size) return portraitOf(personId);
+  const url = (k: string): string | undefined => { const f = mm.get(k); return f ? portraitUrl.get(f) ?? `portraits/${f}` : undefined; };
   const ages: PortraitAge[] = age === "youth" ? ["youth", "prime", "old"] : age === "prime" ? ["prime", "youth", "old"] : ["old", "prime", "youth"];
-  const dresses: PortraitDress[] = dress === "battle" ? ["battle", "emperor", "king"] : dress === "emperor" ? ["emperor", "king", "battle"] : ["king", "emperor", "battle"];
-  for (const d of [dresses[0]]) for (const a of ages) { const f = mm.get(`${a}-${d}`); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
-  for (const d of dresses.slice(1)) { const f = mm.get(`${age}-${d}`); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
-  // 同じ年代に差分が無い:基本の絵があれば基本の絵、無ければ、ほかの差分
+  // Version 69:即位の前(楚王の姿)は、皇帝の冕冠の絵を決して使わない(楚王 → 戦場の姿 → 基本の絵)。
+  // 皇帝の姿は、皇帝 → 同じ年代の戦場 → 同じ年代の楚王 → 基本の絵。戦場の姿は、戦場 → 同じ年代の宮廷の姿 → 基本の絵
+  const order: PortraitDress[] = dress === "battle" ? ["battle", "emperor", "king"] : dress === "emperor" ? ["emperor", "battle", "king"] : ["king", "battle"];
+  for (const a of ages) { const u = url(`${a}-${order[0]}`); if (u) return u; }
+  for (const d of order.slice(1)) { const u = url(`${age}-${d}`); if (u) return u; }
   const base = portraitOf(personId);
   if (base) return base;
-  for (const a of ages) for (const d of dresses) { const f = mm.get(`${a}-${d}`); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
+  for (const d of order) for (const a of ages) { const u = url(`${a}-${d}`); if (u) return u; }
   return undefined;
 }
 
