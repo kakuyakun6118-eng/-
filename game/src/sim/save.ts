@@ -60,6 +60,8 @@ export interface CampaignSave {
   court?: import("./court").CourtSave;
   /** 歴史の重大事件と年表。古いセーブには無い */
   history?: import("./history").HistorySave;
+  /** Version 70:柔然の興り(仮想シナリオ) */
+  nomads?: { risenDay?: number | null; passive?: boolean };
   /** 交易と兵站の記録。古いセーブには無い */
   trade?: import("./trade").TradeSave;
   /** 皇帝生活モード(後宮の人物・時刻・報告) */

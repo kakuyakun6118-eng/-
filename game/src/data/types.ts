@@ -111,6 +111,8 @@ export interface Pass {
 /** 都市。「どの勢力のものか」はここには書かず、シナリオ側で決める */
 export interface City {
   id: string;
+  /** 遊牧の拠点(柔然の牙帳・牧地。Version 70。中国本土に数えない) */
+  nomad?: boolean;
   name: string;
   reading: string;
   lon: number;

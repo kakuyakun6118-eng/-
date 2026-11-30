@@ -18,6 +18,7 @@ import histGoalsData from "../data/rules/historicalFactionGoals.json";
 import { aiBias, battleTraitMult, factionTraitEffects } from "./virtualTraits";
 import hanPlanData from "../data/rules/hanStrategy.json";
 import { acceptSubmission, collectTribute, submissionOffer } from "./tribute";
+import { isNomad, isWesternKingdom, nomadAutumn, nomadWinter } from "./nomads";
 
 /** 史実勢力のAIの国家目標(Version 69):国の名前で引き、宣戦の候補の相手に重みを付ける */
 const HIST_GOALS = (histGoalsData as unknown as { goals: { match: string; goal: string; targets: string }[] }).goals.map((g) => ({ ...g, re: new RegExp(g.match), tr: new RegExp(g.targets) }));
@@ -1299,7 +1300,18 @@ export class StrategyAi {
     const hanBusy = scenario.virtual && !!this.hanType(f) && enemies.length > 0 && enemyPower > power * 0.4;
     // Version 70:楚・漢の段階的な国家戦略(段階・経路・漢室再興の使命・軍備・停滞の検知)
     if (scenario.virtual && this.hanType(f) && f !== this.c.playerFactionId) this.hanStrategy(f, p, power, mine, enemies, rep, purse, day, !!hanBusy);
-    if (!hanBusy && (posture === "expand" || posture === "unify" || (posture === "invade" && wars === 0)) && wars < (posture === "unify" ? 2 : 1) && cap) {
+    // 西域の小国(Version 70):領土を広げず、交易と親善を重んじる(3か月に1度、隣国と交易・親善)。攻められれば守り、強い国には臣従・朝貢で身を守る
+    const western = isWesternKingdom(this.c, f);
+    if (western && f !== this.c.playerFactionId && day % 90 < rules.plan.analyzeEvery) {
+      const nb = scenario.factions.filter((g) => g.id !== f && !g.passive && this.isLive(g.id) && g.id !== this.c.playerFactionId && this.c.diplo.neighbors(f, g.id) && !["war", "vassal"].includes(this.c.relationOf(f, g.id))).slice(0, 2);
+      for (const g of nb) {
+        const tr = this.c.trade.linked(f, g.id) && !this.c.trade.hasPact(f, g.id);
+        if (!tr && (this.c.factionStates[f]?.gold ?? 0) < 800) continue;
+        const r = this.c.diplo.act(f, g.id, tr ? "trade" : "goodwill");
+        this.note(f, `西域の国の運営:${g.name}と${tr ? "交易" : "親善"}(${r.ok ? "成った" : "断られた"})`);
+      }
+    }
+    if (!western && !hanBusy && (posture === "expand" || posture === "unify" || (posture === "invade" && wars === 0)) && wars < (posture === "unify" ? 2 : 1) && cap) {
       // 仮想シナリオの漢(Version 68):拡大の目標があるのに10年領土が増えていなければ、宣戦に要る兵力の比を下げる(停滞の打開)
       const stalled = scenario.virtual && !!this.hanType(f) && this.hanStalled(f, day);
       const ratioNeed = p.warRatio * (1 - 0.25 * pers.aggr + 0.15 * pers.caution) * (stalled ? 0.7 : 1);
@@ -1331,7 +1343,9 @@ export class StrategyAi {
       // 仮想シナリオの漢(Version 68):拡大の国家目標があれば、宣戦の見込みを月25%以上にする(能力値から決まる性格では、何年も「機が熟さない」が続いた)
       // 治世の方針(Version 69):拡大を重んじない方針の皇帝は、宣戦の見込みを半分にする
       const hanOdds = scenario.virtual && this.hanGoals(f).some((g) => EXPAND_GOALS.includes(g)) ? ((this.c.court.policyOf(f)?.expansion ?? 0.5) >= 0.5 ? 0.25 : 0.12) : 0;
-      const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify));
+      // 遊牧の国(Version 70):冬は宣戦しない、秋(馬が肥える季節)は1.5倍
+      const season = isNomad(f) ? (nomadWinter(this.c) ? 0 : nomadAutumn(this.c) ? 1.5 : 1) : 1;
+      const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify)) * season;
       if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds && this.trySubmission(f, t.g.id, day)) {
         // 攻める前に朝貢・称藩を申し出て、属国になった(戦争にしない)
       } else if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds) {
@@ -1980,6 +1994,8 @@ export class StrategyAi {
     let shortOf: { city: City; need: number } | null = null;
     const near = [...enemyCities].sort((x, y) => Math.min(distanceKm(x, a), ...mine.map((m) => distanceKm(m, x))) - Math.min(distanceKm(y, a), ...mine.map((m) => distanceKm(m, y)))).slice(0, rules.plan.maxTargets);
     for (const city of near) {
+      // 遊牧の国(Version 70):冬(12〜2月)は草原で冬営し、攻めに出ない
+      if (isNomad(f) && nomadWinter(this.c)) { reject("冬営(草原の冬)"); continue; }
       const dist = distanceKm(city, a);
       // 遠さは、自国のいちばん近い都市から測る(軍団は前線へ進んでから攻める)。軍団からは、その倍まで
       const nearestMine = Math.min(...mine.map((m) => distanceKm(m, city)));

@@ -7750,6 +7750,237 @@
    "favoredUnit": "infantry",
    "bio": "隋の文帝。581年に北周の禅譲を受けて隋を建て、589年に陳を滅ぼして中国を統一した(『隋書』高祖紀)。",
    "people": "漢"
+  },
+  {
+   "id": "rouran_shelun",
+   "name": "社崙",
+   "reading": "しゃろん",
+   "born": null,
+   "died": 410,
+   "factionId": "",
+   "role": "general",
+   "title": "丘豆伐可汗",
+   "leadership": 88,
+   "war": 90,
+   "intelligence": 62,
+   "politics": 45,
+   "charisma": 82,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "柔然の初代の可汗。402年に丘豆伐可汗を称し、漠北を統べ、北魏の北辺を脅かした(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_hulu",
+   "name": "斛律",
+   "reading": "こくりつ",
+   "born": null,
+   "died": 414,
+   "factionId": "",
+   "role": "general",
+   "title": "藹苦蓋可汗",
+   "leadership": 70,
+   "war": 72,
+   "intelligence": 55,
+   "politics": 48,
+   "charisma": 60,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "社崙の弟。410年に可汗を継いだが、414年に大檀らに追われ、北燕に逃れた(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_datan",
+   "name": "大檀",
+   "reading": "だいたん",
+   "born": null,
+   "died": 429,
+   "factionId": "",
+   "role": "general",
+   "title": "牟汗紇升蓋可汗",
+   "leadership": 84,
+   "war": 86,
+   "intelligence": 60,
+   "politics": 45,
+   "charisma": 75,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "社崙の従弟。414年に可汗に立ち、北魏の雲中を攻めたが、429年に太武帝の大遠征に敗れて没した(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_wuti",
+   "name": "呉提",
+   "reading": "ごてい",
+   "born": null,
+   "died": 444,
+   "factionId": "",
+   "role": "general",
+   "title": "敕連可汗",
+   "leadership": 78,
+   "war": 80,
+   "intelligence": 62,
+   "politics": 50,
+   "charisma": 70,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "大檀の子。北魏と婚姻を結んで和し、のち再び争った(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_tuhezhen",
+   "name": "吐賀真",
+   "reading": "とがしん",
+   "born": null,
+   "died": 464,
+   "factionId": "",
+   "role": "general",
+   "title": "処羅可汗",
+   "leadership": 76,
+   "war": 78,
+   "intelligence": 60,
+   "politics": 48,
+   "charisma": 66,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "呉提の子。北魏の太武帝の遠征を受けて遠く北へ逃れた(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_yucheng",
+   "name": "予成",
+   "reading": "よせい",
+   "born": null,
+   "died": 485,
+   "factionId": "",
+   "role": "general",
+   "title": "受羅部真可汗",
+   "leadership": 78,
+   "war": 76,
+   "intelligence": 64,
+   "politics": 52,
+   "charisma": 68,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "吐賀真の子。高車の反乱に悩まされつつ北魏と争った(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_doulun",
+   "name": "豆崙",
+   "reading": "とうろん",
+   "born": null,
+   "died": 492,
+   "factionId": "",
+   "role": "general",
+   "title": "伏古敦可汗",
+   "leadership": 72,
+   "war": 80,
+   "intelligence": 50,
+   "politics": 40,
+   "charisma": 55,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "予成の子。高車の阿伏至羅の自立を討てず、国が乱れて殺された(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_nagai",
+   "name": "那蓋",
+   "reading": "なかい",
+   "born": null,
+   "died": 506,
+   "factionId": "",
+   "role": "general",
+   "title": "候其伏代庫者可汗",
+   "leadership": 74,
+   "war": 74,
+   "intelligence": 60,
+   "politics": 50,
+   "charisma": 66,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "予成の子。高車と戦い、柔然を立て直した(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_futu",
+   "name": "伏図",
+   "reading": "ふくと",
+   "born": null,
+   "died": 508,
+   "factionId": "",
+   "role": "general",
+   "title": "他汗可汗",
+   "leadership": 70,
+   "war": 72,
+   "intelligence": 58,
+   "politics": 52,
+   "charisma": 62,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "那蓋の子。北魏に使いを送って和を求め、高車との戦いで没した(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_chounu",
+   "name": "醜奴",
+   "reading": "しゅうど",
+   "born": null,
+   "died": 520,
+   "factionId": "",
+   "role": "general",
+   "title": "豆羅伏跋豆伐可汗",
+   "leadership": 80,
+   "war": 82,
+   "intelligence": 56,
+   "politics": 44,
+   "charisma": 64,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "伏図の子。高車を破って柔然を盛り返したが、内紛で殺された(『魏書』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
+  },
+  {
+   "id": "rouran_anagui",
+   "name": "阿那瓌",
+   "reading": "あなかい",
+   "born": null,
+   "died": 552,
+   "factionId": "",
+   "role": "general",
+   "title": "勅連頭兵豆伐可汗",
+   "leadership": 80,
+   "war": 78,
+   "intelligence": 72,
+   "politics": 62,
+   "charisma": 74,
+   "traits": [
+    "騎射"
+   ],
+   "favoredUnit": "cavalry",
+   "bio": "伏図の子・醜奴の弟。北魏に亡命ののち可汗に復し、東魏・西魏と婚姻を結んだ。552年に突厥に敗れて自害した(『北史』蠕蠕伝)。",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)"
   }
  ]
 }

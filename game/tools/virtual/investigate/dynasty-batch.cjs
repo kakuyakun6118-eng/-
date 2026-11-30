@@ -25,7 +25,7 @@ const fs = require('fs');
     const fn = (f) => D.scenario.factions.find((x) => x.id === f)?.name ?? f;
     const cityN = () => c.cities.filter((k) => k.kind !== 'pass' && D.scenario.cityOwners[k.id] === F).length;
     const power = () => { let pop = 0, troops = 0; for (const k of c.cities) { if (D.scenario.cityOwners[k.id] !== F) continue; const st = c.cityStates[k.id]; pop += st?.pop ?? k.population ?? 0; troops += st?.garrison ?? 0; } for (const s of c.armies) if (s.army.factionId === F) troops += s.army.troops.infantry + s.army.troops.cavalry + s.army.troops.archer; return { cities: cityN(), pop: Math.round(pop), troops: Math.round(troops), gold: Math.round(c.factionStates[F]?.gold ?? 0) }; };
-    const core = () => { const ex = new Set(['wandu', 'pyongyang', 'hanseong', 'geumseong', 'tuyuhunting']); const cc = c.cities.filter((k) => k.kind !== 'pass' && k.lon >= 96 && !ex.has(k.id)); return cc.filter((k) => D.scenario.cityOwners[k.id] === F).length / cc.length; };
+    const core = () => { const ex = new Set(['wandu', 'pyongyang', 'hanseong', 'geumseong', 'tuyuhunting']); const cc = c.cities.filter((k) => k.kind !== 'pass' && k.lon >= 96 && !ex.has(k.id) && !k.nomad); return cc.filter((k) => D.scenario.cityOwners[k.id] === F).length / cc.length; };
     const out = { observe, trace: [], decades: [], rulers: [], succession: [], fell: null, maxCities: 0, maxCore: 0, anomalies: [], switches: [] };
     let lastRuler = null; const pendingSucc = []; let lm = -1; const h = c.history; const d0 = c.day; let n = 0; let ly = c.calendar().year;
     out.decades.push({ y: c.calendar().year, ...power() });

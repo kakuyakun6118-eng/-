@@ -1374,6 +1374,25 @@ export class Court {
     }
   }
 
+  /**
+   * Version 70:史実の人物を、決まった国に加える(柔然の可汗の登場など。登場と同じ手順。すでにいる・亡くなっている年なら加えない)
+   */
+  addHistoricPerson(id: string, factionId: string, title?: string): Person | null {
+    if (persons.some((p) => p.id === id)) return null;
+    const base = ledgerPerson(id);
+    const year = this.year();
+    if (!base || (base.died !== null && base.died <= year)) return null;
+    const city = this.c.capitalCityOf(factionId)?.id ?? this.c.cities.find((k) => scenario.cityOwners[k.id] === factionId)?.id;
+    const p: Person = { ...base, factionId, role: base.role === "ruler" ? "general" : base.role, residence: city, title: title ?? base.title };
+    persons.push(p);
+    this.added.push(p);
+    this.c.loyalty.fame[p.id] = 40;
+    this.c.loyalty.loyalty[p.id] = 80;
+    this.snapshot(p);
+    this.counts.debuts = (this.counts.debuts ?? 0) + 1;
+    return p;
+  }
+
   /** 決まった夫婦(family.json の plannedMarriages):ともに生きて、捕らわれておらず、決まった年齢になれば結ばれる */
   private plannedMarriages(year: number): void {
     for (const m of FAMILY.plannedMarriages ?? []) {
@@ -2741,7 +2760,8 @@ export class Court {
   /** 中国本土の都市のうち、その国のものの割合 */
   coreShare(f: string): number {
     const ex = new Set(["wandu", "pyongyang", "hanseong", "geumseong", "tuyuhunting"]);
-    const core = this.c.cities.filter((k) => k.kind !== "pass" && k.lon >= 96 && !ex.has(k.id));
+    // Version 70:柔然の牧地(漠南・草原の遊牧の拠点)は中国本土に数えない
+    const core = this.c.cities.filter((k) => k.kind !== "pass" && k.lon >= 96 && !ex.has(k.id) && !k.nomad);
     return core.length ? core.filter((k) => scenario.cityOwners[k.id] === f).length / core.length : 0;
   }
 

@@ -7,6 +7,7 @@ import successionRules from "../data/rules/succession.json";
 import relationRules from "../data/rules/diplomacyStart.json";
 import { autoResolve } from "./autoBattle";
 import { createBattleSetup, governorIdOf, initialCityState, placeName } from "./battle";
+import { isNomad, Nomads } from "./nomads";
 import { StrategyAi, strategyRules } from "./strategy";
 import { addToGarrison, sumTroops, takeFromGarrison, type Troops } from "./garrison";
 import { Placement } from "./placement";
@@ -466,6 +467,8 @@ export class Campaign {
   private nextArmyId = 1;
   private readonly pendingAuto: BattleEvent[] = [];
   readonly strategy = new StrategyAi(this);
+  /** Version 70:柔然(遊牧の国)と西域諸国(仮想シナリオ) */
+  readonly nomads = new Nomads(this);
   /** 人物の所在(Version 40) */
   readonly placement = new Placement(this);
   /** 国家の首都(Version 41):勢力 → 都市・確かさ・由来 */
@@ -1209,6 +1212,7 @@ export class Campaign {
       diplomacy: this.diplo.serialize(),
       court: this.court.serialize(),
       history: this.history.serialize(),
+      nomads: this.nomads.serialize(),
       trade: this.trade.serialize(),
       palace: this.palace.serialize(),
       logistics: this.logistics,
@@ -1254,6 +1258,7 @@ export class Campaign {
     this.loyalty.restore(data.loyalty);
     this.diplo.restore(data.diplomacy);
     this.history.restore(data.history);
+    this.nomads.restore(data.nomads);
     this.trade.restore(data.trade);
     this.palace.restore(data.palace);
     this.logistics.attrition = { ...(data.logistics?.attrition ?? {}) };
@@ -1714,6 +1719,7 @@ export class Campaign {
         this.court.monthly();
         this.checkRulers();
         this.history.monthly();
+        this.nomads.monthly();
         if (this.playerFactionId !== null && (d + 1) % 360 === 210) this.court.aiYearly();
       }
       this.diplo.daily();
@@ -2886,6 +2892,8 @@ export class Campaign {
     const up = armyUpkeepMult(personById(a.commanderId));
     // 国の全軍の兵糧の消費(仮想シナリオ:漢の正統・皇帝の特性)。指揮官の能力と合わせて、下限0.25倍
     if (scenario.virtual) up.food = Math.max(0.25, up.food * factionMult(factionTraitEffects(a.factionId, Math.floor(this.day), (pid) => this.personStatus(pid)), "armyFood", LIMITS.armyFood, 1));
+    // 草原の兵站(Version 70):遊牧の国(柔然)は家畜を連れて動くので、北緯38度より北では兵糧の消費が6割
+    if (isNomad(a.factionId) && a.lat >= 38) up.food *= 0.6;
     const food0 = a.food;
     const fat0 = a.fatigue;
     s.supplied = this.nearFriendlyCity(s);

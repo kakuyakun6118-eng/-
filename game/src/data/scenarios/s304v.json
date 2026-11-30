@@ -161,6 +161,16 @@
    "people": "車師",
    "ruler": "車師前部王(名は伝わらない)",
    "color": "#c08e7c"
+  },
+  {
+   "id": "rouran",
+   "name": "柔然",
+   "people": "柔然(鮮卑・匈奴系の遊牧の民)",
+   "ruler": "(まとまった可汗はいない)",
+   "color": "#7a6a4a",
+   "title": "部族",
+   "passive": true,
+   "note": "Version 70:柔然。402年に社崙が丘豆伐可汗を称するまでは、まとまった国ではない(動かない部族)。漠南の牙帳と東西の牧地を拠点にする"
   }
  ],
  "defaultOwner": "jin",
@@ -218,7 +228,10 @@
   "jiangling": "chu",
   "wan": "chu",
   "wuchang": "chu",
-  "xinye": "chu"
+  "xinye": "chu",
+  "rouran_yazhang": "rouran",
+  "rouran_west": "rouran",
+  "rouran_east": "rouran"
  },
  "uncertainOwners": [
   "luoyang",
@@ -1002,6 +1015,60 @@
    "food": 14,
    "transport": 2,
    "military": 2
+  },
+  {
+   "id": "rouran_yazhang",
+   "name": "柔然の牙帳(漠南)",
+   "reading": "じゅうぜんのがちょう",
+   "lon": 107.6,
+   "lat": 43.9,
+   "rank": "town",
+   "description": "ゴビの南、漠南の牧地にある柔然の可汗の天幕(仮想シナリオだけに置く遊牧の拠点。位置は推定)。",
+   "level": 1,
+   "population": 30000,
+   "defense": 15,
+   "garrison": 4000,
+   "economy": 6,
+   "food": 12,
+   "transport": 2,
+   "military": 4,
+   "nomad": true
+  },
+  {
+   "id": "rouran_west",
+   "name": "柔然の西の牧地(伊吾の北)",
+   "reading": "じゅうぜんのにしのぼくち",
+   "lon": 95.2,
+   "lat": 44.2,
+   "rank": "town",
+   "description": "天山の東の端の北、伊吾・高昌をうかがう柔然の牧地(位置は推定)。",
+   "level": 1,
+   "population": 15000,
+   "defense": 10,
+   "garrison": 2500,
+   "economy": 4,
+   "food": 10,
+   "transport": 1,
+   "military": 3,
+   "nomad": true
+  },
+  {
+   "id": "rouran_east",
+   "name": "柔然の東の牧地(弱洛水の北)",
+   "reading": "じゅうぜんのひがしのぼくち",
+   "lon": 116.2,
+   "lat": 44.6,
+   "rank": "town",
+   "description": "シラムレン(弱洛水)の北の草原。北魏の北辺の六鎮と向き合う柔然の牧地(位置は推定)。",
+   "level": 1,
+   "population": 15000,
+   "defense": 10,
+   "garrison": 2500,
+   "economy": 4,
+   "food": 10,
+   "transport": 1,
+   "military": 3,
+   "nomad": true
   }
  ],
  "startTreasury": {

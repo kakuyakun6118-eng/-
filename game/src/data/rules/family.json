@@ -516,6 +516,30 @@
   "vh_han_yao": {
    "father": "vh_han_xuance",
    "note": "仮想シナリオの架空の家系"
+  },
+  "rouran_wuti": {
+   "father": "rouran_datan"
+  },
+  "rouran_tuhezhen": {
+   "father": "rouran_wuti"
+  },
+  "rouran_yucheng": {
+   "father": "rouran_tuhezhen"
+  },
+  "rouran_doulun": {
+   "father": "rouran_yucheng"
+  },
+  "rouran_nagai": {
+   "father": "rouran_yucheng"
+  },
+  "rouran_futu": {
+   "father": "rouran_nagai"
+  },
+  "rouran_chounu": {
+   "father": "rouran_futu"
+  },
+  "rouran_anagui": {
+   "father": "rouran_futu"
   }
  },
  "siblings": [
@@ -1974,6 +1998,116 @@
     "s304v"
    ],
    "note": "沮渠蒙遜は盧水胡の豪族。397年に挙兵した(『晋書』沮渠蒙遜載記)"
+  },
+  {
+   "person": "rouran_shelun",
+   "year": 402,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "402年、社崙は丘豆伐可汗を称した(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_hulu",
+   "year": 406,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "社崙の弟(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_datan",
+   "year": 410,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "社崙の従弟(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_wuti",
+   "year": 425,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "大檀の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_tuhezhen",
+   "year": 440,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "呉提の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_yucheng",
+   "year": 458,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "吐賀真の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_doulun",
+   "year": 480,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "予成の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_nagai",
+   "year": 485,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "予成の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_futu",
+   "year": 500,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "那蓋の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_chounu",
+   "year": 505,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "伏図の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
+  },
+  {
+   "person": "rouran_anagui",
+   "year": 510,
+   "faction": "rouran",
+   "window": 4,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "伏図の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   }
  ],
  "_noteDebuts": "debuts:途中から登場する史実の大人の人物(tools/liuyu/debuts.py が書く)。開始の年より後の登場だけ使う。ゆかりの人物がいなければ登場しない。",
