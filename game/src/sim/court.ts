@@ -755,7 +755,8 @@ export class Court {
     };
     const byBirth = (xs: Person[]): Person[] => [...xs].sort((a, b) => (a.born ?? 9999) - (b.born ?? 9999));
     const heir = this.heirs[f] ? persons.find((p) => p.id === this.heirs[f]) : undefined;
-    if (heir) add(heir, "指名された皇太子・世子", 1000);
+    // 皇統の順位では、宣帝の血統でない後継者の指名は数えない(Version 70:前の版のセーブで家臣が皇太子になっていても、皇族が先に継ぐ)
+    if (heir && heir.bloodline === "xuandi") add(heir, "指名された皇太子・世子", 1000);
     const sons = byBirth(this.childrenOf(old.id).filter((p) => p.gender !== "female"));
     const primaryWife = this.primaryOf(old.id)?.id;
     const legit = sons.filter((s) => this.motherOf(s.id) === primaryWife || (!this.motherOf(s.id) && !s.fictional));
@@ -1244,6 +1245,9 @@ export class Court {
     for (const p of [...persons]) {
       if (this.c.personStatus(p.id) === "dead") continue;
       const life = this.lifespan[p.id];
+      // Version 70:生年も没年も分からない人(宇文莫圭など)は、年齢が分からず寿命の調べから外れて、いつまでも生き続けていた
+      // (長期試験 X4 で、486年に即位した人が804年まで在位)。シナリオの開始で35歳だったとみなす(78歳で亡くなる規則がかかる)
+      if (p.born === null && p.died === null && life === undefined && this.assumedBorn[p.id] === undefined) this.assumedBorn[p.id] = scenario.year - 35;
       const b = this.bornOf(p);
       const h = historicDeath(p);
       let cause: DeathCause | null = null;
@@ -1863,7 +1867,9 @@ export class Court {
       // 後継者:いなければ指名する。いても、ごくまれに(5%)より有力な子に替える
       const heir = this.heirOf(f.id);
       const order = this.successionOrder(f.id).filter((o) => !o.reason.startsWith("有力な武将"));
-      if (!heir && order[0]) this.designateHeir(f.id, order[0].p.id);
+      // Version 70:宣帝の血統の君主で、皇太子が血統でない(前の版の不具合で家臣が立った)なら、皇族の1位に立て直す
+      if (heir && scenario.virtual && r.bloodline === "xuandi" && heir.bloodline !== "xuandi" && order[0]?.p.bloodline === "xuandi") this.designateHeir(f.id, order[0].p.id);
+      else if (!heir && order[0]) this.designateHeir(f.id, order[0].p.id);
       else if (heir && this.isMinor(heir) && order[1] && order[1].reason.startsWith("正室の子") && !this.isMinor(order[1].p) && rnd("chg") < 0.05) this.designateHeir(f.id, order[1].p.id);
       // 子女の教育:方針は子の得意に合わせ、担当はその能力の高い臣下(相性も見る)
       for (const k of this.childrenOf(r.id)) {
@@ -2967,7 +2973,9 @@ export class Court {
       if (fac && !fac.fallen && cur && cur.id !== rec.personId && this.rankOf(f) === "emperor") {
         const nr = this.startReign(f, cur, false);
         // 新しい皇帝の皇太子:決まっていなければ、継承順位の1位
-        if (!this.heirOf(f)) { const o = this.successionOrder(f)[0]; if (o) this.heirs[f] = o.p.id; }
+        // Version 70:継承順位の1位が「有力な武将」(皇族でない家臣)なら立てない。前は、即位のときに皇族の男子がいないと、
+        // 家臣(宇文莫圭など)を皇太子にじかに書き込み、そのあと生まれた皇子より先に継いでいた(長期試験 X4 で、486年に劉氏の皇統が途絶えた)
+        if (!this.heirOf(f)) { const o = this.successionOrder(f).find((x) => !x.reason.startsWith("有力な武将")); if (o) this.heirs[f] = o.p.id; }
         const hr = this.heirOf(f);
         if (hr) this.setTitle(hr.id, "皇太子");
         nr.heir = hr?.name ?? null;

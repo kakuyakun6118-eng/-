@@ -2,7 +2,7 @@
 // 仮想シナリオ「炎漢再興」Version 70:実際の戦いの力の見積もり(双方を同じ式で)・国家戦略の段階と経路・西晋との条約の禁止・停滞の検知(休戦は除く)、
 // 史実の重要人物の歴史的目標(歴史の進め方ごとの補助・完全仮想は補助なし)・事件の7つの状態と原因、柔然の興り(402年)・冬営・草原の兵站・西域の国、
 // 新しい固有特性と実績による獲得・評価の10区分、帝国の運営(13の指標・時代にある制度だけの改革・災害と救済・宮廷政治の退位)、歴史年表と任意の年の世界情勢、
-// セーブ・ロード(新しい記録)と前の版のセーブ、史実のシナリオへの影響のなさ、事件の一枚絵の「未制作」の表示。
+// セーブ・ロード(新しい記録)と前の版のセーブ、史実のシナリオへの影響のなさ、事件の一枚絵の「未制作」の表示、長期試験で見つけた不具合の修正(12)。
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -150,6 +150,37 @@ const { chromium } = require('playwright');
     const box = document.querySelector('#history-event'); const t = box?.querySelector('.hist-inner')?.textContent ?? ''; const img = box?.querySelector('.hist-art');
     return { shown: !!box && !box.hidden, none: /一枚絵:未制作/.test(t), img: !!img }; });
   check('10 事件の一枚絵の登録:絵の無い事件は「一枚絵:未制作」と出し、ほかの絵で代用しない', r10.shown && r10.none && !r10.img, r10);
+  await p.context().close();
+
+  // ---------- 12. 長期試験で見つけた不具合の修正(Version 70 の第8工程) ----------
+  // X4:生年も没年も分からない人が亡くならず、皇族でない家臣が皇太子に書き込まれて帝位を継いだ/X8:即位の礼が行えなかったのに「起きた」と記録され、二度と即位できなかった
+  p = await open('s=s304v&observe=1&seed=t51g');
+  const r12 = await p.evaluate(() => { const c = window.__goko.campaign, D = window.__gokoData, h = c.history, ct = c.court;
+    // a 生没年の分からない人(宇文莫圭)は、開始で35歳とみなし、78歳までには亡くなる
+    const y = D.persons.find(x => x.id === 'yuwen_mogui'); const a0 = c.personStatus(y.id);
+    window.__toYear(352, 1); ct['deaths'](352, 1); const a1 = c.personStatus(y.id);
+    // b 皇統の順位:宣帝の血統でない家臣を後継者に指名しても、劉氏の皇族が先に継ぐ
+    const gen = D.persons.find(x => x.factionId === 'chu' && !x.bloodline && x.gender !== 'female' && c.personStatus(x.id) === 'active' && x.role === 'general');
+    ct.heirs.chu = gen.id; const top = ct.successionOrder('chu')[0];
+    delete ct.heirs.chu;
+    // c 漢皇帝即位:君主が負傷していれば待つ。行えなかったら、1年後にまた起こせる(延期と同じ)
+    const d = h.def('vh_emperor'), x = h.ctx(), hao = c.rulerOf('chu'); const st0 = c.personStatus(hao.id);
+    c.personStates[hao.id] = 'wounded'; h.flag('vh_edict', '312'); D.scenario.factions.find(f => f.id === 'jin').fallen = true;
+    const why = d.ready(x, { f: 'chu' });
+    c.personStates[hao.id] = st0;
+    const rearmFail = d.rearm({ f: 'crown' }, x, { f: 'chu' }), rearmWait = d.rearm({ f: 'wait' }, x, { f: 'chu' });
+    return { a0, a1, gen: gen.name, top: top && [top.p.name, top.p.bloodline, top.reason], why, rearmFail, rearmWait }; });
+  check('12 長期試験の不具合の修正:生没年の分からない人も寿命で亡くなる/皇族でない家臣を後継に指名しても劉氏の皇族が先に継ぐ/即位の礼が行えなければ待ち、行えなかったら1年後にまた起こせる',
+    r12.a0 === 'active' && r12.a1 === 'dead' && r12.top && r12.top[1] === 'xuandi' && typeof r12.why === 'string' && /負傷/.test(r12.why) && r12.rearmFail === true && r12.rearmWait === true, r12);
+  // d 劉氏の皇族がいなくなって家臣が継いだときも、次の皇太子に別の家臣(有力な武将)をじかに書き込まない
+  const r12d = await p.evaluate(() => { const c = window.__goko.campaign, D = window.__gokoData, ct = c.court;
+    ct.ranks.chu = 'emperor'; const hao = c.rulerOf('chu'); ct.startReign('chu', hao, true);
+    for (const x of D.persons) if (x.bloodline === 'xuandi' && x.id !== hao.id) c.personStates[x.id] = 'dead';
+    delete ct.heirs.chu; c.personStates[hao.id] = 'dead'; c['succeedRuler']('chu', hao);
+    const nr = c.rulerOf('chu'); ct['dynastyWatch']();
+    const hr = ct.heirOf('chu'); const ord = hr ? ct.successionOrder('chu').find(o => o.p.id === hr.id) : null;
+    return { ruler: nr?.name, blood: nr?.bloodline ?? null, heir: hr?.name ?? null, reason: ord?.reason ?? null }; });
+  check('12d 皇族がいなくなって家臣が継いでも、次の皇太子に「有力な武将」をじかに立てない', r12d.ruler && r12d.blood !== 'xuandi' && (r12d.heir === null || !/有力な武将/.test(r12d.reason ?? '')), r12d);
   await p.context().close();
 
   // ---------- 11. 史実のシナリオには影響しない ----------

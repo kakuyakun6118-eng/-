@@ -193,7 +193,8 @@ export interface HistEventDef {
   /** 仮想シナリオの事件(選択肢の種類の名前を「王道・堅実・大胆」で出す) */
   virtual?: boolean;
   /** 条件で起こる事件で、この選択なら「未発生」に戻して、1年たったあと条件がそろえば、また起こす(即位を見送るなど) */
-  rearm?: (picks: Record<string, string>) => boolean;
+  /** 見送った・行えなかった事件を、1年後にまた起こせるようにする(Version 70:処理が行えなかったときも。x・r は事件の文脈と役) */
+  rearm?: (picks: Record<string, string>, x: Ctx, r: Record<string, string | undefined>) => boolean;
 }
 /** 仮想シナリオの事件の選択肢の種類の名前 */
 export const VIRTUAL_KIND_LABEL: Record<ChoiceKind, string> = { historic: "王道", alt: "堅実", bold: "大胆" };
@@ -658,7 +659,7 @@ export class HistorySystem {
     // 事件の会戦・攻城戦を始められなかった(軍団がない等)なら、史実どおりには起きていない(Version 42)
     const historic = !this.notDone && Object.entries(picks).every(([role, id]) => d.choices[role].find((ch) => ch.id === id)?.kind === "historic");
     rec.status = historic ? "occurred" : "branched";
-    if (d.conditional && d.rearm?.(picks)) rec.status = "pending";
+    if (d.conditional && d.rearm?.(picks, x, roles)) rec.status = "pending";
     rec.historic = historic;
     // 会戦がその場で決着した場合は、onBattle が書いた結果を後ろにつなぐ
     rec.result = rec.result ? `${text}${rec.result}` : text;
@@ -898,6 +899,14 @@ export class HistorySystem {
     this.tags = [...(save.tags ?? [])];
     this.agents.restore(save.agents);
     this.prep = { ...(save.prep ?? {}) };
+    // Version 70:前の版で「起きた」と記録されたのに、処理が行えなかった条件の事件(漢皇帝即位など)は、また起こせるようにする
+    const x = this.ctx();
+    for (const d of this.defs) {
+      const r = this.records[d.id];
+      if (!d.conditional || !d.rearm || (r.status !== "occurred" && r.status !== "branched") || !r.picks) continue;
+      const picks = Object.fromEntries(Object.entries(r.picks).map(([k, v]) => [k, v.choice]));
+      if (d.rearm(picks, x, d.roles(x))) r.status = "pending";
+    }
   }
 
   /** 事件の会戦・攻城戦を始められなかった理由(resolve のあいだだけ) */

@@ -361,13 +361,16 @@ export const VIRTUAL_EVENTS: HistEventDef[] = [
     cond: "「漢室再興の詔」のあと、宣帝の血統の君主(劉皓など)が、まだ皇帝でない",
     roles: (x) => ({ f: haoOf(x.c) }),
     done: (x) => x.c.court.rankOf(haoOf(x.c) ?? "") === "emperor" && /漢/.test(name(haoOf(x.c))),
-    rearm: (picks) => picks.f === "wait",
+    // Version 70:即位を延期したときに加え、即位の処理が行えなかったとき(君主が負傷・捕らわれているなど)も、1年後にまた起こせるようにする。
+    // Version 69 までは、行えなかったのに「起きた」と記録され、二度と起こらなかった(長期試験 X8 で、500年のあいだ楚王のままだった)
+    rearm: (picks, x, r) => picks.f === "wait" || !(x.c.court.rankOf(r.f ?? "") === "emperor" && /漢/.test(name(r.f))),
     ready: (x, r) => {
       if (!r.f) return "劉皓の国がない";
       const c = x.c;
       if (westJinAlive(c)) return "西晋がまだ続いている(西晋がある間は、漢の皇帝に即位できない)";
       if (!H(x).flag("vh_edict")) return "「漢室再興の詔」が、まだ出ていない";
       if (!lineRuler(c, r.f)) return "宣帝の血統(劉氏)の君主が国を治めていない";
+      if (!alive(c, lineRuler(c, r.f)!.id)) return "宣帝の血統の君主が、負傷している・捕らわれているなどで、即位の礼を行えない";
       return ok(c.court.rankOf(r.f) !== "emperor", "すでに皇帝の位にある");
     },
     // AI:国力(都市・安定)を見て決める。ふつうは即位を受ける
@@ -515,7 +518,7 @@ export function crownHan(x: Ctx, f: string, formal: boolean): string {
   // 皇太子:原則として劉承。いなければ継承順位の1位
   const cheng = P("vh_liu_cheng");
   if (cheng && alive(c, cheng.id) && cheng.factionId === f && cheng.id !== ruler.id) c.court.designateHeir(f, cheng.id);
-  else if (!c.court.heirOf(f)) { const o = c.court.successionOrder(f)[0]; if (o) c.court.designateHeir(f, o.p.id); }
+  else if (!c.court.heirOf(f)) { const o = c.court.successionOrder(f).find((x) => !x.reason.startsWith("有力な武将")); if (o) c.court.designateHeir(f, o.p.id); }
   const heir = c.court.heirOf(f);
   if (heir) c.court.setTitle(heir.id, "皇太子");
   rec.heir = heir?.name ?? null;
