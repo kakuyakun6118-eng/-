@@ -9,6 +9,11 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 need = json.load(open(os.path.join(ROOT, 'docs', 'portraits', 'prompts.json'), encoding='utf-8'))['prompts']
 ids = {k.split('@')[0].replace('.webp', '') for k in need}
+# Version 68:仮想シナリオの人物(persons.virtual.json)も人物IDとして認める。年代・姿の差分は「<人物ID>--<年代>-<姿>」の名前
+vpath = os.path.join(ROOT, 'src', 'data', 'scenarios', 'persons.virtual.json')
+vjson = json.load(open(vpath, encoding='utf-8')) if os.path.exists(vpath) else []
+vlist = vjson if isinstance(vjson, list) else vjson.get('persons', [])
+known = ids | {x['id'] for x in vlist if isinstance(x, dict) and 'id' in x}
 # --dir <フォルダ> で、検査する置き場を変えられる
 d = sys.argv[sys.argv.index('--dir') + 1] if '--dir' in sys.argv else os.path.join(ROOT, 'public', 'portraits')
 files = sorted(f for f in os.listdir(d) if os.path.splitext(f)[1].lower() in ('.webp', '.png', '.jpg', '.jpeg')) if os.path.isdir(d) else []
@@ -18,8 +23,8 @@ def average_hash(im):
     g = im.convert('L').resize((16, 16), Image.LANCZOS); px = list(g.tobytes()); m = sum(px) / len(px)
     return sum(1 << i for i, v in enumerate(px) if v > m)
 for base, f in have.items():
-    pid = base.split('@')[0]
-    if pid not in ids: problems.append(f'人物IDでない名前の画像: {f}'); continue
+    pid = base.split('@')[0].split('--')[0]
+    if pid not in known: problems.append(f'人物IDでない名前の画像: {f}'); continue
     try:
         im = Image.open(os.path.join(d, f)); im.load()
     except Exception as e:
