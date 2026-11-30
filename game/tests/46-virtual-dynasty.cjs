@@ -94,10 +94,15 @@ const { chromium } = require('playwright');
     const after1 = { ruler: ru?.name, bloodline: ru?.bloodline, minor: c.court.isMinor(ru), regent: c.court.regentOf('chu')?.name ?? null, emperors: c.court.emperors.length, hao: D.persons.find(x => x.id === 'vh_liu_hao').title };
     window.__runDays(360 * 3);
     const born = ['vh_liu_rui', 'vh_liu_ying'].filter(id => D.persons.some(x => x.id === id));
-    return { at0, after1, born, emperors: c.court.emperors.length, retainerRuler: !!c.rulerOf('chu') && !c.rulerOf('chu').bloodline }; });
+    return { at0, after1, born, emperors: c.court.emperors.length, recs: c.court.emperors.map(e => [e.name, D.persons.find(x => x.id === e.personId)?.bloodline ?? null]), jinFallen: !!D.scenario.factions.find(x => x.id === 'jin').fallen, crown: c.history.records.vh_emperor?.status ?? null, retainerRuler: !!c.rulerOf('chu') && !c.rulerOf('chu').bloodline }; });
   // 韓瑤(302年生)は家臣 韓玄策の娘で、皇族ではないため開始時にいてよい(劉弘の母になるのは、劉承と結婚したときだけ)
+  // Version 70 で変えた点と理由:前は「3年たっても皇帝の記録が0」を求めていた(3年のうちに西晋が滅びない展開を前提にしていた)。
+  // Version 70 で、生年の分からない人の年齢を推定するようにした(長期試験 X4 の不具合の修正)ため、展開が変わり、307年に楚が西晋を滅ぼして
+  // 劉承が正当に漢の皇帝に即位するようになった。確かめたいのは「劉皓の死で、即位していない皇帝の記録を作らない」こと(after1.emperors===0 のまま)なので、
+  // 3年後については「記録が0」か「西晋の滅亡のあとの漢皇帝即位の事件による、劉氏の皇族だけの記録」を認める(家臣の皇帝は認めない点は同じ)
+  r6.legitCrown = r6.jinFallen && r6.crown === 'occurred' && r6.recs.length >= 1 && r6.recs[0][0] === '劉承' && r6.recs.every(x => x[1] === 'xuandi');
   check('6 開始時にいる皇族の子は劉承・劉威だけ(劉睿・劉瑛・劉弘はまだいない)。即位の前に劉皓が亡くなると、劉氏の皇族(劉承)が摂政つきで継ぎ、家臣は継がない。皇帝の記録は作らない。母(謝蓉)が亡くなれば劉睿・劉瑛は生まれない',
-    r6.at0.filter(x => x[1] && x[0] !== 'vh_han_yao').map(x => x[0]).join() === 'vh_liu_cheng,vh_liu_wei' && r6.after1.ruler === '劉承' && r6.after1.bloodline === 'xuandi' && r6.after1.minor && !!r6.after1.regent && r6.after1.emperors === 0 && r6.after1.hao !== '漢太祖宣武皇帝' && r6.born.length === 0 && r6.emperors === 0 && !r6.retainerRuler, r6);
+    r6.at0.filter(x => x[1] && x[0] !== 'vh_han_yao').map(x => x[0]).join() === 'vh_liu_cheng,vh_liu_wei' && r6.after1.ruler === '劉承' && r6.after1.bloodline === 'xuandi' && r6.after1.minor && !!r6.after1.regent && r6.after1.emperors === 0 && r6.after1.hao !== '漢太祖宣武皇帝' && r6.born.length === 0 && (r6.emperors === 0 || r6.legitCrown) && !r6.retainerRuler, r6);
   await p.close();
 
   // ---------- 7. 宣帝の血統:上限120・能力の受け継ぎ・型 ----------
