@@ -335,6 +335,7 @@ export const VIRTUAL_EVENTS: HistEventDef[] = [
       const c = x.c, f = r.f!;
       const why = westJinEnd(c);
       H(x).flag("vh_edict", String(c.court.year()));
+      c.court.chronicle(f, "漢室再興", `${westJinEnd(c)}。漢室再興の詔が下る`, 3);
       H(x).flag("vh_jin_end", why);
       const rl = lineRuler(c, f);
       if (p.f === "mourn") {
@@ -416,6 +417,7 @@ export const VIRTUAL_EVENTS: HistEventDef[] = [
     apply: (x, r, p) => {
       const c = x.c, f = r.f!;
       H(x).flag("vh_unified", f);
+      c.court.chronicle(f, "統一", `${name(f)}が天下を統一する`, 3);
       c.addNews(`【仮想の歴史】${name(f)}の劉皓が天下を統一しました`);
       if (p.f === "amnesty") {
         c.court.addStability(f, 20);

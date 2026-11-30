@@ -14,7 +14,8 @@
   "monthly": 4,
   "growth": 2.5,
   "rebellion": 0.2,
-  "pop": 1.6
+  "pop": 1.6,
+  "talent": 2.0
  },
  "traits": {
   "天命覇王": {
@@ -410,6 +411,93 @@
    "rebellion": 0.8,
    "amity": 1.15,
    "label": "君主のとき全軍の強さ5%増・反乱2割減・周辺の国との外交1.15倍(国境の防衛)"
+  },
+  "武威四海": {
+   "scope": "ruler",
+   "armyAttack": 1.15,
+   "ai": {
+    "aggr": 0.25
+   },
+   "label": "君主のとき、攻める軍の戦闘力15%増(外征・領土の拡大)"
+  },
+  "盛世開元": {
+   "scope": "ruler",
+   "income": 1.2,
+   "grain": 1.1,
+   "pop": 1.2,
+   "label": "君主のとき金の収入20%増・兵糧10%増・人口の増え方1.2倍(経済)"
+  },
+  "神機妙算": {
+   "scope": "ruler",
+   "armyBattle": 1.05,
+   "plot": 1.3,
+   "ai": {
+    "diplomacy": 0.1
+   },
+   "label": "君主のとき全軍の強さ5%増・調略1.3倍(敵の分析と会戦の判断)"
+  },
+  "経天緯地": {
+   "scope": "ruler",
+   "growth": 1.3,
+   "talent": 1.3,
+   "label": "君主のとき皇族の伸び1.3倍・新しい人材が1.3倍出る(人材の育成)"
+  },
+  "社稷安泰": {
+   "scope": "ruler",
+   "armyDefend": 1.2,
+   "rebellion": 0.8,
+   "label": "君主のとき、守る軍の戦闘力20%増・反乱2割減(国内の安定・防衛)"
+  },
+  "再造漢室": {
+   "scope": "ruler",
+   "armyAttack": 1.1,
+   "conscript": 1.1,
+   "ai": {
+    "aggr": 0.2
+   },
+   "label": "君主のとき、攻める軍の戦闘力10%増・徴兵の効率10%増(国の再建・失地の回復)"
+  },
+  "用兵如神": {
+   "scope": "ruler",
+   "armyBattle": 1.12,
+   "label": "君主のとき全軍の強さ12%増(軍団の指揮)"
+  },
+  "百戦不殆": {
+   "scope": "ruler",
+   "armyDefend": 1.15,
+   "armyFood": 0.9,
+   "label": "君主のとき、守る軍の戦闘力15%増・兵糧の消費1割減"
+  },
+  "文治教化": {
+   "scope": "ruler",
+   "talent": 1.3,
+   "loyalty": 4,
+   "ai": {
+    "aggr": -0.1
+   },
+   "label": "君主のとき新しい人材が1.3倍出る・忠誠+4(文官の育成)"
+  },
+  "礼楽興隆": {
+   "scope": "ruler",
+   "orderMonthly": 1,
+   "loyalty": 4,
+   "rebellion": 0.8,
+   "label": "君主のとき治安が毎月+1・忠誠+4・反乱2割減(礼楽・文化)"
+  },
+  "遠交近攻": {
+   "scope": "ruler",
+   "amity": 1.3,
+   "vassal": 1.3,
+   "ai": {
+    "diplomacy": 0.2
+   },
+   "label": "君主のとき外交1.3倍・朝貢や称藩の申し出1.3倍(同盟と属国化)"
+  },
+  "四夷帰服": {
+   "scope": "ruler",
+   "vassal": 1.5,
+   "amity": 1.2,
+   "label": "君主のとき朝貢や称藩の申し出1.5倍・外交1.2倍(周辺の国の服属)"
   }
  },
  "_note_v67": "Version 67:漢の正統(漢の皇帝の地位に伴う共通の特性。国に1つだけ)と、歴代皇帝の固有特性・皇帝の型の特性。armyBattle=国の全軍の会戦の強さ、conscript=徴兵の効率、armyFood=全軍の兵糧の消費、loyaltyMonthly/orderMonthly=毎月の忠誠・治安、growth=皇族の能力の伸び、rebellion=反乱の起こりやすさ、pop=人口の増え方、ruler=君主のときだけ加わる効果、ai=戦略AIの性格への足し算。上限は limits"

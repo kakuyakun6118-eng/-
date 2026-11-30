@@ -28,13 +28,19 @@ export interface TraitEffect {
   pop?: number;
   /** 君主のときだけ加わる効果(指揮の能力が、君主になると国の効果も持つ) */
   ruler?: Partial<TraitEffect>;
+  /** 国の軍が攻めるとき・守るときの会戦の強さの倍率(Version 68) */
+  armyAttack?: number;
+  armyDefend?: number;
+  /** 新しい人材の出やすさの倍率・朝貢や称藩の申し出の出やすさの倍率 */
+  talent?: number;
+  vassal?: number;
   /** 相手の軍の士気の倍率(破軍など。会戦の計算で相手の士気を下げる) */
   enemyMorale?: number;
   /** 戦略AIの性格への足し算(攻撃性・統一志向・外交志向。-1〜1) */
   ai?: { aggr?: number; unify?: number; diplomacy?: number };
 }
 const TRAITS = (rules as unknown as { traits: Record<string, TraitEffect> }).traits;
-export const LIMITS = (rules as unknown as { limits: { battle: number; income: number; order: number; recruitMax: number; plotMax: number; amity: number; affection: number; loyalty: number; conscript: number; armyFood: number; monthly: number; growth: number; rebellion: number; pop: number } }).limits;
+export const LIMITS = (rules as unknown as { limits: { battle: number; income: number; order: number; recruitMax: number; plotMax: number; amity: number; affection: number; loyalty: number; conscript: number; armyFood: number; monthly: number; growth: number; rebellion: number; pop: number; talent: number } }).limits;
 
 /**
  * 漢の正統(Version 67):劉皓と、その直系の子孫が、漢の正式な皇帝として在位しているあいだだけ、国に一度だけかかる。
@@ -59,7 +65,8 @@ const RIVER: TerrainKind[] = ["river", "crossing", "greatRiver"];
 export function battleTraitMult(side: BattleSide, attacking: boolean, siege: boolean, terrain: TerrainKind, naval: boolean): { mult: number; notes: string[] } {
   const list = effectsOf(side.commander, "command");
   // 国全体の会戦の倍率(漢の正統・皇帝の固有特性)。指揮官の能力と合わせて、上限(2倍)の内側に収める
-  const fa = scenario.virtual ? factionMult(factionTraitEffects(side.factionId, -1), "armyBattle", 1, LIMITS.battle) : 1;
+  const fl = scenario.virtual ? factionTraitEffects(side.factionId, -1) : [];
+  const fa = scenario.virtual ? Math.min(LIMITS.battle, factionMult(fl, "armyBattle", 1, LIMITS.battle) * factionMult(fl, attacking ? "armyAttack" : "armyDefend", 1, 1.5)) : 1;
   if (!list.length && fa === 1) return { mult: 1, notes: [] };
   const n = side.troops.infantry + side.troops.cavalry + side.troops.archer || 1;
   const share = { cavalry: side.troops.cavalry / n, infantry: side.troops.infantry / n, archer: side.troops.archer / n };
@@ -155,7 +162,7 @@ export function orderMult(list: TraitEffect[]): number {
   return Math.min(LIMITS.order, m);
 }
 /** 国の効果の倍率(上下限つき) */
-export function factionMult(list: TraitEffect[], k: "armyBattle" | "conscript" | "armyFood" | "growth" | "rebellion" | "pop", min: number, max: number): number {
+export function factionMult(list: TraitEffect[], k: "armyBattle" | "armyAttack" | "armyDefend" | "conscript" | "armyFood" | "growth" | "rebellion" | "pop" | "talent" | "vassal", min: number, max: number): number {
   const m = list.reduce((s, e) => s * (e[k] ?? 1), 1);
   return Math.max(min, Math.min(max, m));
 }

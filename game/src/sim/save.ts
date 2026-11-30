@@ -53,7 +53,7 @@ export interface CampaignSave {
   /** 最近の出来事(AIの行動・戦いの結果) */
   news?: { day: number; text: string }[];
   /** プレイヤーへの外交の申し入れ(返事待ち) */
-  proposals?: { from: string; kind: "peace" | "alliance"; day: number }[];
+  proposals?: { from: string; kind: "peace" | "alliance" | "tribute" | "vassal"; day: number }[];
   /** 外交(友好度・条約・婚姻・援軍)。古いセーブには無い */
   diplomacy?: import("./diplomacy").DiplomacySave;
   /** 皇室(家系・子女・後継者・即位)。古いセーブには無い */

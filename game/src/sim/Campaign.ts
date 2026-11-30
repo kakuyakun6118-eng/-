@@ -1,5 +1,6 @@
 // ゲームの進行を計算する。日付を進め、軍団の行軍・食糧・疲労・士気・敵との接触を扱う。
 // ここは計算だけで、3D表示のことは知らない。変化があったら、登録された関数で知らせる。
+import { acceptSubmission } from "./tribute";
 import { armyUpkeepMult, factionMult, factionTraitEffects, governorMult, orderMult, prob, sumOf, LIMITS } from "./virtualTraits";
 import { cityLevelOf, persons, personById, resolveCityLayout, scenario, totalTroops } from "../data";
 import successionRules from "../data/rules/succession.json";
@@ -461,7 +462,7 @@ export class Campaign {
   /** 最近の出来事(新しいものが後ろ) */
   readonly news: { day: number; text: string }[] = [];
   /** プレイヤーへの外交の申し入れ(返事待ち) */
-  readonly proposals: { from: string; kind: "peace" | "alliance"; day: number }[] = [];
+  readonly proposals: { from: string; kind: "peace" | "alliance" | "tribute" | "vassal"; day: number }[] = [];
   private nextArmyId = 1;
   private readonly pendingAuto: BattleEvent[] = [];
   readonly strategy = new StrategyAi(this);
@@ -537,10 +538,10 @@ export class Campaign {
   }
 
   /** AIからプレイヤーへの申し入れ(同じものは重ねない) */
-  propose(from: string, kind: "peace" | "alliance"): void {
+  propose(from: string, kind: "peace" | "alliance" | "tribute" | "vassal"): void {
     if (this.proposals.some((x) => x.from === from && x.kind === kind)) return;
     this.proposals.push({ from, kind, day: Math.floor(this.day) });
-    this.addNews(`${factionName(from)}が${kind === "peace" ? "和睦" : "同盟"}を求めています(外交の画面で返事ができます)`);
+    this.addNews(`${factionName(from)}が${{ peace: "和睦", alliance: "同盟", tribute: "朝貢(属国になること)", vassal: "称藩(臣下の国になること)" }[kind]}を求めています(外交の画面で返事ができます)`);
   }
 
   /** プレイヤーが、申し入れに返事をする */
@@ -548,6 +549,11 @@ export class Campaign {
     const i = this.proposals.findIndex((x) => x.from === from);
     if (i < 0 || !this.playerFactionId) return;
     const [x] = this.proposals.splice(i, 1);
+    // 朝貢・称藩(Version 68):受ければ属国にする
+    if (x.kind === "tribute" || x.kind === "vassal") {
+      if (accept) acceptSubmission(this, from, this.playerFactionId, x.kind);
+      return;
+    }
     if (accept) {
       this.setRelation(from, this.playerFactionId, x.kind === "peace" ? "neutral" : "alliance");
       if (x.kind === "alliance") {
@@ -2224,6 +2230,12 @@ export class Campaign {
    * 同じ人物が2つの国に属することはない(人物は1つの勢力にだけ移す)。
    */
   fallFaction(factionId: string, old: Person, captor: string | null): void {
+    // 王朝年表(仮想シナリオ):漢が国を滅ぼした・漢が滅びた
+    if (scenario.virtual) {
+      const fn = factionName(factionId);
+      if (captor && this.court.isLegitEmperor(captor)) this.court.chronicle(captor, "征服", `${fn}を滅ぼす`, 2);
+      if (old.bloodline === "xuandi") this.court.chronicle(factionId, "滅亡", `${fn}が滅びる(${old.name}の代)`, 3);
+    }
     const f = scenario.factions.find((x) => x.id === factionId);
     if (!f || this.dynasty.fallen[factionId]) return;
     const day = Math.floor(this.day);

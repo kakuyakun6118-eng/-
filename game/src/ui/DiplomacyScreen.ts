@@ -102,7 +102,7 @@ export class DiplomacyScreen {
     const proposals = c.proposals.map((x) => {
       const row = this.el("div", "diplomacy-proposal");
       const name = scenario.factions.find((f) => f.id === x.from)?.name ?? "";
-      row.append(this.el("span", "", `${name}が${x.kind === "peace" ? "和平" : "同盟"}を求めています`));
+      row.append(this.el("span", "", `${name}が${{ peace: "和平", alliance: "同盟", tribute: "朝貢(属国になる)", vassal: "称藩(臣下の国になる)" }[x.kind]}を求めています`));
       const answer = (accept: boolean) => () => {
         c.answerProposal(x.from, accept);
         this.say(accept ? `${name}の申し入れを受けました` : `${name}の申し入れを断りました`);

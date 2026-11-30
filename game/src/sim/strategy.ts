@@ -15,6 +15,7 @@ import { chance } from "./spoils";
 import { HAN_TYPES } from "./court";
 import hanDynastyData from "../data/rules/hanDynasty.json";
 import { aiBias, factionTraitEffects } from "./virtualTraits";
+import { acceptSubmission, collectTribute, submissionOffer } from "./tribute";
 
 /** 皇帝の型ごとの戦略AIの性格(仮想シナリオの漢。Version 67) */
 const TYPE_PERSONALITY: Record<string, Omit<Personality, "label">> = {
@@ -27,10 +28,17 @@ const TYPE_PERSONALITY: Record<string, Omit<Personality, "label">> = {
   富国型: { aggr: 0.25, caution: 0.4, logistics: 0.7, mobility: 0.3, diplomacy: 0.4, unify: 0.5 },
   中興型: { aggr: 0.55, caution: 0.2, logistics: 0.5, mobility: 0.5, diplomacy: 0.2, unify: 0.8 },
   守成型: { aggr: 0.2, caution: 0.6, logistics: 0.6, mobility: 0.3, diplomacy: 0.4, unify: 0.45 },
+  軍神型: { aggr: 0.6, caution: 0.3, logistics: 0.6, mobility: 0.7, diplomacy: 0.1, unify: 0.7 },
+  文化型: { aggr: 0.15, caution: 0.5, logistics: 0.5, mobility: 0.2, diplomacy: 0.45, unify: 0.4 },
+  外交型: { aggr: 0.2, caution: 0.5, logistics: 0.5, mobility: 0.3, diplomacy: 0.7, unify: 0.5 },
 };
+/** 劉皓の建国の段階(Version 68):荊州の安定 → 中原進出 → 漢室再興。即位のあとは皇帝の国家目標(中国統一 → 大漢帝国の発展) */
+const FOUNDING = (hanDynastyData as unknown as { founding: { phase: number; label: string; goals: string[] }[] }).founding;
+/** 中原(洛陽・許昌・汝南・長安など):建国の第2段階で先に狙う */
+const CENTRAL_PLAIN = new Set(["luoyang", "changan", "xuchang", "xingyang", "runan", "hongnong", "fengyi", "ye", "chenliu", "liang", "qiao", "puyang"]);
 const HAN_FIXED_TYPE = (hanDynastyData as unknown as { fixed: Record<string, { type: string }> }).fixed;
 /** 拡大・征服の国家目標(これがあれば、戦争がなくても外へ出る) */
-const EXPAND_GOALS = ["中国統一", "失地回復", "西域遠征", "シルクロードの支配", "軍事力の強化"];
+const EXPAND_GOALS = ["中国統一", "失地回復", "西域遠征", "シルクロードの支配", "軍事力の強化", "中原進出", "軍制改革"];
 
 export type StrategyProfile = (typeof rules.profiles)["normal"];
 export const strategyRules = rules;
@@ -440,7 +448,18 @@ export class StrategyAi {
     const r = this.c.rulerOf(f);
     const rec = this.c.court.openReign(f);
     if (rec && rec.personId === r?.id && rec.goals?.length) return rec.goals;
+    // 即位の前:建国の段階の目標(荊州の安定 → 中原進出 → 漢室再興)
+    const ph = this.foundingPhase(f);
+    if (ph) return ph.goals;
     return HAN_TYPES[t]?.goals ?? [];
+  }
+
+  /** 建国の段階:都市8未満は荊州の安定、西晋があるうちは中原進出、西晋が滅べば漢室再興。皇帝に即位していれば null */
+  foundingPhase(f: string): { phase: number; label: string; goals: string[] } | null {
+    if (!scenario.virtual || this.c.court.rankOf(f) === "emperor" || !this.hanType(f)) return null;
+    const n = this.citiesOf(f).filter((k) => k.kind !== "pass").length;
+    const jinAlive = scenario.factions.some((g) => g.id === "jin" && !g.fallen && this.isLive("jin") && (this.c.rulerOf("jin")?.name ?? "").startsWith("司馬"));
+    return FOUNDING[n < 8 ? 0 : jinAlive ? 1 : 2] ?? null;
   }
 
   /** 仮想シナリオの漢:その国が国家目標の地域(西域・シルクロード・失った都市)にあるか */
@@ -453,6 +472,23 @@ export class StrategyAi {
     if (west && theirs.some((k) => k.lon < 101)) return true;
     if (goals.includes("失地回復") && theirs.some((k) => this.c.court.lostCities[f]?.includes(k.id))) return true;
     return false;
+  }
+
+  /**
+   * 朝貢・称藩(Version 68。仮想シナリオ):宣戦する前に、相手が自ら朝貢・称藩を申し出るか。申し出があれば、攻める側(AI)は受けるかを決める。
+   * 中国統一を目指す覇王型・軍神型の皇帝は、中国本土の国の申し出を半分は断って攻める。攻める側がプレイヤーなら、申し入れとして届く
+   */
+  trySubmission(f: string, g: string, day: number): boolean {
+    const kind = submissionOffer(this.c, f, g, (x) => this.strengthOf(x));
+    if (!kind) return false;
+    if (f === this.c.playerFactionId) { this.c.propose(g, kind); return true; }
+    const t = this.hanType(f);
+    const core = this.citiesOf(g).some((k) => k.lon >= 96);
+    const refuse = core && (t === "覇王型" || t === "軍神型") && this.hanGoals(f).includes("中国統一") && chance(`${day}|${f}|${g}|refuse`) < 0.5;
+    this.note(f, `${this.name(g)}が攻められる前に${kind === "tribute" ? "朝貢" : "称藩"}を申し出た(${refuse ? "断って攻める" : "受けて属国にする"})`);
+    if (refuse) return false;
+    acceptSubmission(this.c, g, f, kind);
+    return true;
   }
 
   /** 漢の国の停滞:拡大の目標があるのに、10年のあいだ都市が増えていない(統一したあとは数えない) */
@@ -534,6 +570,7 @@ export class StrategyAi {
       this.act(f.id, p);
     });
     if (day % 90 === 45) this.c.diplo.aiQuarter(p.aggression, p.warRatio);
+    if (scenario.virtual && day % 360 === 200) collectTribute(this.c);
   }
 
   // ===== 情勢分析と戦略方針(月に1度) =====
@@ -646,7 +683,18 @@ export class StrategyAi {
         reason = `国家目標「${goals[0]}」のため、内を固める(皇帝の型:${pers.label})`;
       }
     }
-    if (goals.includes("軍事力の強化") && !broke && rep.net > 0) this.buildUp[f] = true;
+    if ((goals.includes("軍事力の強化") || goals.includes("軍制改革")) && !broke && rep.net > 0) this.buildUp[f] = true;
+    // 国内安定:国内が揺れているあいだ(安定50未満)は、攻めずに内を固める
+    if (goals.includes("国内安定") && stability < 50 && !enemies.length && posture !== "defend") { posture = "develop"; reason = `国家目標「国内安定」:安定${Math.round(stability)}のため、内を固める`; }
+    // 戦況の悪化(Version 68):戦っている相手の総力が自国の1.4倍を超え、2年で都市を3つ以上失っていれば、いちばん強い相手に和平・停戦を申し入れる(半年に1度)
+    if (scenario.virtual && this.hanType(f) && enemies.length && enemyPower > power * 1.4 && day % 180 < 30) {
+      const lostRecent = (this.c.court.lostCities[f] ?? []).length;
+      const strong = [...enemies].sort((a, b) => this.strengthOf(b.id) - this.strengthOf(a.id))[0];
+      if (lostRecent >= 3 && strong && strong.id !== this.c.playerFactionId && Math.min(this.c.relationAge(f, strong.id), day) >= 360) {
+        const r = this.c.diplo.act(f, strong.id, chance(`${day}|${f}|badcf`) < 0.5 ? "ceasefire" : "peace");
+        this.note(f, `戦況が悪いため、${this.name(strong.id)}に和平・停戦を申し入れる(${r.ok ? "結んだ" : "断られた"})`);
+      } else if (lostRecent >= 3 && strong?.id === this.c.playerFactionId) this.c.propose(f, "peace");
+    }
     if (goals.length && !broke && this.hanStalled(f, day)) {
       if (!this.buildUp[f]) this.note(f, "10年のあいだ領土が増えていないため、軍備を増強し、攻める機会を探す(停滞の打開)");
       this.buildUp[f] = true;
@@ -655,7 +703,7 @@ export class StrategyAi {
     if (goals.includes("周辺勢力の属国化") && day % 90 < 30 && !broke) {
       const weak = scenario.factions.filter((g) => !g.fallen && !g.passive && g.id !== f && g.id !== this.c.playerFactionId && this.isLive(g.id) && this.c.diplo.neighbors(f, g.id) && this.c.diplo.overlord[g.id] !== f
         && !["war", "alliance", "vassal"].includes(this.c.relationOf(f, g.id)) && this.strengthOf(g.id) * 4 < power).sort((a, b) => this.strengthOf(a.id) - this.strengthOf(b.id))[0];
-      if (weak && chance(`${day}|${f}|${weak.id}|goalvassal`) < 0.5) {
+      if (weak && chance(`${day}|${f}|${weak.id}|goalvassal`) < 0.5 * Math.min(1.6, factionTraitEffects(f, day).reduce((m, e) => m * (e.vassal ?? 1), 1))) {
         const r = this.c.diplo.act(f, weak.id, "vassal");
         this.st(f).vassalDemands++;
         this.note(f, `国家目標「周辺勢力の属国化」:${weak.name}に従属を求める(${r.ok ? "受け入れ" : "拒否"})`);
@@ -673,6 +721,8 @@ export class StrategyAi {
     // 属国の併合:5年以上従えた、国力が1割5分に満たない属国は、平和のうちに併合することがある(西域の小国は自治を保つので除く)
     for (const [v, o] of Object.entries(this.c.diplo.overlord)) {
       if (o !== f || v === this.c.playerFactionId || !this.isLive(v)) continue;
+      // 朝貢国(Version 68)は自治を保つので、併合しない
+      if (this.c.diplo.tributary[v]?.kind === "tribute") continue;
       const vc = this.citiesOf(v);
       if (vc.every((k) => k.lon < 96)) continue;
       if (this.c.relationAge(f, v) < 1800 || this.strengthOf(v) > power * 0.15) continue;
@@ -769,7 +819,9 @@ export class StrategyAi {
       // 仮想シナリオの漢(Version 68):拡大の国家目標があれば、宣戦の見込みを月25%以上にする(能力値から決まる性格では、何年も「機が熟さない」が続いた)
       const hanOdds = scenario.virtual && this.hanGoals(f).some((g) => EXPAND_GOALS.includes(g)) ? 0.25 : 0;
       const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify));
-      if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds) {
+      if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds && this.trySubmission(f, t.g.id, day)) {
+        // 攻める前に朝貢・称藩を申し出て、属国になった(戦争にしない)
+      } else if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds) {
         const r = this.c.diplo.act(f, t.g.id, "war");
         if (r.ok) {
           this.st(f).wars++;
@@ -1311,6 +1363,7 @@ export class StrategyAi {
       if (goals.includes("失地回復") && this.c.court.lostCities[f]?.includes(city.id)) { mult *= 1.8; why.push("国家目標:失地回復"); }
       if ((goals.includes("西域遠征") || goals.includes("シルクロードの支配")) && city.lon < 101 && (this.c.court.coreShare(f) >= 0.6 || this.c.history?.flags.vh_unified === f)) { mult *= goals.includes("シルクロードの支配") && this.c.trade.market(city) > 0 ? 1.6 : 1.4; why.push(goals.includes("西域遠征") ? "国家目標:西域遠征" : "国家目標:シルクロードの支配"); }
       if (goals.includes("中国統一") && city.lon >= 96) { mult *= 1.2; why.push("国家目標:中国統一"); }
+      if (goals.includes("中原進出") && CENTRAL_PLAIN.has(city.id)) { mult *= 1.15; why.push("建国の段階:中原進出"); }
     }
     const xia = persons.find((p) => p.id === "helian_bobo" && p.factionId === f && p.role === "ruler" && this.c.personStatus(p.id) === "active");
     if (xia && GUANZHONG.includes(city.id)) {

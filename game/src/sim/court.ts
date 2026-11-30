@@ -206,6 +206,8 @@ const TALENT_KINDS: { kind: string; role: Person["role"]; main: (typeof STAT_KEY
 ];
 const SURNAMES = ["王", "張", "李", "趙", "陳", "楊", "黄", "周", "呉", "徐", "孫", "朱", "胡", "郭", "何", "高", "林", "羅", "鄭", "梁", "謝", "宋", "唐", "許", "鄧", "馮", "韓", "曹", "曾", "彭", "蕭", "蔡", "潘", "田", "董", "袁", "于", "余", "葉", "蒋", "杜", "蘇", "魏", "程", "呂", "丁", "沈", "任", "姚", "盧", "傅", "鍾", "姜", "崔", "譚", "陸", "范", "汪", "廖", "石", "金", "賈", "夏", "韋", "付", "方", "鄒", "熊", "白", "孟", "秦", "邱", "侯", "江", "尹", "薛", "閻", "段", "雷", "龍", "黎", "史", "陶", "賀", "毛", "郝", "顧", "龔", "邵", "万", "覃", "武", "銭", "戴", "厳", "莫", "孔", "向", "常"];
 const GIVEN = ["元", "安", "遠", "通", "景", "承", "朗", "達", "允", "仲", "伯", "叔", "文", "武", "徳", "義", "忠", "信", "謙", "良", "宏", "毅", "粛", "敬", "彦", "質", "済", "寛", "猛", "烈", "雄", "勇", "厳", "順", "和", "平", "玄", "淵", "嵩", "崇", "固", "堅", "超", "騰", "瑜", "璋", "琰", "瑋", "亮", "昭"];
+/** 王朝年表の記事 */
+export interface AnnalEntry { day: number; date: string; year: number; kind: string; text: string; level: number }
 /** 遠征の地域(征服した都市の場所) */
 export function regionOf(c: { id: string; lon: number; lat: number }): string | null {
   if (["wandu", "pyongyang", "hanseong", "geumseong"].includes(c.id)) return "朝鮮半島";
@@ -226,6 +228,8 @@ export interface CourtSave {
   princes?: Record<string, Prince>;
   institutions?: Record<string, Record<string, number>>;
   talent?: TalentStats;
+  /** 王朝年表(Version 68) */
+  annals?: Record<string, AnnalEntry[]>;
   /** 歴代皇帝の記録と、皇統の称号・戦績の集計(仮想シナリオ。Version 65) */
   emperors?: EmperorRecord[];
   titles?: Record<string, string>;
@@ -300,8 +304,11 @@ export class Court {
   institutions: Record<string, Record<string, number>> = {};
   /** 人材の記録(功臣の子孫・新しく出た人材・不足の検出) */
   talent: TalentStats = emptyTalent();
+  /** 王朝年表(国ごと。重要度 3=王朝の大事・2=重要・1=ふつう) */
+  annals: Record<string, AnnalEntry[]> = {};
 
   private init(): void {
+    this.annals = {};
     this.lostCities = {};
     this.princes = {};
     this.institutions = {};
@@ -339,6 +346,8 @@ export class Court {
     for (const p of persons) this.snapshot(p);
     // 仮想シナリオ:開始時から、子の能力を年齢に合わせて出す(劉承・劉威など。成人時の値が記録されているため)
     if (scenario.virtual) this.applyGrowth();
+    // 王朝年表の始まり(仮想シナリオ):劉皓が楚王として立つ
+    if (scenario.virtual) { const hf = persons.find((p) => p.id === "vh_liu_hao")?.factionId; if (hf) this.chronicle(hf, "建国", `劉皓が楚王として襄陽に立つ(楚の建国)`, 3); }
   }
 
   /**
@@ -723,6 +732,7 @@ export class Court {
     const prev = this.heirOf(f);
     if (prev?.id === p.id) return `${p.name}はすでに後継者です`;
     this.heirs[f] = p.id;
+    if (scenario.virtual && p.bloodline === "xuandi") this.chronicle(f, "皇族", `${p.name}を${this.rankOf(f) === "emperor" ? "皇太子" : "世子"}に立てる`, 2);
     const title = this.rankOf(f) === "emperor" ? "皇太子" : this.rankOf(f) === "king" ? "王太子" : "世子";
     const L = this.c.loyalty;
     if (prev) {
@@ -1798,7 +1808,7 @@ export class Court {
 
   // ---------------- 保存 ----------------
   serialize(): CourtSave {
-    return JSON.parse(JSON.stringify({ emperors: this.emperors, titles: this.titles, tally: this.tally, emperorTraits: this.emperorTraits, emperorTypes: this.emperorTypes, lostCities: this.lostCities, princes: this.princes, institutions: this.institutions, talent: this.talent, heirs: this.heirs, stability: this.stability, ranks: this.ranks, added: this.added, parents: this.parents, base: this.base, lifespan: this.lifespan, assumedBorn: this.assumedBorn, log: this.log, counts: this.counts, nextId: this.nextId, regents: this.regents, causes: this.causes, edu: this.edu })) as CourtSave;
+    return JSON.parse(JSON.stringify({ emperors: this.emperors, titles: this.titles, tally: this.tally, emperorTraits: this.emperorTraits, emperorTypes: this.emperorTypes, lostCities: this.lostCities, princes: this.princes, institutions: this.institutions, talent: this.talent, annals: this.annals, heirs: this.heirs, stability: this.stability, ranks: this.ranks, added: this.added, parents: this.parents, base: this.base, lifespan: this.lifespan, assumedBorn: this.assumedBorn, log: this.log, counts: this.counts, nextId: this.nextId, regents: this.regents, causes: this.causes, edu: this.edu })) as CourtSave;
   }
 
   /** 戻す。ゲームの中で加わった人物を、いったん外してから入れ直す(spoils・忠誠より前に呼ぶ) */
@@ -1842,6 +1852,7 @@ export class Court {
     this.princes = JSON.parse(JSON.stringify(save.princes ?? {}));
     this.institutions = JSON.parse(JSON.stringify(save.institutions ?? {}));
     this.talent = { ...emptyTalent(), ...JSON.parse(JSON.stringify(save.talent ?? {})) };
+    this.annals = JSON.parse(JSON.stringify(save.annals ?? {}));
     for (const [id, t] of Object.entries(this.emperorTraits)) { const p = persons.find((x) => x.id === id); if (p) p.traits = [...t]; }
     this.applyGrowth();
   }
@@ -1861,6 +1872,7 @@ export class Court {
     // 失った都市(漢の国家目標「失地回復」に使う。最大40)
     if (captured && lose && city) { const l = (this.lostCities[lose] ??= []); if (!l.includes(city.id)) { l.push(city.id); if (l.length > 40) l.shift(); } }
     if (captured && win && city) { const l = this.lostCities[win]; if (l?.includes(city.id)) l.splice(l.indexOf(city.id), 1); }
+    if (captured && city && this.c.isCapital?.(city.id)) { if (win && this.isLegitEmperor(win)) this.chronicle(win, "会戦", `${scenario.factions.find((g) => g.id === lose)?.name ?? ""}の都 ${city.name}を攻め落とす`, 2); if (lose && this.isLegitEmperor(lose)) this.chronicle(lose, "会戦", `都 ${city.name}を失う`, 3); }
     if (captured && win && city) {
       const r = this.openReign(win);
       if (r) {
@@ -1915,6 +1927,7 @@ export class Court {
     rec.goals = this.nationalGoals(f, rec);
     this.setTitle(p.id, "漢皇帝");
     this.note(f, `${p.name}が漢の第${gen}代皇帝に即位(元号 ${era})`);
+    this.chronicle(f, "皇位", `${p.name}が漢の第${gen}代皇帝に即位する(元号 ${era}・${rec.type ?? ""})`, 3);
     return rec;
   }
 
@@ -1978,6 +1991,23 @@ export class Court {
     }
     if (p) this.setTitle(p.id, `漢${rec.templeName ?? ""}${rec.posthumous}`);
     this.note(f, `${rec.name}の治世が終わる(${reason})。${rec.templeName ? `廟号 ${rec.templeName}・` : ""}諡号 ${rec.posthumous}`);
+    this.chronicle(f, "皇位", `${rec.name}の治世が終わる(${reason})。${rec.templeName ? `廟号 ${rec.templeName}・` : ""}諡号 ${rec.posthumous}`, 3);
+  }
+
+  /**
+   * 王朝年表に記す(仮想シナリオの漢の国だけ)。記事が増えすぎないよう、重要度1の記事は新しい150件まで、
+   * 重要度2は300件まで残し、重要度3(建国・即位・崩御・統一・滅亡・復興など)はすべて残す
+   */
+  chronicle(f: string, kind: string, text: string, level = 1): void {
+    if (!scenario.virtual) return;
+    const list = (this.annals[f] ??= []);
+    const day = Math.floor(this.c.day);
+    if (list.some((e) => e.text === text && day - e.day < 30)) return;
+    list.push({ day, date: this.c.dateText(), year: this.year(), kind, text, level });
+    for (const [lv, cap] of [[1, 150], [2, 300]] as const) {
+      const xs = list.filter((e) => e.level === lv);
+      if (xs.length > cap) { const drop = new Set(xs.slice(0, xs.length - cap)); this.annals[f] = list.filter((e) => !drop.has(e)); }
+    }
   }
 
   // ---------------- Version 68:皇族の教育・諸侯王・功臣の子孫・人材の輩出・人材育成の機関 ----------------
@@ -2039,7 +2069,7 @@ export class Court {
     if (!r || this.rankOf(f) !== "emperor") return;
     const cities = this.citiesOf(f);
     const live = Object.entries(this.princes).filter(([id]) => this.c.personStatus(id) !== "dead" && persons.find((x) => x.id === id)?.factionId === f);
-    const max = Math.min(6, Math.floor(cities / 12));
+    const max = Math.min(8, Math.floor(cities / 12) + (this.openReign(f)?.goals?.includes("皇室繁栄") ? 2 : 0));
     if (live.length >= max) return;
     const heir = this.heirOf(f);
     const cand = [...this.childrenOf(r.id), ...this.siblingsOf(r.id)].filter((p) => p.gender !== "female" && p.bloodline === "xuandi" && p.factionId === f && p.id !== heir?.id && !this.princes[p.id] && this.c.personStatus(p.id) === "active" && !this.isMinor(p) && !this.c.spoils.custodyOf(p.id));
@@ -2061,6 +2091,7 @@ export class Court {
       this.c.loyalty.add(p.id, 5, `${title}に封じられる`);
       this.talent.princesMade++;
       this.note(f, `${p.name}を${title}に封じ${city ? `、${city.name}を治めさせる` : ""}(諸侯王・分家「${title}家」)`);
+      this.chronicle(f, "皇族", `${p.name}を${title}に封じる(分家「${title}家」)`, 2);
     }
   }
 
@@ -2076,7 +2107,7 @@ export class Court {
       if (chance(`${day}|${id}|princerev`) >= risk) continue;
       pr.revolted = true;
       this.talent.princeRevolts++;
-      if (this.c.secede(id, `${pr.title}が自立を図り`)) this.note(f, `諸侯王の${pr.title}・${p.name}が反乱を起こした`);
+      if (this.c.secede(id, `${pr.title}が自立を図り`)) { this.note(f, `諸侯王の${pr.title}・${p.name}が反乱を起こした`); this.chronicle(f, "反乱", `諸侯王の${pr.title}・${p.name}が反乱を起こす`, 3); }
       else this.note(f, `諸侯王の${pr.title}・${p.name}が不穏な動きを見せたが、兵が集まらなかった`);
     }
   }
@@ -2153,7 +2184,8 @@ export class Court {
     const goal = this.openReign(f)?.goals?.includes("人材の育成") ? 1.3 : 1;
     const mine = persons.filter((p) => p.factionId === f && this.c.personStatus(p.id) === "active").length;
     if (mine > cities.length * 3 + 30) return; // 人材が十分に多ければ出さない(人物の数を増やしすぎない)
-    const exp = Math.min(5, (cities.length / 18) * (order / 70) * (r.charisma / 110) * goal * (1 + shortage * 0.5)) + (inst.賢良登用 !== undefined ? 1 : 0);
+    const tm = factionMult(factionTraitEffects(f, day), "talent", 1, LIMITS.talent);
+    const exp = Math.min(5, (cities.length / 18) * (order / 70) * (r.charisma / 110) * goal * tm * (1 + shortage * 0.5)) + (inst.賢良登用 !== undefined ? 1 : 0);
     const n = Math.floor(exp) + (chance(`${day}|${f}|talentn`) < exp % 1 ? 1 : 0);
     for (let i = 0; i < n; i++) {
       // 種類:太学は文官、武学は武官を1.5倍に
@@ -2197,6 +2229,7 @@ export class Court {
       st.gold -= v.cost;
       have[k] = year;
       this.note(f, `${k}を開く(${v.label})`);
+      this.chronicle(f, "内政", `${k}を開く`, 2);
       break; // 1年に1つまで
     }
   }
@@ -2263,7 +2296,11 @@ export class Court {
         智帝型: 1.6 * I - 0.2 * W + has("神算鬼謀", "外交無双", "合従連衡") + (e === "study" ? 10 : 0),
         富国型: 1.6 * Pl - 0.2 * W + has("富国強兵", "通商振興", "屯田の制") + (e === "politics" ? 10 : 0),
         中興型: 0.6 * (L + Pl) + lost * 300 + ((this.stability[f] ?? 60) < 40 ? 40 : 0) + has("中興之主", "失地回復"),
-        守成型: 0.6 * (Pl + I) + (share > 0.45 ? 40 : 0) + has("守成の徳", "辺境鎮撫"),
+        守成型: 0.6 * (Pl + I) + (share > 0.45 ? 40 : 0) + has("守成の徳", "辺境鎮撫", "社稷安泰"),
+        // Version 68:軍神型(統率が飛び抜けて高い)・文化型(知力と魅力・学問の教育)・外交型(魅力・外交の教育)
+        軍神型: 1.6 * L - 0.2 * (Pl + C) + has("用兵如神", "百戦不殆", "軍神降臨") + (e === "command" ? 15 : 0),
+        文化型: 0.8 * (I + C) - 0.3 * W + has("文治教化", "礼楽興隆", "太学振興") + (e === "study" ? 15 : 0),
+        外交型: 1.5 * C - 0.2 * W + has("遠交近攻", "四夷帰服", "外交無双", "才色兼備") + (e === "diplomacy" ? 20 : 0),
       };
       for (const k of Object.keys(sc)) sc[k] += (chance(`${p.id}|etype|${k}`) - 0.5) * 16; // 同じ能力でも少しずつ違う
       type = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
@@ -2354,6 +2391,8 @@ export class Court {
       const f = rec.factionId;
       const fac = scenario.factions.find((x) => x.id === f);
       const cur = this.c.rulerOf(f);
+      // 王朝の復興(劉皓の直系が、血統でない君主のあとに戻った)を年表に記す
+      if (cur && cur.id !== rec.personId && this.descendsFromHao(cur.id) && !this.descendsFromHao(rec.personId)) this.chronicle(f, "復興", `${cur.name}が皇統を取り戻す(王朝の復興)`, 3);
       // 国家目標は、国の情勢(統一したか・都市を失ったか)で毎月見直す
       if (cur?.id === rec.personId) { rec.goals = this.nationalGoals(f, rec); rec.legit = this.isLegitEmperor(f); }
       const flag = this.c.history?.flags.vh_unified;

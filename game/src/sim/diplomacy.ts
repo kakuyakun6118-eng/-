@@ -53,6 +53,8 @@ export interface DiplomacySave {
   marriages: Marriage[];
   aid: AidMission[];
   counts: DiploCounts;
+  /** 朝貢国・称藩国(Version 68):攻められる前に自ら申し出て属国になった国 */
+  tributary?: Record<string, { kind: "tribute" | "vassal"; since: number; overlord: string }>;
 }
 export interface DiploCounts {
   alliances: number; nonaggression: number; wars: number; peaces: number; aids: number; marriages: number; vassals: number; betrayals: number;
@@ -75,6 +77,8 @@ export class Diplomacy {
   amity: Record<string, number> = {};
   treaties: DiplomacySave["treaties"] = {};
   overlord: Record<string, string> = {};
+  /** 朝貢国・称藩国(攻められる前に申し出た属国) */
+  tributary: Record<string, { kind: "tribute" | "vassal"; since: number; overlord: string }> = {};
   history: DiplomacySave["history"] = {};
   marriages: Marriage[] = [];
   aid: AidMission[] = [];
@@ -89,6 +93,7 @@ export class Diplomacy {
     this.amity = {};
     this.treaties = {};
     this.overlord = {};
+    this.tributary = {};
     this.history = {};
     this.aid = [];
     this.counts = { alliances: 0, nonaggression: 0, wars: 0, peaces: 0, aids: 0, marriages: 0, vassals: 0, betrayals: 0 };
@@ -677,7 +682,7 @@ export class Diplomacy {
   }
 
   serialize(): DiplomacySave {
-    return JSON.parse(JSON.stringify({ amity: this.amity, treaties: this.treaties, overlord: this.overlord, history: this.history, marriages: this.marriages, aid: this.aid, counts: this.counts })) as DiplomacySave;
+    return JSON.parse(JSON.stringify({ amity: this.amity, treaties: this.treaties, overlord: this.overlord, history: this.history, marriages: this.marriages, aid: this.aid, counts: this.counts, tributary: this.tributary })) as DiplomacySave;
   }
 
   restore(save: DiplomacySave | undefined): void {
@@ -690,5 +695,6 @@ export class Diplomacy {
     this.marriages = [...save.marriages];
     this.aid = [...save.aid];
     this.counts = { ...this.counts, ...save.counts };
+    this.tributary = JSON.parse(JSON.stringify(save.tributary ?? {}));
   }
 }

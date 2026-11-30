@@ -56,6 +56,8 @@ const fs = require('fs');
     // Version 68:人材(功臣の子孫・新しい人材)・諸侯王・人材育成の機関・才能の段階
     out.talent = ct.talent ?? null; out.princes = Object.entries(ct.princes ?? {}).map(([id, pr]) => ({ name: D.persons.find((x) => x.id === id)?.name, ...pr, alive: c.personStatus(id) !== 'dead' })); out.institutions = ct.institutions?.[F] ?? null;
     out.tiers = blood.reduce((m, x) => { const t = (x.bio ?? '').match(/宣帝の血統\([^・]*・([^)]*)\)/)?.[1]; if (t) m[t] = (m[t] ?? 0) + 1; return m; }, {});
+    out.tributary = Object.entries(c.diplo.tributary ?? {}).map(([v, t]) => ({ v: fn(v), kind: t.kind, overlord: fn(t.overlord), mine: t.overlord === F }));
+    out.annals = (ct.annals?.[F] ?? []).length; out.annalsTop = (ct.annals?.[F] ?? []).filter((e) => e.level >= 3).slice(0, 12).map((e) => e.date + ' ' + e.text);
     out.virtualOfficers = D.persons.filter((x) => x.factionId === F && x.virtual && !x.bloodline && c.personStatus(x.id) === 'active').length;
     const st = c.strategy.st?.(F) ?? {};
     out.west = { plans: st.westPlans ?? 0, dispatched: st.westDispatched ?? 0, arrived: st.westArrived ?? 0, won: st.westWon ?? 0, failed: st.westFailed ?? 0, vassals: st.westVassals ?? 0, diplomatic: st.westDiplomatic ?? 0, annexed: st.annexed ?? 0, wars: st.wars ?? 0 };
