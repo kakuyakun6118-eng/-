@@ -1750,6 +1750,230 @@
    "factionRe": "北周",
    "title": "随国公",
    "note": "北周の外戚(『隋書』高祖紀)"
+  },
+  {
+   "person": "shi_le",
+   "year": 307,
+   "follow": [
+    "liu_yuan",
+    "liu_cong"
+   ],
+   "factionRe": "漢\\(劉|前趙",
+   "title": "輔漢将軍",
+   "window": 3,
+   "note": "307年、石勒は劉淵に帰順した(『晋書』石勒載記上)",
+   "scenarios": [
+    "s304v"
+   ],
+   "nearCity": "xiangguo"
+  },
+  {
+   "person": "shi_hu",
+   "year": 310,
+   "follow": [
+    "shi_le"
+   ],
+   "window": 3,
+   "note": "310年ごろ、石虎は石勒のもとに帰った(『晋書』石季龍載記上)",
+   "scenarios": [
+    "s304v"
+   ]
+  },
+  {
+   "person": "ran_zhan",
+   "year": 312,
+   "follow": [
+    "shi_le",
+    "shi_hu"
+   ],
+   "window": 3,
+   "note": "冉瞻は石勒に捕らえられ、石虎の養子となった(『晋書』石季龍載記附冉閔)",
+   "scenarios": [
+    "s304v"
+   ]
+  },
+  {
+   "person": "pu_hong",
+   "year": 319,
+   "follow": [
+    "liu_yao"
+   ],
+   "factionRe": "漢\\(劉|前趙|後趙|趙",
+   "title": "氐の酋長",
+   "window": 6,
+   "note": "319年、蒲洪は劉曜に帰順した(『晋書』苻洪載記)",
+   "scenarios": [
+    "s304v"
+   ],
+   "nearCity": "changan"
+  },
+  {
+   "person": "yao_yizhong",
+   "year": 319,
+   "follow": [
+    "liu_yao"
+   ],
+   "factionRe": "漢\\(劉|前趙|後趙|趙",
+   "title": "羌の酋長",
+   "window": 6,
+   "note": "姚弋仲は劉曜・石勒に仕えた(『晋書』姚弋仲載記)",
+   "scenarios": [
+    "s304v"
+   ],
+   "nearCity": "changan"
+  },
+  {
+   "person": "fu_xiong",
+   "year": 330,
+   "follow": [
+    "pu_hong"
+   ],
+   "window": 4,
+   "note": "苻雄は苻洪の子(『晋書』苻洪載記)",
+   "scenarios": [
+    "s304v"
+   ]
+  },
+  {
+   "person": "murong_ke",
+   "year": 335,
+   "follow": [
+    "murong_huang"
+   ],
+   "window": 4,
+   "note": "慕容恪は慕容皝の子。15歳で軍を率いた(『晋書』慕容恪載記)",
+   "scenarios": [
+    "s304v"
+   ]
+  },
+  {
+   "person": "ran_min",
+   "year": 335,
+   "follow": [
+    "shi_hu",
+    "ran_zhan"
+   ],
+   "window": 4,
+   "note": "冉閔は石虎の養孫(『晋書』石季龍載記附冉閔)",
+   "scenarios": [
+    "s304v"
+   ]
+  },
+  {
+   "person": "wang_meng",
+   "year": 354,
+   "follow": [
+    "fu_jian",
+    "fu_jian_jian"
+   ],
+   "factionRe": "秦",
+   "title": "中書侍郎",
+   "window": 4,
+   "note": "354年、桓温に会い、のち苻堅に仕えた(『晋書』王猛載記)",
+   "scenarios": [
+    "s304v"
+   ],
+   "nearCity": "changan"
+  },
+  {
+   "person": "tuoba_shi",
+   "year": 355,
+   "follow": [
+    "tuoba_shiyijian",
+    "shiyijian"
+   ],
+   "factionRe": "代|拓跋",
+   "window": 5,
+   "note": "拓跋寔は拓跋什翼犍の子(『魏書』序紀)",
+   "scenarios": [
+    "s304v"
+   ]
+  },
+  {
+   "person": "tuoba_gui",
+   "year": 386,
+   "follow": [
+    "tuoba_shi",
+    "tuoba_shiyijian"
+   ],
+   "factionRe": "代|拓跋|魏",
+   "title": "代王",
+   "window": 3,
+   "note": "386年、拓跋珪は牛川で代王に即いた(『魏書』太祖紀)",
+   "scenarios": [
+    "s304v"
+   ],
+   "nearCity": "shengle"
+  },
+  {
+   "person": "tuoba_tao",
+   "year": 423,
+   "follow": [
+    "tuoba_si"
+   ],
+   "factionRe": "魏",
+   "window": 3,
+   "note": "423年、拓跋燾は北魏の皇帝に即位した(『魏書』世祖紀)",
+   "scenarios": [
+    "s304v"
+   ],
+   "nearCity": "pingcheng"
+  },
+  {
+   "person": "huan_wen",
+   "year": 335,
+   "follow": [
+    "huan_yi",
+    "sima_rui"
+   ],
+   "factionRe": "東晋|^晋",
+   "nearCity": "jiankang",
+   "title": "駙馬都尉",
+   "window": 6,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "桓温は桓彝の子。明帝の娘を娶り、のち荊州刺史(『晋書』桓温伝)"
+  },
+  {
+   "person": "yao_chang",
+   "year": 352,
+   "follow": [
+    "yao_yizhong",
+    "yao_xiang"
+   ],
+   "factionRe": "秦|趙|燕",
+   "nearCity": "changan",
+   "window": 8,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "姚萇は姚弋仲の子。兄の姚襄に従い、のち前秦に降った(『晋書』姚萇載記)"
+  },
+  {
+   "person": "helian_bobo",
+   "year": 402,
+   "follow": [
+    "liu_weichen"
+   ],
+   "factionRe": "秦",
+   "nearCity": "shuofang",
+   "window": 5,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "赫連勃勃は劉衛辰の子。後秦の姚興に仕え、朔方に鎮した(『晋書』赫連勃勃載記)"
+  },
+  {
+   "person": "juqu_mengxun",
+   "year": 397,
+   "factionRe": "涼",
+   "nearCity": "zhangye",
+   "window": 5,
+   "scenarios": [
+    "s304v"
+   ],
+   "note": "沮渠蒙遜は盧水胡の豪族。397年に挙兵した(『晋書』沮渠蒙遜載記)"
   }
  ],
  "_noteDebuts": "debuts:途中から登場する史実の大人の人物(tools/liuyu/debuts.py が書く)。開始の年より後の登場だけ使う。ゆかりの人物がいなければ登場しない。",
@@ -1767,5 +1991,6 @@
   }
  ],
  "_noteConditional": "parents の conditional:その年に両親が生きて夫婦であるときだけ生まれる子(仮想シナリオの劉睿・劉瑛・劉弘)。2年遅れまで待ち、条件がそろわなければ生まれない。",
- "_note_v69_debuts": "Version 69:factionRe は、その名前の(正規表現に合う)国が存続していれば、その国に登場する(楚・漢の皇統の国には登場しない)。歴史が変わり、その国が無ければ登場しない"
+ "_note_v69_debuts": "Version 69:factionRe は、その名前の(正規表現に合う)国が存続していれば、その国に登場する(楚・漢の皇統の国には登場しない)。歴史が変わり、その国が無ければ登場しない",
+ "_note_v70_debuts": "Version 70:仮想シナリオ「炎漢再興」(scenarios に s304v)で、304年の開始のときにいない史実の建国者とその家(石勒・石虎・蒲洪・姚弋仲・苻雄・慕容恪・冉閔・王猛・拓跋寔・拓跋珪・姚興・拓跋燾)を、史実で世に出た年に、ゆかりの人物の国へ加える(window=その年から何年まで待つか)。楚・漢の皇統の国には加えない。史実のシナリオには効かない"
 }

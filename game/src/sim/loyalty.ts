@@ -374,8 +374,13 @@ export class LoyaltySystem {
       this.c.appoint(p.id, { kind: "city", id: city.id });
     }
     // 捕虜:月に1人まで登用を持ちかける
-    const captive = this.c.spoils.custody.find((x) => x.holder === factionId && x.kind === "captive" && x.lastTry !== Math.floor(this.c.day));
-    if (captive) this.c.custodyAction(captive.personId, "recruit");
+    // Version 70:史実の重要人物の歴史的目標のある国(史実重視)は、人材の登用を優先する(月に2人まで)
+    const tries = this.c.history?.agents.recruitTries(factionId) ?? 1;
+    for (let i = 0; i < tries; i++) {
+      const captive = this.c.spoils.custody.find((x) => x.holder === factionId && x.kind === "captive" && x.lastTry !== Math.floor(this.c.day));
+      if (!captive) break;
+      this.c.custodyAction(captive.personId, "recruit");
+    }
     // 調略:戦争中の相手の、不満の大きい将(忠誠30未満)に、金300で寝返りを持ちかける(半年に1度まで)
     const day = Math.floor(this.c.day);
     if (purse.gold > 1500 && day - (this.lastUnrest["sub|" + factionId] ?? -9999) > 180) {

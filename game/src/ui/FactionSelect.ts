@@ -79,12 +79,12 @@ export class FactionSelect {
       close.addEventListener("click", () => this.close());
       head.append(close);
     }
-    // 歴史の進め方(Version 69。仮想シナリオ「炎漢再興」の開始のとき):A 史実重視(推奨)・B 史実・仮想混合・C 完全仮想。セーブに残る
+    // 歴史の進め方(Version 69。仮想シナリオ「炎漢再興」の開始のとき):A 史実重視(推奨)・B 歴史改変(Version 70 で名前を改めた)・C 完全仮想。セーブに残る
     if (this.mode === "start" && scenario.virtual) {
       const c = this.actions.campaign();
       const box = el("div", "fs-history");
       box.append(el("span", "fs-sub", "歴史の進め方:"));
-      const MODES: [typeof c.historyMode, string, string][] = [["historic", "A 史実重視(推奨)", "楚・漢以外の国は、できるだけ史実に沿って動く。楚・漢の介入で条件が変われば、事件は変わる・延びる・消える"], ["normal", "B 史実・仮想混合", "史実の事件を基本に、ほかの国のAIの判断による歴史の改変も認める"], ["virtual", "C 完全仮想", "史実の事件による国の誘導を止め、すべての国が通常のAIで独自の歴史を歩む"]];
+      const MODES: [typeof c.historyMode, string, string][] = [["historic", "A 史実重視(推奨)", "楚・漢の影響がない限り、史実に近い歴史を優先する(史実の人物が自らの目標に向けて動く)。楚・漢の介入で条件が変われば、事件は変わる・延びる・消える"], ["normal", "B 歴史改変", "史実を基盤としつつ、各国が独自に行動する(史実の人物の目標は弱めに働く。史実への誘導は弱い)"], ["virtual", "C 完全仮想", "全勢力が自由に行動し、史実への誘導はしない(史実の事件も、史実の人物の目標も働かない)"]];
       for (const [m, label, tip] of MODES) {
         const b = el("button", c.historyMode === m ? "fs-hist on" : "fs-hist", label);
         b.type = "button";

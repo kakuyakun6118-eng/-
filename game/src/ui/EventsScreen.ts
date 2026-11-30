@@ -2,7 +2,8 @@
 // 発動すると、従来の事件の画面(3つの選択肢と予想される影響)が開き、選んだ結果がゲームに反映される。
 import { ledgerPerson, scenario } from "../data";
 import type { Campaign } from "../sim/Campaign";
-import { CATEGORY_LABEL, categoriesOf, DEVIATION_LABEL, LIST_STATE_LABEL, type HistEventDef } from "../sim/history";
+import { CATEGORY_LABEL, categoriesOf, CAUSE_LABEL, DEVIATION_LABEL, LIST_STATE_LABEL, STATE7_LABEL, type HistEventDef } from "../sim/history";
+import { AGENTS, AGENT_ASSIST, AGENT_STATE_LABEL } from "../sim/historyAgents";
 import { DATA_EVENT_META } from "../sim/historyData";
 
 export interface EventsActions {
@@ -17,7 +18,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""):
   if (text) e.textContent = text;
   return e;
 };
-const MODE_LABEL = { normal: "通常", historic: "史実重視", free: "自由歴史", virtual: "完全仮想" } as const;
+const MODE_LABEL = { normal: "歴史改変", historic: "史実重視", free: "自由歴史", virtual: "完全仮想" } as const;
 
 export class EventsScreen {
   private selected: string | null = null;
@@ -46,7 +47,8 @@ export class EventsScreen {
     const filter = (this.root.querySelector(".ev-filter") as HTMLSelectElement).value;
     const view = (this.root.querySelector(".ev-view") as HTMLSelectElement | null)?.value ?? "list";
     (this.root.querySelector(".ev-filter") as HTMLSelectElement).hidden = view !== "list";
-    if (view === "world" || view.startsWith("dev-")) return this.renderWorld(view);
+    if (view === "world" || view.startsWith("dev-") || view.startsWith("s7-")) return this.renderWorld(view);
+    if (view === "agents") return this.renderAgents();
     if (view === "states") return this.renderStates();
     const rows = h.defs.map((d) => ({ d, st: h.listState(d), cats: categoriesOf(d) }));
     const shown = rows.filter(({ d, st, cats }) =>
@@ -144,27 +146,53 @@ export class EventsScreen {
     const c = this.actions.campaign();
     const h = c.history;
     const want = filter.startsWith("dev-") ? filter.slice(4) : null;
-    const rows = h.defs.filter((d) => !d.virtual).map((d) => ({ d, dev: h.deviation(d), rec: h.records[d.id] })).filter((r) => !want || r.dev.kind === want);
-    const all = h.defs.filter((d) => !d.virtual).map((d) => h.deviation(d).kind);
-    const count = (k: string) => all.filter((x) => x === k).length;
-    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${rows.length}件 / 史実の事件 全${all.length}件(${Object.entries(DEVIATION_LABEL).map(([k, v]) => `${v}${count(k)}`).join("・")})`;
+    const want7 = filter.startsWith("s7-") ? filter.slice(3) : null;
+    const rows = h.defs.filter((d) => !d.virtual).map((d) => ({ d, dev: h.deviation(d), s7: h.state7(d), rec: h.records[d.id] })).filter((r) => (!want || r.dev.kind === want) && (!want7 || r.s7.state === want7));
+    const all = h.defs.filter((d) => !d.virtual).map((d) => h.state7(d));
+    const count = (k: string) => all.filter((x) => x.state === k).length;
+    const cause = (k: string) => all.filter((x) => x.cause === k && x.state !== "before" && x.state !== "onTime").length;
+    // Version 70:7つの状態と、起きなかった・変わった原因(楚・漢の介入/ほかの国のAI/実装の不足)を分けて数える
+    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${rows.length}件 / 史実の事件 全${all.length}件(${Object.entries(STATE7_LABEL).map(([k, v]) => `${v}${count(k)}`).join("・")})・原因:${Object.entries(CAUSE_LABEL).map(([k, v]) => `${v}${cause(k)}`).join("・")}`;
     (this.root.querySelector(".ev-mode") as HTMLElement).textContent = `歴史の流れ:${MODE_LABEL[c.historyMode]}・いま ${c.dateText()}`;
     const table = el("table", "ev-table");
     const head = el("tr");
-    for (const t of ["年月", "事件", "種類", "判定", "史実", "ゲームの中", "理由"]) head.append(el("th", "", t));
+    for (const t of ["年月", "事件", "種類", "判定", "状態(7区分)", "史実", "ゲームの中", "理由"]) head.append(el("th", "", t));
     table.append(head);
-    for (const { d, dev, rec } of rows) {
+    for (const { d, dev, s7, rec } of rows) {
       const tr = el("tr", `ev-row ev-dev-${dev.kind}`);
       tr.setAttribute("aria-selected", String(d.id === this.selected));
       const meta = DATA_EVENT_META[d.id];
       tr.append(el("td", "", `${d.year}年${d.month}月`), el("td", "ev-name", d.name), el("td", "", meta?.kind ?? categoriesOf(d).map((x) => CATEGORY_LABEL[x]).join("・")),
-        el("td", "ev-state", DEVIATION_LABEL[dev.kind]), el("td", "", d.history), el("td", "", rec.result ? `${rec.date ?? ""} ${rec.result}` : dev.kind === "scheduled" ? "(まだ)" : "—"),
+        el("td", "ev-state", DEVIATION_LABEL[dev.kind]), el("td", `ev-s7 ev-s7-${s7.state}`, `${STATE7_LABEL[s7.state]}${s7.cause ? `(${CAUSE_LABEL[s7.cause]})` : ""}`), el("td", "", d.history), el("td", "", rec.result ? `${rec.date ?? ""} ${rec.result}` : dev.kind === "scheduled" ? "(まだ)" : "—"),
         el("td", "", `${dev.why}${meta?.diff ? `(扱い:${meta.diff})` : ""}`));
       tr.addEventListener("click", () => { this.selected = d.id; this.renderDetail(); });
       table.append(tr);
     }
     (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(table);
     this.renderDetail();
+  }
+
+  /** 歴史の人物の目標(Version 70):史実の重要人物ごとの、歴史的目標・年代・いまの状態・いる国。補助の内容も出す */
+  private renderAgents(): void {
+    const c = this.actions.campaign();
+    const ag = c.history.agents;
+    const a = AGENT_ASSIST[c.historyMode];
+    (this.root.querySelector(".ev-count") as HTMLElement).textContent = `${AGENTS.length}人`;
+    (this.root.querySelector(".ev-mode") as HTMLElement).textContent = `歴史の流れ:${MODE_LABEL[c.historyMode]}・補助:${a ? `重み×${a.priority}・軍備の増強${a.buildUp ? "あり" : "なし"}・登用${a.recruit}人/月・停戦して集中${a.diplomacy ? "あり" : "なし"}・建国の判断${a.found ? "あり" : "なし"}` : "なし(完全仮想)"}`;
+    const table = el("table", "ev-table");
+    const head = el("tr");
+    for (const t of ["人物", "歴史的目標", "年代", "状態", "国・理由"]) head.append(el("th", "", t));
+    table.append(head);
+    for (const d of AGENTS) {
+      const st = ag.status[d.person];
+      const tr = el("tr", `ev-row ev-agent-${st?.state ?? "waiting"}`);
+      const fname = st?.faction ? scenario.factions.find((f) => f.id === st.faction)?.name ?? "" : "";
+      tr.append(el("td", "ev-name", ledgerPerson(d.person)?.name ?? d.person), el("td", "", d.goal), el("td", "", `${d.from}〜${d.to}年`),
+        el("td", "ev-state", AGENT_STATE_LABEL[st?.state ?? "waiting"]), el("td", "", `${fname ? fname + ":" : ""}${st?.why ?? `${d.from}年から`}`));
+      table.append(tr);
+    }
+    (this.root.querySelector(".ev-list") as HTMLElement).replaceChildren(table);
+    (this.root.querySelector(".ev-detail") as HTMLElement).replaceChildren(el("p", "", "史実の重要人物は、生きていて、目標の年代にあり、楚・漢に仕えていない・捕らわれていないとき、いる国のAIが目標(活動地域の都市・宣戦の相手・建国)に向けて動きます。死んだ人物を生き返らせたり、都市を事件で奪ったり、滅んだ国を理由なく生き返らせたりはしません。補助の内容は src/data/rules/historicalPersonGoals.json にあります。"));
   }
 
   /** 各国の建国・滅亡(Version 69):シナリオの国と、ゲームの中で生まれた国 */

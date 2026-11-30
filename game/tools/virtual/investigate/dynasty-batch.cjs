@@ -13,11 +13,12 @@ const fs = require('fs');
   // Version 68:観戦のモード(全勢力がAI・実時間では進まない)と、URLの乱数の種。古い版はこの指定を読まないので、下で種を入れ直す
   await p.goto('file://' + html + '#s=s304v&observe=1' + (seed ? '&seed=' + encodeURIComponent(seed) : '')); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 });
   const t0 = Date.now();
-  const res = await p.evaluate(({ years, seed, mode }) => {
+  const hmode = process.env.HMODE || '';
+  const res = await p.evaluate(({ years, seed, mode, hmode }) => {
     const g = window.__goko, c = g.campaign, D = window.__gokoData, V = window.__gokoVirtual; c.speed = 0;
     const observe = !!g.observe;
-    if (!observe) { if (seed && window.__gokoSeed) window.__gokoSeed(seed); g.changeSettings({ playerFactionId: 'silla', historyMode: 'normal' }); }
-    else g.changeSettings({ historyMode: 'normal' });
+    if (!observe) { if (seed && window.__gokoSeed) window.__gokoSeed(seed); g.changeSettings({ playerFactionId: 'silla', historyMode: hmode || 'normal' }); }
+    else g.changeSettings({ historyMode: hmode || 'normal' });
     const F = 'chu', K = ['leadership', 'war', 'intelligence', 'politics', 'charisma'];
     if (mode === 'noHan') { const cf = D.scenario.factions.find((f) => f.id === F); cf.passive = true; }
     const heapTrace = [];
@@ -74,6 +75,10 @@ const fs = require('fs');
     out.hanPhase = c.strategy.hanPhase ? c.strategy.hanPhase(F) : null;
     out.hanStall = (c.strategy.hanStallLog?.[F] ?? []).map((e) => ({ date: e.date, phase: e.phase, kinds: e.kinds, rest: e.rest, actions: e.actions, cities: e.cities }));
     out.phaseLog = (c.strategy.log ?? []).filter((l) => l.factionId === F && /国家戦略の段階|漢室再興の使命:西晋に宣戦/.test(l.text)).map((l) => l.date + ' ' + l.text.slice(0, 120));
+    // Version 70:歴史の事件の7つの状態と原因、史実の重要人物の目標の状態
+    if (c.history.state7) { out.state7 = c.history.defs.filter((d) => !d.virtual).map((d) => { const x = c.history.state7(d); return [d.id, d.year, x.state, x.cause, x.why.slice(0, 60)]; }); }
+    if (c.history.agents) out.agents = Object.fromEntries(Object.entries(c.history.agents.status).map(([k, v]) => [k, [v.state, v.why.slice(0, 60)]]));
+    out.histMode = c.historyMode;
     out.emperorYear = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.accYear)[0] ?? null;
     out.ruler = { evac: st.rulerEvacuations ?? 0, returns: st.rulerReturns ?? 0, caught: st.rulerCaught ?? 0 };
     out.west = { plans: st.westPlans ?? 0, dispatched: st.westDispatched ?? 0, arrived: st.westArrived ?? 0, won: st.westWon ?? 0, failed: st.westFailed ?? 0, vassals: st.westVassals ?? 0, diplomatic: st.westDiplomatic ?? 0, annexed: st.annexed ?? 0, wars: st.wars ?? 0 };
@@ -99,7 +104,7 @@ const fs = require('fs');
     out.houses = new Set(blood.map((x) => ct.houseOf?.(x.id) ?? '宗家')).size;
     out.types9 = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.type);
     return out;
-  }, { years: +years, seed, mode });
+  }, { hmode, years: +years, seed, mode });
   res.seed = seed; res.years = +years; res.mode = mode ?? null; res.sec = Math.round((Date.now() - t0) / 1000); res.errs = errs;
   fs.writeFileSync(outp, JSON.stringify(res));
   console.log(JSON.stringify({ seed, years, sec: res.sec, survived: res.final.survived, cities: res.final.cities, max: res.maxCities, emperors: res.emperors.length, errs: errs.length }));

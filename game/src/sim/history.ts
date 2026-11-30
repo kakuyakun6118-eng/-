@@ -2,6 +2,7 @@
 // 史実の条件がそろえば史実の事件として起こり、そろわなければ「歴史の分岐」として示す(存在しない国や軍団は出さない)。
 // 関係する勢力は、選択肢(史実どおり・合理的な別案・大胆な改変)を選ぶ。プレイヤーの国はプレイヤーが、ほかはAIが選ぶ。
 // 結果は国・都市・軍団・人物に反映し、年表に史実との違いとともに残す。同じ事件は二重に起こさない。
+import { HistoryAgents } from "./historyAgents";
 import { ledgerPerson, persons, scenario, totalTroops } from "../data";
 import type { BattleEvent, Person } from "../data/types";
 import type { BattleResult } from "../battle/types";
@@ -35,6 +36,15 @@ export const STATUS_LABEL: Record<HistStatus, string> = { pending: "未発生", 
  * 歴史改変=史実と違う形で起きた/消滅=前提が失われ、もう起こらない/結果変更=戦いなどは起きたが、結果が史実と違う
  */
 export type Deviation = "scheduled" | "historic" | "deferred" | "altered" | "cancelled" | "changed";
+/**
+ * Version 70:歴史の事件の7つの状態。発生前・発生条件成立・史実通り発生(史実の年から2年以内)・時期変更で発生(2年を超えてずれた)・
+ * 内容変更で発生(別の選択・会戦の結果が違う・別の形で起きていた)・歴史改変により消滅(楚・漢の介入)・発生条件不足(それ以外で起きない・待っている)
+ */
+export type HistState7 = "before" | "ready" | "onTime" | "shifted" | "contentChanged" | "erased" | "unmet";
+export const STATE7_LABEL: Record<HistState7, string> = { before: "発生前", ready: "発生条件成立", onTime: "史実通り発生", shifted: "時期変更で発生", contentChanged: "内容変更で発生", erased: "歴史改変により消滅", unmet: "発生条件不足" };
+/** 起きなかった・変わった原因の3つの区分(報告で分けて数える) */
+export type HistCause = "han" | "ai" | "impl";
+export const CAUSE_LABEL: Record<HistCause, string> = { han: "楚・漢の介入", ai: "ほかの国のAIによる歴史の変化", impl: "実装の不足(人物・国がゲームにない)" };
 export const DEVIATION_LABEL: Record<Deviation, string> = { scheduled: "発生予定", historic: "史実発生", deferred: "延期", altered: "歴史改変", cancelled: "消滅", changed: "結果変更" };
 export interface HistRecord {
   status: HistStatus;
@@ -53,6 +63,8 @@ export interface HistRecord {
   changes?: EventDiff["changes"];
   /** 決まりに反した所(瞬間移動・存在しない人物)。空が正しい */
   violations?: string[];
+  /** Version 70:消滅・未発生の原因(han=楚・漢の介入。ほかは理由の文から分ける) */
+  cause?: "han" | "ai" | "impl";
   /** 歴史改変の理由(Version 69。楚・漢の介入・前提の消失など) */
   why?: string;
 }
@@ -95,6 +107,8 @@ export interface HistorySave {
   queue: { id: string; mode: "decide" | "news" | "branch" }[];
   tags?: { a: string; b?: string; city?: string; histId: string; until: number; tactics?: BattleEvent["tactics"] }[];
   prep?: Record<string, string[]>;
+  /** Version 70:史実の重要人物の歴史的目標の状態 */
+  agents?: ReturnType<HistoryAgents["serialize"]>;
 }
 
 /** 史実で、ある年にある国に加わる人物 */
@@ -384,8 +398,11 @@ export class HistorySystem {
   readonly coveredUsurpers = new Set(["jin_zhun", "shi_hu", "fu_jian", "ran_min", "zhang_zuo", "liu_cong", "huan_xuan2"]);
   /** 画面に知らせる(UIがつなぐ) */
   onPrompt: (() => void) | null = null;
+  /** Version 70:史実の重要人物の歴史的目標(仮想シナリオ) */
+  readonly agents: HistoryAgents;
 
   constructor(private readonly c: Campaign) {
+    this.agents = new HistoryAgents(c);
     this.init();
   }
 
@@ -429,6 +446,8 @@ export class HistorySystem {
 
   /** 毎月:年月が来た事件を調べる */
   monthly(): void {
+    // Version 70:史実の重要人物の歴史的目標(完全仮想・史実のシナリオでは何もしない)
+    this.agents.monthly();
     // 完全仮想(Version 69):史実の事件による国の動きの誘導を止める(仮想シナリオの楚・漢の事件だけ起こす)
     const virtualOnly = this.c.historyMode === "virtual";
     if (!virtualOnly) this.joins();
@@ -453,6 +472,7 @@ export class HistorySystem {
         rec.day = Math.floor(this.c.day);
         rec.date = this.c.dateText();
         rec.why = hanBlock;
+        rec.cause = "han";
         rec.result = `歴史改変により消滅:${hanBlock}。史実では、${d.history}`;
         this.log("history", `${d.name}:${rec.result}`, "楚・漢による歴史改変", d.id);
         continue;
@@ -525,6 +545,28 @@ export class HistorySystem {
     // まだ起きていない
     if (now < at) return { kind: "scheduled", why: `${d.year}年${d.month}月ごろ、条件を満たせば起こる` };
     return { kind: "deferred", why: "条件がそろうのを待っている" };
+  }
+
+  /** Version 70:7つの状態と原因 */
+  state7(d: HistEventDef): { state: HistState7; cause: HistCause | null; why: string } {
+    const rec = this.records[d.id];
+    const dv = this.deviation(d);
+    const yearOf = (s?: string) => { const m = /^(\d+)年/.exec(s ?? ""); return m ? +m[1] : d.year; };
+    const causeOf = (why: string): HistCause => rec.cause === "han" ? "han"
+      : /ゲームにいない|世に出ていない|柔然|地図に無い|登場の条件/.test(why) ? "impl" : "ai";
+    if (rec.status === "past") return { state: "onTime", cause: null, why: dv.why };
+    if (rec.status === "occurred") {
+      if (dv.kind === "changed") return { state: "contentChanged", cause: "ai", why: dv.why };
+      const late = Math.abs(yearOf(rec.date) - d.year);
+      return late <= 2 ? { state: "onTime", cause: null, why: dv.why } : { state: "shifted", cause: "ai", why: `史実(${d.year}年)から${late}年ずれて起きた` };
+    }
+    if (rec.status === "duplicate") return { state: "contentChanged", cause: "ai", why: dv.why };
+    if (rec.status === "awaiting") return { state: "ready", cause: null, why: "条件がそろい、選択を待っている" };
+    if (dv.kind === "altered" || dv.kind === "changed") return { state: "contentChanged", cause: rec.cause === "han" ? "han" : "ai", why: dv.why };
+    if (dv.kind === "scheduled") return { state: "before", cause: null, why: dv.why };
+    const c = causeOf(dv.why);
+    if (dv.kind === "cancelled") return c === "han" ? { state: "erased", cause: "han", why: dv.why } : { state: "unmet", cause: c, why: dv.why };
+    return { state: "unmet", cause: c, why: dv.why };
   }
 
   /** 事件を起こす(または分岐として示す)。年月が来たら必ず呼ばれる */
@@ -818,12 +860,13 @@ export class HistorySystem {
   }
 
   serialize(): HistorySave {
-    return JSON.parse(JSON.stringify({ records: this.records, flags: this.flags, timeline: this.timeline, queue: this.queue, tags: this.tags, prep: this.prep })) as HistorySave;
+    return JSON.parse(JSON.stringify({ records: this.records, flags: this.flags, timeline: this.timeline, queue: this.queue, tags: this.tags, prep: this.prep, agents: this.agents.serialize() })) as HistorySave;
   }
 
   /** 古いセーブ(歴史の記録なし)は、いまの日付までの事件を「開始前の史実」と同じに扱わず、未発生のまま残す */
   restore(save: HistorySave | undefined): void {
     this.init();
+    this.agents.restore(undefined);
     if (!save) {
       // 古いセーブ:その日付より前の事件は、すでに過ぎたものとして扱う(遅れて起こさない)
       const { year, month } = this.c.calendar();
@@ -848,6 +891,7 @@ export class HistorySystem {
     this.timeline = [...save.timeline];
     this.queue = [...(save.queue ?? [])];
     this.tags = [...(save.tags ?? [])];
+    this.agents.restore(save.agents);
     this.prep = { ...(save.prep ?? {}) };
   }
 

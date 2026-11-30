@@ -34,7 +34,7 @@ interface FamilyFile {
 }
 
 /** 途中から登場する史実の人物(family.json の debuts) */
-interface Debut { person: string; year: number; follow?: string[]; faction?: string; factionRe?: string; title?: string; city?: string; note?: string }
+interface Debut { person: string; year: number; follow?: string[]; faction?: string; factionRe?: string; title?: string; city?: string; note?: string; scenarios?: string[]; window?: number; nearCity?: string }
 
 /** 劉皓の8つの固有能力(子孫が一部を受け継ぐ) */
 export const LIU_HAO_TRAITS = ["天命覇王", "炎漢正統", "軍神降臨", "神算鬼謀", "盛世創造", "英傑帰心", "不敗の軍略", "絶世の英姿"];
@@ -1335,16 +1335,22 @@ export class Court {
     const list = (familyData as unknown as { debuts?: Debut[] }).debuts ?? [];
     for (const d of list) {
       if (d.year <= scenario.year || d.year > year || persons.some((p) => p.id === d.person)) continue;
+      // Version 70:シナリオを決めた登場(仮想シナリオの史実の建国者)は、ほかのシナリオでは登場しない
+      if (d.scenarios && !d.scenarios.includes(scenario.id)) continue;
       const base = ledgerPerson(d.person);
       if (!base || (base.died !== null && base.died <= year) || (base.born !== null && year - base.born < 15)) continue;
       const live = (f: string | undefined) => !!f && scenario.factions.some((x) => x.id === f && !x.fallen && !x.passive);
-      const host = (d.follow ?? []).map((id) => persons.find((p) => p.id === id)).find((p) => p && this.c.personStatus(p.id) !== "dead" && !this.c.spoils.custodyOf(p.id) && live(p.factionId));
+      // Version 70:仮想シナリオでは、ゆかりの人物が楚・漢に仕えていても、楚・漢には登場させない(史実の人物を楚・漢に無償で加えない)
+      const host = (d.follow ?? []).map((id) => persons.find((p) => p.id === id)).find((p) => p && this.c.personStatus(p.id) !== "dead" && !this.c.spoils.custodyOf(p.id) && live(p.factionId) && !(scenario.virtual && this.hanLine(p.factionId)));
       // Version 69:名前で国を探す(史実の国が、ゲームの中でどの勢力として続いているか)。楚・漢の皇統の国には登場させない
       const byName = d.factionRe ? scenario.factions.find((x) => !x.fallen && !x.passive && new RegExp(d.factionRe!).test(x.name) && !this.hanLine(x.id) && this.c.cities.some((k) => scenario.cityOwners[k.id] === x.id))?.id : undefined;
-      const fid = host?.factionId ?? (live(d.faction) ? d.faction : undefined) ?? byName;
+      // Version 70:ゆかりの人物も国も見つからなければ、ゆかりの都市(nearCity)の持ち主の国に加わる(楚・漢の国は除く)
+      const near = d.nearCity ? scenario.cityOwners[d.nearCity] : undefined;
+      const byCity = near && live(near) && !this.hanLine(near) ? near : undefined;
+      const fid = host?.factionId ?? (live(d.faction) ? d.faction : undefined) ?? byName ?? byCity;
       if (!fid) continue;
       // 1年たっても条件が整わなければ、その人物は登場しない(何十年も遅れて出てこないように)
-      if (year > d.year + 1) continue;
+      if (year > d.year + (d.window ?? 1)) continue;
       const city = d.city && scenario.cityOwners[d.city] === fid ? d.city : host?.residence ?? this.c.capitalCityOf(fid)?.id;
       const p: Person = { ...base, factionId: fid, role: base.role === "ruler" ? "general" : base.role, residence: city, title: d.title ?? base.title };
       persons.push(p);

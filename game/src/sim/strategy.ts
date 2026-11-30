@@ -335,6 +335,8 @@ export class StrategyAi {
     const mode = this.c.historyMode === "historic" ? 1.35 : this.c.historyMode === "free" ? 0.75 : 1;
     let v = Math.exp(-Math.max(0, dNear - 200) / (650 / mode)) * Math.exp(-Math.max(0, dCore - 700) / (900 / mode));
     if (initialCityOwners[city.id] === f) v = Math.min(1, v * 1.5 + 0.1); // もとの自国の地
+    // Version 70:史実の重要人物の活動地域の都市は、遠くても攻める候補にする(史実上の活動地域への進出)
+    if (this.c.history?.agents.regionInterest(f, city.id)) v = Math.max(v, 0.6);
     const stab = this.c.court.stability[f] ?? 60;
     if (stab < 45 && dCore > 500) v *= 0.6; // 国内が揺れているときは、遠くへ手を伸ばさない
     // 本拠の近くで戦争が続いているとき(内乱など)は、遠い所への関心がさらに薄い
@@ -875,7 +877,8 @@ export class StrategyAi {
     if (!scenario.virtual || this.c.historyMode === "virtual" || this.hanType(f)) return 0;
     const me = scenario.factions.find((x) => x.id === f)?.name ?? "", them = scenario.factions.find((x) => x.id === g)?.name ?? "";
     const goal = HIST_GOALS.find((x) => x.re.test(me));
-    return goal && goal.tr.test(them) ? 0.3 : 0;
+    // Version 70:史実の重要人物の歴史的目標の相手(その人物がいる国だけ。補助の強さで重みが変わる)
+    return Math.max(goal && goal.tr.test(them) ? 0.3 : 0, this.c.history?.agents.targetBonus(f, g) ?? 0);
   }
   /** 史実勢力の国家目標の文(画面・記録用) */
   histGoalOf(f: string): string | null {
@@ -1081,7 +1084,8 @@ export class StrategyAi {
     // 軍備増強:前の月より「兵力不足」での見送りが増えていれば、この月は募兵と軍団の編成を増やす
     const short = this.st(f).notLaunched["兵力不足"] ?? 0;
     const wasBuild = this.buildUp[f];
-    this.buildUp[f] = short - (this.shortSeen[f] ?? short) >= 3 && !(rep.net < 0);
+    // Version 70:史実の重要人物の歴史的目標(史実重視のモード):軍備を計画的に増強する(財政が赤字でないとき)
+    this.buildUp[f] = (short - (this.shortSeen[f] ?? short) >= 3 || !!this.c.history?.agents.buildUp(f)) && !(rep.net < 0);
     this.shortSeen[f] = short;
     if (this.buildUp[f] && !wasBuild) {
       this.st(f).buildUps++;
@@ -2062,7 +2066,7 @@ export class StrategyAi {
       if (intr < 0.25 && (ratio < 3 || value < 200)) { reject("戦略的な関心の外(遠く、得るものが少ない)"); continue; }
       // 史実の遠征の目標(Version 69):歴史の事件で決まった目標の都市は、重みを2.5倍にする(実際に攻めるのは軍団)
       // Version 70:楚・漢の国家戦略の攻略目標(段階・経路・西晋の都市)も、史実勢力の目標と同じく重んじる
-      const histGoal = this.c.history?.goalCity?.(f) === city.id || this.hanGoalCity(f, city.id) ? 2.5 : 1;
+      const histGoal = this.c.history?.goalCity?.(f) === city.id || this.hanGoalCity(f, city.id) || this.c.history?.agents.goalCity(f, city.id) ? 2.5 : 1;
       const score = (value * Math.min(ratio, 3) * sustain * exposure * reserve * (0.3 + 0.7 * intr) * histGoal) / (days + 5) / difficulty;
       const why = `${city.name}(${this.name(owner)})の守りが${ratio >= 2.5 ? "薄い" : "崩せる"}ため攻撃目標に設定(${opp.why ? `${opp.why}・` : ""}勝算${ratio.toFixed(1)}倍・到着約${Math.round(days)}日${partner ? `・${partner.army.name}と共同` : ""}${relief > 0 ? "・援軍の見込みあり" : ""})`;
       const cand: Cand = { city, score, ratio, days, need: defense * attackRatio, why, partner, partner2, value: Math.round(value), foodNeed: Math.round(foodNeed), nearestMine: Math.round(nearestMine) };
