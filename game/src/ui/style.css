@@ -4459,3 +4459,12 @@ select:focus-visible {
 .court-emperor-face { width: 32px; height: 40px; object-fit: cover; border-radius: 3px; }
 .court-emperor-detail { border: 1px solid rgba(200, 170, 110, 0.4); border-radius: 6px; padding: 6px 10px; margin: 6px 0; font-size: 12px; }
 .court-emperor-detail ul { margin: 4px 0; padding-left: 18px; }
+
+/* 皇帝生活2D:いまの皇帝の札(Version 68) */
+.p2-emperor { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; background: rgba(20, 12, 10, 0.72); border: 1px solid rgba(200, 160, 90, 0.6); border-radius: 6px; color: #f3e4c4; font-size: 12px; z-index: 3; pointer-events: none; }
+.p2-emperor img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; }
+
+/* 漢王朝正史(Version 68) */
+.court-emperor-detail h5 { margin: 6px 0 2px; font-size: 12px; color: #d9b36a; }
+.court-annals { max-height: 260px; overflow-y: auto; font-size: 12px; padding-left: 16px; }
+.court-annal-major { font-weight: bold; color: #f0d090; }

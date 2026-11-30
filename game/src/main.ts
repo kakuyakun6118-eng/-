@@ -4,6 +4,7 @@ import { registerForTest, registered, portraitUrl } from "./palace2d/assets";
 import { CAST } from "./palace2d/cast";
 import { armyOpsRules } from "./sim/strategy";
 import "./ui/style.css";
+import { portraitFor, setPortraitContext } from "./ui/portrait";
 import { Game } from "./core/Game";
 import { affinity } from "./sim/loyalty";
 import { createBattleSetup } from "./sim/battle";
@@ -11,7 +12,7 @@ import { autoResolve, estimateWinRate } from "./sim/autoBattle";
 import * as virtualTraits from "./sim/virtualTraits";
 import { setGameSeed } from "./sim/spoils";
 import type { BattleEvent } from "./data/types";
-import { credits, persons, scenario } from "./data";
+import { credits, persons, portraitOf, portraitVariantList, portraitVariantOf, scenario } from "./data";
 
 // 観戦・試験のモード(Version 68):アドレスの「&seed=…」で乱数の種を、ゲームを作る前に決める。
 // 「&observe=1」では、全勢力をAIが動かし、読み込み直後の実時間の進行を止める(時間は試験の道具が進める)。同じ種・同じ手順なら同じ結果になる
@@ -29,6 +30,16 @@ Game.create(root)
   .then((game) => {
     // 動作確認用:ブラウザの開発者ツールから __goko.focus(経度, 緯度, 距離) で移動できる
     if (OBSERVE) game.startObserve();
+    // 肖像の差分(Version 68):年齢(18〜34歳は青年・35〜59歳は壮年・60歳から老年)と、姿(軍団を率いていれば武装、皇帝なら皇帝の姿、即位の前は王の姿)
+    setPortraitContext((p) => {
+      const c = game.campaign;
+      const age = c.court.age(p);
+      if (age === null) return null;
+      const a = age < 35 ? "youth" : age < 60 ? "prime" : "old";
+      const battle = c.armies.some((s) => s.army.commanderId === p.id);
+      const emperor = /^漢/.test(p.title ?? "") || (p.role === "ruler" && c.court.rankOf(p.factionId) === "emperor");
+      return { age: a, dress: battle ? "battle" : emperor ? "emperor" : "king" };
+    });
     (window as unknown as { __goko: Game }).__goko = game;
     // 点検用:データ(シナリオ・人物)
     (window as unknown as { __gokoData: unknown }).__gokoData = { scenario, persons };
@@ -40,6 +51,8 @@ Game.create(root)
     // 点検用(仮想シナリオ):特殊能力の効果の道具
     (window as unknown as { __gokoVirtual: unknown }).__gokoVirtual = virtualTraits;
     (window as unknown as { __gokoSeed: unknown }).__gokoSeed = setGameSeed;
+    // 点検用(Version 68):肖像の差分の選び方
+    (window as unknown as { __gokoPortrait: unknown }).__gokoPortrait = { portraitVariantOf, portraitVariantList, portraitOf, portraitFor };
     // 点検用(Version 65):宣帝の血統の能力の受け継ぎ
     (window as unknown as { __gokoBlood: unknown }).__gokoBlood = { inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS };
     (window as unknown as { __gokoArmyOps: unknown }).__gokoArmyOps = armyOpsRules;

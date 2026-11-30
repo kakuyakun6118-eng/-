@@ -78,6 +78,20 @@ for row in ws3.iter_rows(min_row=2):
     for c in row: c.alignment = Alignment(wrap_text=True, vertical='top')
     row[10].fill = PatternFill('solid', fgColor='F4D6CC')
 ws3.freeze_panes = 'D2'
+# ---- 劉皓の差分(Version 68):年代(青年18〜34・壮年35〜59・老年60〜)と姿(即位前の楚王・即位後の皇帝・戦場) ----
+HV = [('youth-king', '青年期・楚王', '即位の前・宮廷'), ('youth-battle', '青年期・戦場', '軍団の指揮'), ('prime-emperor', '壮年期・漢皇帝', '即位のあと・宮廷'),
+      ('prime-battle', '壮年期・戦場', '軍団の指揮'), ('old-emperor', '老年期・漢皇帝', '即位のあと・宮廷'), ('old-battle', '老年期・戦場', '軍団の指揮')]
+files = set(os.listdir(os.path.join(ROOT, 'public/portraits')))
+hrows = []
+for i, (key, label, when) in enumerate(HV, 1):
+    fn = f'vh_liu_hao--{key}.webp'
+    hrows.append([f'HV{i:02d}', label, when, '済(ChatGPTで制作・取り込み済み)' if fn in files else '未制作(いちばん近い差分を使う)', f'public/portraits/{fn}'])
+hrows.append(['HV00', '基本の絵(差分の無いときの絵)', 'どの場面でも', '済(ChatGPTで制作・取り込み済み)' if 'vh_liu_hao.webp' in files else '未制作', 'public/portraits/vh_liu_hao.webp'])
+ws4 = wb.create_sheet('劉皓の差分')
+ws4.append(['番号', '差分', '使う場面', '状態', '置き場所'])
+for r in hrows: ws4.append(r)
+for c in ws4[1]: c.font = Font(bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='8A1F18')
+for col, w in zip('ABCDE', [8, 22, 20, 34, 44]): ws4.column_dimensions[col].width = w
 ws2 = wb.create_sheet('説明')
 for line in ['仮想シナリオ「炎漢再興 ― 天命を継ぐ者」の23人の肖像画の制作台帳。人物はすべて架空、容姿はゲームの創作。', '肖像はChatGPT側で制作する予定。「未制作」の人物は、ゲームでは仮のシルエットで表示される(仮の画像を完成扱いにしない)。',
              '劉皓は歴代で最も美しい若き覇王として、特別に豪華な肖像を作る予定(表情3枚+即位後の皇帝の版)。', '画像は public/portraits/<人物ID>.webp(背景透明・胸から上)に置き、npm run build で取り込む。他人の著作物の画像は使わないこと。',
@@ -90,6 +104,7 @@ wb.save(os.path.join(ROOT, 'docs/virtual-portrait-ledger.xlsx'))
 md = [f'# 仮想シナリオ「炎漢再興」:肖像画の制作台帳({len(rows)}人)', '', '人物はすべて架空、容姿はゲームの創作です。肖像はChatGPT側で制作する予定で、「未制作」の人物はゲームでは仮のシルエットで表示されます(完成扱いにしません)。', '',
       '| 番号 | ID | 氏名 | 年齢 | 優先度 | 顔立ち | 髪型 | 体格 | 衣装 | 装飾 | 表情 | 構図 | 状態 |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|']
 for r in rows: md.append('| ' + ' | '.join(str(x) for x in (r[0], r[1], r[2], r[4], r[5], *r[6:14])) + ' |')
+md += ['', '## 劉皓の差分(Version 68)', '', '年代(青年18〜34歳・壮年35〜59歳・老年60歳〜)と姿(即位の前は楚王、即位のあとは皇帝、軍団を率いるときは戦場)で絵を替えます。無い差分は、同じ劉皓のいちばん近い差分を使います(別の人物の絵は使いません)。青年期の2枚は漢の旗が描かれていますが、即位の前(楚の時代)にも使います。', '', '| 番号 | 差分 | 使う場面 | 状態 |', '|---|---|---|---|'] + ['| ' + ' | '.join(r[:4]) + ' |' for r in hrows]
 md += ['', '## 皇族5人の年代別(幼年・青年・壮年・老年)', '', '顔はそれぞれ違えつつ、先祖(劉皓・謝蓉。劉弘は韓瑤も)に似せます。すべて未制作です。ゲームはいま1人に1枚だけを使い、年齢で切り替える仕組みはまだありません。', '',
        '| 番号 | ID | 氏名 | 年代 | 年齢の目安 | 顔立ち(先祖に似せる点) | 年代の特徴 | 衣装 | 表情 | 状態 |', '|---|---|---|---|---|---|---|---|---|---|']
 for r in vrows: md.append('| ' + ' | '.join(str(x) for x in (*r[0:10], r[10])[:9] + (r[10],)) + ' |')

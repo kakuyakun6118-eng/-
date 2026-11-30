@@ -196,14 +196,14 @@ export class CourtScreen {
     // 歴代皇帝一覧(仮想シナリオの漢)
     const reigns = ct.emperors.filter((r) => r.factionId === f);
     if (reigns.length) {
-      mid.append(this.el("h4", "", "歴代皇帝一覧"));
+      mid.append(this.el("h4", "", "漢王朝正史:歴代皇帝一覧"));
       const tb = this.el("table", "court-emperors");
       const tr = (cells: (string | HTMLElement)[], th = false): HTMLElement => {
         const r = this.el("tr");
         for (const x of cells) { const d = this.el(th ? "th" : "td"); if (typeof x === "string") d.textContent = x; else d.append(x); r.append(d); }
         return r;
       };
-      tb.append(tr(["代", "肖像", "名", "廟号・諡号", "元号", "生没", "即位・在位", "型", "能力", "固有特性", "漢の正統", "国家目標", "領土", "人口", "財政(金)", "兵力", "征服・遠征", "属国化", "内政・外交", "評価", "皇后・皇太子・後継"], true));
+      tb.append(tr(["代", "肖像", "名", "廟号・諡号", "元号", "生没", "即位・在位", "型", "能力", "固有特性", "漢の正統", "国家目標", "領土", "人口", "財政(金)", "兵力", "征服・遠征", "属国化", "内政・外交", "評価", "享年", "皇后・皇太子・後継"], true));
       const num = (v: number) => (Math.abs(v) >= 10000 ? `${Math.round(v / 1000)}千` : `${Math.round(v)}`);
       const chg = (a?: number, b?: number | null) => (a === undefined ? "—" : `${num(a)}→${b === null || b === undefined ? "(在位中)" : num(b)}`);
       for (const r of reigns) {
@@ -223,13 +223,21 @@ export class CourtScreen {
           r.type ?? "—", r.stats ?? "—", (r.traits ?? []).join("・") || "—", r.legit === undefined ? "—" : r.legit ? "あり" : "なし", (r.goals ?? []).join("・") || "—",
           `${r.citiesStart}→${r.citiesEnd ?? (open ? `${this.cityCount(c, f)}(在位中)` : "?")}`, chg(r.popStart, open ? pw!.pop : r.popEnd), chg(r.goldStart, open ? pw!.gold : r.goldEnd), chg(r.troopsStart, open ? pw!.troops : r.troopsEnd),
           `${war}${(r.conquered ?? []).length ? `・征服${r.conquered!.length}都市` : ""}${exp ? `・遠征(${exp})` : ""}`, (r.vassalized ?? []).join("・") || "—", civ,
-          r.score === null || r.score === undefined ? (open ? "(在位中)" : "—") : `${r.grade}(${r.score})`, `皇后 ${r.empress ?? "なし"}・皇太子 ${r.heir ?? "なし"}・後継 ${r.successor ?? (open ? "—" : "なし")}`]));
+          r.score === null || r.score === undefined ? (open ? "(在位中)" : "—") : `${r.title ?? r.grade}(${r.score})`, r.ageAtDeath ? `${r.ageAtDeath}歳` : open ? "—" : "記録なし", `皇后 ${r.empress ?? "なし"}・皇太子 ${r.heir ?? "なし"}・後継 ${r.successor ?? (open ? "—" : "なし")}`]));
       }
       const wrap = this.el("div", "court-emperors-wrap");
       wrap.append(tb);
       const sel = reigns.find((r) => r.gen === this.emperorDetail);
       if (sel) mid.append(this.emperorPanel(c, f, sel));
       mid.append(wrap, this.el("p", "court-note", "名前を押すと、その皇帝の固有特性の説明と、実際の補正の値が出ます。廟号・諡号は、治世が終わったときに、実際の在位・戦績・領土の増減で決まります(初代の劉皓は太祖・宣武皇帝)。即位の前に亡くなった人は載りません。"));
+      // 王朝年表(Version 68):大事(重要度3)と重要(2)の記事を新しい順に
+      const ann = (ct.annals[f] ?? []).filter((e) => e.level >= 2).slice(-60).reverse();
+      if (ann.length) {
+        mid.append(this.el("h4", "", "漢王朝正史:王朝年表"));
+        const ul = this.el("ul", "court-annals");
+        for (const e of ann) ul.append(this.el("li", e.level >= 3 ? "court-annal-major" : "", `${e.date}【${e.kind}】${e.text}`));
+        mid.append(ul);
+      }
     }
 
     // ---- 右:後継順位・選んだ人物・出来事 ----
@@ -284,7 +292,25 @@ export class CourtScreen {
         `外交×${prodOf(list, "amity").toFixed(2)}`, `皇族の伸び×${factionMult(list, "growth", 1, LIMITS.growth).toFixed(2)}`, `反乱×${factionMult(list, "rebellion", LIMITS.rebellion, 1).toFixed(2)}`, `人口の増え方×${factionMult(list, "pop", 1, LIMITS.pop).toFixed(2)}`];
       box.append(this.el("p", "", `いまの国の補正(重なりは上限つき):${v.join("・")}`));
     } else box.append(this.el("p", "", "在位を終えているため、国への補正は止まっています。"));
-    box.append(this.el("p", "", `国家目標:${(r.goals ?? []).join("・") || "—"}。征服した都市:${(r.conquered ?? []).slice(0, 20).join("・") || "なし"}`));
+    // Version 68:皇帝の個別の記録(軍事・内政・外交・皇室)と、6つの分野の評価。前の版のセーブで無い項目は「記録なし」
+    const nr = "記録なし";
+    const list = (xs?: string[], n = 15) => (xs === undefined ? nr : xs.length ? xs.slice(0, n).join("・") + (xs.length > n ? `ほか${xs.length - n}` : "") : "なし");
+    const num = (v?: number | null) => (v === undefined || v === null ? nr : Math.round(v).toLocaleString("ja-JP"));
+    const w = r.works;
+    const sec = (title: string, rows: [string, string][]): void => {
+      box.append(this.el("h5", "", title));
+      const dl = this.el("dl", "court-stats");
+      for (const [k, v] of rows) dl.append(this.el("dt", "", k), this.el("dd", "", v));
+      box.append(dl);
+    };
+    sec("軍事の功績", [["領土(即位→終わり)", `${r.citiesStart}→${r.citiesEnd ?? "(在位中)"}都市`], ["新しく得た都市", list(r.conquered)], ["失った都市", list(r.lostList)], ["征服した国", list(r.conqueredStates)],
+      ["遠征", r.expeditions === undefined ? nr : Object.entries(r.expeditions).map(([k, n]) => `${k}${n}都市`).join("・") || "なし"], ["会戦の勝利", `${r.wins}勝${r.losses}敗`], ["最大の兵力", num(r.maxTroops)]]);
+    sec("内政の功績", [["人口", `${num(r.popStart)}→${num(r.popEnd)}`], ["国庫(金)", `${num(r.goldStart)}→${num(r.goldEnd)}`], ["兵糧の備え", num(w?.grain)], ["開いた機関", list(w?.inst)],
+      ["人材の登用(新しく出た人材)", w ? `${w.talents}人(能力100以上 ${w.notable}人)` : nr], ["教育の実績", w ? `能力の伸び 計${w.edu}` : nr], ["治安・安定", r.stabilityEnd === null ? "(在位中)" : `皇室の安定 ${r.stabilityEnd}・反乱 ${w ? w.rebellions : nr}`]]);
+    sec("外交の功績", [["同盟", w ? `${w.alliances}国` : nr], ["属国にした国", list(r.vassalized)], ["交易の協定", w ? `${w.trade}国` : nr]]);
+    sec("皇室", [["皇后", r.empress ?? "なし"], ["妃", list(w?.consorts)], ["皇子", list(w?.children)], ["皇女", list(w?.daughters)], ["皇太子", r.heir ?? "なし"], ["分家(諸侯王)", list(w?.princes)], ["主な重臣", list(w?.ministers)]]);
+    if (r.areas) box.append(this.el("p", "", `6つの分野の評価:${Object.entries(r.areas).map(([k, v]) => `${k}${v}`).join("・")} → ${r.title}`));
+    else box.append(this.el("p", "", r.endYear === null ? "評価:在位中" : "6つの分野の評価:記録なし(前の版のセーブ)"));
     return box;
   }
 

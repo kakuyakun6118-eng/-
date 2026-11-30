@@ -1,6 +1,13 @@
 // 肖像の表示。人物の詳細・一覧・任命の画面・君主の一覧で、同じ処理を使う。
 // 画像(public/portraits/<人物ID>.webp)があればそれを、無ければ勢力の色を背景にした仮のシルエットを出す。
-import { factionById, personById, portraitOf, scenario } from "../data";
+import { factionById, personById, portraitOf, portraitVariantOf, scenario, type PortraitAge, type PortraitDress } from "../data";
+
+/**
+ * 肖像の差分を選ぶための情報(Version 68):年齢と、即位の前後・軍団の指揮。ゲームが登録する。
+ * 登録が無い・差分の無い人物は、これまでどおりの絵
+ */
+let variantContext: (p: Person) => { age: PortraitAge; dress: PortraitDress } | null = () => null;
+export function setPortraitContext(fn: typeof variantContext): void { variantContext = fn; }
 import type { Person } from "../data/types";
 
 /** 仮のシルエット(冠をかぶった胸像の影) */
@@ -13,15 +20,16 @@ function silhouette(color: string): string {
 }
 
 /** 肖像の絵の場所と、本物の画像かどうか */
-export function portraitFor(person: Person | undefined): { src: string; real: boolean } {
-  const url = person ? portraitOf(person.id) : undefined;
+export function portraitFor(person: Person | undefined, dressOverride?: PortraitDress): { src: string; real: boolean } {
+  const ctx = person ? variantContext(person) : null;
+  const url = person ? (ctx ? portraitVariantOf(person.id, ctx.age, dressOverride ?? ctx.dress) : portraitOf(person.id)) : undefined;
   if (url) return { src: url, real: true };
   return { src: silhouette((person && factionById(person.factionId)?.color) || "#777777"), real: false };
 }
 
 /** 画像の要素に肖像を入れる。読み込みに失敗したら、仮のシルエットに戻す */
-export function fillPortrait(img: HTMLImageElement, person: Person | undefined): boolean {
-  const p = portraitFor(person);
+export function fillPortrait(img: HTMLImageElement, person: Person | undefined, dress?: PortraitDress): boolean {
+  const p = portraitFor(person, dress);
   img.onerror = () => {
     img.onerror = null;
     img.src = portraitFor(undefined).src;

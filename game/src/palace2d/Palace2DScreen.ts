@@ -1,5 +1,6 @@
 // Version 54(2D化):皇帝生活モードの2Dの画面(背景画・人物の肖像・場所の一覧)。会話・選択肢は PalaceHud が出す。
 // 3Dの宮殿(src/palace/PalaceScreen.ts)の代わり。WebGL は使わず、HTML の画像と CSS の演出だけで描く。
+import { fillPortrait } from "../ui/portrait";
 import { AREA_LABEL, type Area, type PalaceNpc, type PalaceSystem } from "../sim/palace";
 import { moodExpr, type Expr } from "../sim/palaceText";
 import { bgUrl, eventUrl, ImageCache, placeholderBg, placeholderPortrait, portraitUrl, TIME_KEYS, type TimeKey } from "./assets";
@@ -42,7 +43,8 @@ export class Palace2DScreen {
     r.className = "p2-stage";
     r.innerHTML = `<div class="p2-bg"></div><div class="p2-bg"></div><div class="p2-tint"></div>
       <div class="p2-people"></div><div class="p2-focus" hidden><img alt="" /><img alt="" /></div>
-      <nav class="p2-map" aria-label="後宮の場所"></nav><div class="p2-event" hidden><img alt="" /><p></p></div>`;
+      <nav class="p2-map" aria-label="後宮の場所"></nav><div class="p2-event" hidden><img alt="" /><p></p></div>
+      <div class="p2-emperor"><img alt="" /><span></span></div>`;
     parent.before(r);
     this.root = r;
     const bgs = r.querySelectorAll<HTMLDivElement>(".p2-bg");
@@ -124,8 +126,24 @@ export class Palace2DScreen {
     return p ? p.url : placeholderPortrait(n, expr);
   }
 
+  /** 皇帝の札(Version 68):いまの皇帝の宮廷の姿の肖像と名前。代替わりで替わる */
+  private shownEmperor = "";
+  private refreshEmperor(): void {
+    const r = this.palace.ruler();
+    const box = this.root.querySelector(".p2-emperor") as HTMLElement | null;
+    if (!box) return;
+    const key = r ? `${r.id}|${r.title}` : "";
+    if (key === this.shownEmperor) return;
+    this.shownEmperor = key;
+    box.hidden = !r;
+    if (!r) return;
+    fillPortrait(box.querySelector("img") as HTMLImageElement, r, "emperor");
+    (box.querySelector("span") as HTMLElement).textContent = `${r.title === "漢皇帝" ? "漢皇帝・" : ""}${r.name}`;
+  }
+
   /** 表示を最新にする(背景・人物の並び・会話の相手の表情) */
   refresh(force: boolean): void {
+    this.refreshEmperor();
     const area = this.palace.area;
     const time = this.time();
     // 背景:2枚を重ねて、ゆっくり入れ替える

@@ -162,7 +162,11 @@ const portraitFiles = new Map<string, { year: number; file: string }[]>();
 const portraitData = inlinePortraits;
 const portraitUrl = new Map<string, string>();
 for (const [path, url] of Object.entries(portraitData)) portraitUrl.set(path.slice(path.lastIndexOf("/") + 1), url);
+/** 肖像の差分(Version 68):<人物ID>--<年代>-<姿>.webp。年代は youth(18〜34歳)・prime(35〜59歳)・old(60歳〜)、姿は king(即位の前)・emperor(即位のあと・宮廷)・battle(軍団の指揮) */
+const portraitVariants = new Map<string, Map<string, string>>();
 for (const file of portraitManifest.files as string[]) {
+  const v = /^([a-z0-9_]+)--([a-z]+-[a-z]+)\.[a-z]+$/i.exec(file);
+  if (v) { const mm = portraitVariants.get(v[1]) ?? new Map<string, string>(); mm.set(v[2], file); portraitVariants.set(v[1], mm); continue; }
   const m = /^([a-z0-9_]+)(?:@(\d+))?\.[a-z]+$/i.exec(file);
   if (!m) continue;
   const list = portraitFiles.get(m[1]) ?? [];
@@ -175,6 +179,30 @@ export function portraitOf(personId: string): string | undefined {
   if (!list) return undefined;
   const best = list.filter((x) => x.year <= scenario.year).sort((a, b) => b.year - a.year)[0];
   return best ? portraitUrl.get(best.file) ?? `portraits/${best.file}` : undefined;
+}
+
+export type PortraitAge = "youth" | "prime" | "old";
+export type PortraitDress = "king" | "emperor" | "battle";
+/** 差分の一覧(肖像の台帳と画面の点検用) */
+export function portraitVariantList(personId: string): string[] {
+  return [...(portraitVariants.get(personId)?.keys() ?? [])];
+}
+/**
+ * 差分のある人物の肖像:望む年代と姿の絵。無ければ、同じ人物のいちばん近い差分(同じ姿で近い年代 → 同じ年代の別の姿 → ほかの差分)、
+ * それも無ければ基本の絵。別の人物の絵は使わない
+ */
+export function portraitVariantOf(personId: string, age: PortraitAge, dress: PortraitDress): string | undefined {
+  const mm = portraitVariants.get(personId);
+  if (!mm || !mm.size) return portraitOf(personId);
+  const ages: PortraitAge[] = age === "youth" ? ["youth", "prime", "old"] : age === "prime" ? ["prime", "youth", "old"] : ["old", "prime", "youth"];
+  const dresses: PortraitDress[] = dress === "battle" ? ["battle", "emperor", "king"] : dress === "emperor" ? ["emperor", "king", "battle"] : ["king", "emperor", "battle"];
+  for (const d of [dresses[0]]) for (const a of ages) { const f = mm.get(`${a}-${d}`); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
+  for (const d of dresses.slice(1)) { const f = mm.get(`${age}-${d}`); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
+  // 同じ年代に差分が無い:基本の絵があれば基本の絵、無ければ、ほかの差分
+  const base = portraitOf(personId);
+  if (base) return base;
+  for (const a of ages) for (const d of dresses) { const f = mm.get(`${a}-${d}`); if (f) return portraitUrl.get(f) ?? `portraits/${f}`; }
+  return undefined;
 }
 
 // 関所の所属も、都市と同じ表で引けるようにする

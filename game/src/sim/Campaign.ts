@@ -2233,7 +2233,7 @@ export class Campaign {
     // 王朝年表(仮想シナリオ):漢が国を滅ぼした・漢が滅びた
     if (scenario.virtual) {
       const fn = factionName(factionId);
-      if (captor && this.court.isLegitEmperor(captor)) this.court.chronicle(captor, "征服", `${fn}を滅ぼす`, 2);
+      if (captor && this.court.isLegitEmperor(captor)) { this.court.chronicle(captor, "征服", `${fn}を滅ぼす`, 2); const rr = this.court.openReign(captor); if (rr?.conqueredStates) rr.conqueredStates.push(fn); }
       if (old.bloodline === "xuandi") this.court.chronicle(factionId, "滅亡", `${fn}が滅びる(${old.name}の代)`, 3);
     }
     const f = scenario.factions.find((x) => x.id === factionId);
