@@ -42,6 +42,8 @@ export interface Custody {
   day: number;
   /** 最後に登用などを持ちかけた日(同じ日に何度も試せないように) */
   lastTry?: number;
+  /** Version 72:元の国が最後に返還を求めた日(90日に1度まで) */
+  askDay?: number;
 }
 export interface CaptureRecord {
   day: number;

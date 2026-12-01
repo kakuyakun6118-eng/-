@@ -64,8 +64,10 @@ const { chromium } = require('playwright');
     const ru = c.rulerOf('chu'); const recs = c.court.emperors;
     return { ruler: ru?.name, age: c.court.age(ru), minor: c.court.isMinor(ru), regent: c.court.regentOf('chu')?.name ?? null, rulerTitle: ru?.title, haoTitle: D.persons.find(x => x.id === 'vh_liu_hao').title,
       recs: recs.map(r => ({ gen: r.gen, name: r.name, era: r.era, temple: r.templeName, post: r.posthumous, end: r.endReason, succ: r.successor, died: r.died })), name: D.scenario.factions.find(x => x.id === 'chu').name, rank: c.court.rankOf('chu') }; });
-  check('4 劉皓が亡くなると、家臣ではなく皇太子の劉承(幼少)が摂政つきで継ぐ。劉皓の在位は「太祖・宣武皇帝」(称号「漢太祖宣武皇帝」)で閉じ、劉承が第2代(元号 永平)。国号・皇帝の位はそのまま',
-    r4.ruler === '劉承' && r4.minor && !!r4.regent && r4.haoTitle === '漢太祖宣武皇帝' && r4.recs.length === 2 && r4.recs[0].temple === '太祖' && r4.recs[0].post === '宣武皇帝' && r4.recs[0].end === '崩御' && r4.recs[0].succ === '劉承' && r4.recs[1].gen === 2 && r4.recs[1].name === '劉承' && r4.recs[1].era === '永平' && r4.rulerTitle === '漢皇帝' && r4.name === '漢' && r4.rank === 'emperor', r4);
+  // Version 72 で仕様を変更:初代の劉皓の廟号を「太祖」から「聖祖」に改めた(利用者の指示。「太祖」は前漢の高祖 劉邦の廟号と重なるため)。
+  // 前の仕様:漢太祖宣武皇帝(廟号 太祖)/新しい仕様:漢聖祖宣武皇帝(廟号 聖祖)。諡号「宣武皇帝」・元号「建武」・そのほかの確かめる中身は同じ
+  check('4 劉皓が亡くなると、家臣ではなく皇太子の劉承(幼少)が摂政つきで継ぐ。劉皓の在位は「聖祖・宣武皇帝」(称号「漢聖祖宣武皇帝」)で閉じ、劉承が第2代(元号 永平)。国号・皇帝の位はそのまま',
+    r4.ruler === '劉承' && r4.minor && !!r4.regent && r4.haoTitle === '漢聖祖宣武皇帝' && r4.recs.length === 2 && r4.recs[0].temple === '聖祖' && r4.recs[0].post === '宣武皇帝' && r4.recs[0].end === '崩御' && r4.recs[0].succ === '劉承' && r4.recs[1].gen === 2 && r4.recs[1].name === '劉承' && r4.recs[1].era === '永平' && r4.rulerTitle === '漢皇帝' && r4.name === '漢' && r4.rank === 'emperor', r4);
 
   // ---------- 5. セーブ・ロードで歴代皇帝の記録と称号が残る。Version 64 の形のセーブ ----------
   const r5 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, D = window.__gokoData;
@@ -79,8 +81,8 @@ const { chromium } = require('playwright');
     let err = ''; try { g.applySave(old); window.__runDays(40); } catch (e) { err = String(e).slice(0, 200); }
     const recs = c.court.emperors;
     return { kept, err, recs: recs.map(r => [r.gen, r.name, r.endYear, r.achievements.join('・').slice(0, 60)]), rulerTitle: c.rulerOf('chu')?.title }; });
-  check('5 セーブ・ロードで歴代皇帝の記録と称号(漢太祖宣武皇帝・漢皇帝)が残る。記録のない Version 64 の形のセーブも、エラーなく続き、いまの皇帝から記録を始める',
-    r5.kept.n === 2 && r5.kept.hao === '漢太祖宣武皇帝' && r5.kept.ruler === '漢皇帝' && !r5.err && r5.recs.length === 1 && r5.recs[0][1] === '劉承' && r5.recs[0][2] === null && r5.rulerTitle === '漢皇帝', r5);
+  check('5 セーブ・ロードで歴代皇帝の記録と称号(漢聖祖宣武皇帝・漢皇帝)が残る。記録のない Version 64 の形のセーブも、エラーなく続き、いまの皇帝から記録を始める',
+    r5.kept.n === 2 && r5.kept.hao === '漢聖祖宣武皇帝' && r5.kept.ruler === '漢皇帝' && !r5.err && r5.recs.length === 1 && r5.recs[0][1] === '劉承' && r5.recs[0][2] === null && r5.rulerTitle === '漢皇帝', r5);
   await p.close();
 
   // ---------- 6. 即位の前に劉皓が亡くなる:皇族が継ぎ、皇帝の記録は作らない。母の亡い子は生まれない ----------
@@ -102,7 +104,7 @@ const { chromium } = require('playwright');
   // 3年後については「記録が0」か「西晋の滅亡のあとの漢皇帝即位の事件による、劉氏の皇族だけの記録」を認める(家臣の皇帝は認めない点は同じ)
   r6.legitCrown = r6.jinFallen && r6.crown === 'occurred' && r6.recs.length >= 1 && r6.recs[0][0] === '劉承' && r6.recs.every(x => x[1] === 'xuandi');
   check('6 開始時にいる皇族の子は劉承・劉威だけ(劉睿・劉瑛・劉弘はまだいない)。即位の前に劉皓が亡くなると、劉氏の皇族(劉承)が摂政つきで継ぎ、家臣は継がない。皇帝の記録は作らない。母(謝蓉)が亡くなれば劉睿・劉瑛は生まれない',
-    r6.at0.filter(x => x[1] && x[0] !== 'vh_han_yao').map(x => x[0]).join() === 'vh_liu_cheng,vh_liu_wei' && r6.after1.ruler === '劉承' && r6.after1.bloodline === 'xuandi' && r6.after1.minor && !!r6.after1.regent && r6.after1.emperors === 0 && r6.after1.hao !== '漢太祖宣武皇帝' && r6.born.length === 0 && (r6.emperors === 0 || r6.legitCrown) && !r6.retainerRuler, r6);
+    r6.at0.filter(x => x[1] && x[0] !== 'vh_han_yao').map(x => x[0]).join() === 'vh_liu_cheng,vh_liu_wei' && r6.after1.ruler === '劉承' && r6.after1.bloodline === 'xuandi' && r6.after1.minor && !!r6.after1.regent && r6.after1.emperors === 0 && r6.after1.hao !== '漢聖祖宣武皇帝' && r6.born.length === 0 && (r6.emperors === 0 || r6.legitCrown) && !r6.retainerRuler, r6);
   await p.close();
 
   // ---------- 7. 宣帝の血統:上限120・能力の受け継ぎ・型 ----------

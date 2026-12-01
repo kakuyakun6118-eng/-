@@ -497,6 +497,8 @@ export interface Scenario {
   extraCities?: City[];
   /** 開始時の金・兵糧を決めた勢力(書かれていない勢力は、これまでどおり収入の3か月分) */
   startTreasury?: Record<string, { gold: number; grain: number }>;
+  /** Version 72:開始時の都市の守備兵(下限)。都市ID → 人数 */
+  startGarrison?: Record<string, number>;
   /** このシナリオの説明(簡略化した点、推定で置いた点) */
   scenarioNote?: string;
   factions: Faction[];

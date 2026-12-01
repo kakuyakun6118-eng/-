@@ -13,6 +13,8 @@ export interface Route {
   points: RoutePoint[];
   /** もともと指定された目的地(空いている場所へずらす前の地点)。攻める拠点を決めるのに使う */
   intent?: RoutePoint;
+  /** Version 72:地図の上で選んだ攻撃目標の都市・関所(選んだ拠点を、離れた所で止まっても攻める目標にする) */
+  attackCityId?: string;
   /** 道のりの長さ(km) */
   km: number;
   /** 各点までの「手間」の累計(km × 通りにくさ)。行軍の進み具合はこれで測る */

@@ -1080,11 +1080,12 @@ export class StrategyAi {
    * Version 70 の試験Eで、楚・漢がいなくても西晋が312年までに中国本土をほぼ一つにし、史実の国々が生まれなかったため
    */
   histStrain(f: string): { attack: number; odds: number; label: string } | null {
-    if (!scenario.virtual || this.c.historyMode !== "historic" || f !== "jin") return null;
-    if (!(this.c.rulerOf("jin")?.name ?? "").startsWith("司馬")) return null;
+    // Version 72:東海王 司馬越の国も、八王の乱のあいだは同じく乱れている(劉淵の漢を早くに滅ぼさないため)
+    if (!scenario.virtual || this.c.historyMode !== "historic" || (f !== "jin" && f !== "yue")) return null;
+    if (!(this.c.rulerOf(f)?.name ?? "").startsWith("司馬")) return null;
     const y = this.c.calendar().year;
     if (y <= 316) return { attack: 1.6, odds: 0.35, label: "八王の乱・永嘉の乱で朝廷が乱れている" };
-    const cap = this.capitalOf("jin");
+    const cap = this.capitalOf(f);
     if (cap && cap.lat < 33.5) return { attack: 1.3, odds: 0.5, label: "江南に移った晋の朝廷は、北への大きな遠征を控える" };
     return null;
   }
@@ -1413,6 +1414,8 @@ export class StrategyAi {
       this.act(f.id, p);
     });
     if (day % 90 === 45) this.c.diplo.aiQuarter(p.aggression, p.warRatio);
+    // Version 72:捕らわれた自国の人を取り戻す外交(季節に1度)
+    if (day % 90 === 60) this.c.aiRecoverCaptives();
     if (scenario.virtual && day % 360 === 200) collectTribute(this.c);
   }
 

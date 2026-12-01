@@ -159,6 +159,11 @@ export class Campaign {
     this.trade = new TradeSystem(this);
     this.initCapitals();
     this.placement.init(true);
+    // Version 72:シナリオで開始時の守備兵が決められた都市(劉淵の漢の拠点など)
+    for (const [id, n] of Object.entries(scenario.startGarrison ?? {})) {
+      const city = this.cities.find((k) => k.id === id);
+      if (city) this.cityStates[id] = { ...this.cityState(city), garrison: Math.max(this.cityState(city).garrison, n) };
+    }
   }
 
   // ===== 首都(Version 41) =====
@@ -1526,6 +1531,25 @@ export class Campaign {
     };
   }
 
+  /**
+   * Version 72:地図の上で選んだ都市・関所を攻める経路(まだ動かさない)。
+   * 戦争中の相手の拠点なら、着けば攻城戦(関所の攻撃)になる。戦争中でなければ、近くまで進むだけ(why に理由)
+   */
+  planAttack(armyId: string, cityId: string): { route: Route | null; hostile: boolean; why: string } {
+    const s = this.stateOf(armyId);
+    const city = this.cities.find((c) => c.id === cityId);
+    if (!s || !city) return { route: null, hostile: false, why: "目標がありません" };
+    const owner = scenario.cityOwners[city.id];
+    const kind = city.kind === "pass" ? "関所" : "都市";
+    if (owner === s.army.factionId) return { route: null, hostile: false, why: `${city.name}は自国の${kind}です` };
+    const route = this.planRoute(armyId, { lon: city.lon, lat: city.lat });
+    if (!route) return { route: null, hostile: false, why: `${city.name}へは進めません` };
+    route.attackCityId = city.id;
+    const hostile = this.hostileTo(s.army, owner);
+    const ownerName = scenario.factions.find((g) => g.id === owner)?.name ?? "持ち主のない勢力";
+    return { route, hostile, why: hostile ? `${city.name}(${ownerName}の${kind})を攻撃する` : `${city.name}の持ち主(${ownerName})とは戦争をしていないため、攻撃せず近くまで進みます(攻めるには、外交で宣戦してください)` };
+  }
+
   /** 移動先までの経路を調べる(まだ動かさない)。行けないときは null */
   planRoute(armyId: string, target: RoutePoint, maxSpots = 12): Route | null {
     const s = this.stateOf(armyId);
@@ -1639,6 +1663,11 @@ export class Campaign {
       .filter((c) => this.hostile(s.army, scenario.cityOwners[c.id]) && Math.hypot(c.lon - end.lon, c.lat - end.lat) < this.cityReach(c) + 0.3)
       .sort((x, y) => Math.hypot(x.lon - aim.lon, x.lat - aim.lat) - Math.hypot(y.lon - aim.lon, y.lat - aim.lat))[0];
     s.targetCityId = target ? target.id : null;
+    // Version 72:地図の上で都市・関所を選んで攻撃を命じたときは、その拠点を攻める目標にする(戦争中の相手の拠点だけ)
+    if (route.attackCityId) {
+      const pick = this.cities.find((c) => c.id === route.attackCityId);
+      if (pick && this.hostileTo(s.army, scenario.cityOwners[pick.id])) s.targetCityId = pick.id;
+    }
     // いま近くにいる敵とは、離れるまで接触判定をしない(その場から動けなくなるのを防ぐ)
     s.ignore.clear();
     for (const o of this.armies) {
@@ -1793,6 +1822,103 @@ export class Campaign {
     const items = rec.treasures.map((id) => this.spoils.treasure(id)?.name).filter(Boolean).join("・");
     this.addNews(`${factionName(pc.captor)}が${city.name}を${choice === "loot" ? "略奪" : "保全"}しました(金${rec.gold}・糧${rec.grain}${items ? `、名品:${items}` : ""}${rec.captives.length ? `、捕虜:${names(rec.captives)}` : ""}${rec.protected.length ? `、保護:${names(rec.protected)}` : ""})`);
     return rec;
+  }
+
+  /**
+   * Version 72:捕らわれた自国の武将・君主を取り戻す外交(捕らわれた側から申し入れる)。
+   * - ransom:身代金を払って返してもらう(金は値の1.5倍。君主・王族は2倍)。
+   * - exchange:こちらが捕らえている、相手の国の人物と交換する(exchangeId)。
+   * 相手(捕らえている国)は、戦争中か・友好度・人物の重さ(能力・君主か)・交換の釣り合いで応じるかを決める。同じ人物は90日に1度まで。
+   * 相手がプレイヤーの国なら、申し入れの知らせを出すだけ(プレイヤーが捕虜の画面で「身代金で返す」などを選ぶ)。
+   */
+  captiveRansomPrice(personId: string): number {
+    const p = personById(personId);
+    if (!p) return 0;
+    const royal = p.role === "ruler" || /后|妃|公主|皇太|夫人|母|世子|太子/.test(p.title);
+    return Math.round((p.leadership + p.war + p.intelligence + p.politics) * (royal ? 8 : 4) * 1.5);
+  }
+  requestCaptive(me: string, personId: string, offer: "ransom" | "exchange", exchangeId?: string): { ok: boolean; text: string } {
+    const c = this.spoils.custodyOf(personId);
+    const p = personById(personId);
+    if (!c || !p) return { ok: false, text: "その人物は捕らわれていません" };
+    if (c.from !== me) return { ok: false, text: `${p.name}は、こちらの国の人ではありません` };
+    const holder = c.holder;
+    if (holder === me) return { ok: false, text: `${p.name}は、こちらが預かっています` };
+    const day = Math.floor(this.day);
+    if (c.askDay !== undefined && day - c.askDay < 90) return { ok: false, text: `${p.name}の返還は最近求めたばかりです(あと${90 - (day - c.askDay)}日)` };
+    const purse = this.factionStates[me] ?? (this.factionStates[me] = { gold: 0, grain: 0 });
+    const price = this.captiveRansomPrice(personId);
+    let swap: Person | undefined;
+    if (offer === "ransom" && purse.gold < price + 50) return { ok: false, text: `身代金(金${price})と使者の費用(金50)が足りません` };
+    if (offer === "exchange") {
+      const sc = exchangeId ? this.spoils.custodyOf(exchangeId) : undefined;
+      swap = exchangeId ? personById(exchangeId) : undefined;
+      if (!sc || !swap || sc.holder !== me || sc.from !== holder) return { ok: false, text: "交換に出せるのは、こちらが捕らえている、相手の国の人物だけです" };
+    }
+    c.askDay = day;
+    const hName = factionName(holder);
+    if (holder === this.playerFactionId) {
+      this.addNews(`${factionName(me)}が、${p.name}の返還を求めています(${offer === "ransom" ? `身代金 金${price}` : `${swap!.name}との交換`}。捕虜の画面で「身代金で返す」「帰還させる」を選べます)`);
+      return { ok: true, text: `${hName}に申し入れました(返事は${hName}が決めます)` };
+    }
+    if (purse.gold < 50) return { ok: false, text: "使者を送る金(50)がありません" };
+    purse.gold -= 50;
+    // 応じる見込み:戦争中は低い。友好度・交換の釣り合いで上がる。君主・名将は手放したがらない
+    const royal = p.role === "ruler" || /后|妃|公主|皇太|夫人|母|世子|太子/.test(p.title);
+    const worth = (x: Person) => x.leadership + x.war + x.intelligence + x.politics + (x.role === "ruler" ? 150 : 0);
+    const war = this.atWar(holder, me);
+    let pr = war ? 0.3 : 0.65;
+    pr += Math.max(-0.2, Math.min(0.2, this.diplo.amityOf(holder, me) / 200));
+    if (royal) pr -= 0.15;
+    if (worth(p) > 300) pr -= 0.1;
+    if (offer === "exchange" && swap) pr += Math.max(-0.25, Math.min(0.3, (worth(swap) - worth(p)) / 300)) + 0.1;
+    pr = Math.max(0.05, Math.min(0.9, pr));
+    const roll = chance(`${day}|${personId}|${holder}|askcaptive`);
+    const tag = `見込み${Math.round(pr * 100)}%`;
+    if (roll >= pr) {
+      this.diplo.log(me, holder, `${p.name}の返還を断られる`);
+      return { ok: false, text: `${hName}は${p.name}の返還を断りました(${tag})` };
+    }
+    const back = (id: string, to: string): void => {
+      this.spoils.release(id);
+      delete this.personStates[id];
+      this.spoils.setFaction(id, to);
+      const q = personById(id);
+      if (q) q.residence = this.capitalCityOf(to)?.id;
+    };
+    if (offer === "ransom") {
+      purse.gold -= price;
+      (this.factionStates[holder] ??= { gold: 0, grain: 0 }).gold += price;
+    } else if (swap) back(swap.id, holder);
+    back(p.id, me);
+    // 君主が戻れば、君主の位は元に戻さない(継いだ君主がそのまま治める。戻った人は臣下になる)
+    if (p.role === "ruler" && this.rulerOf(me) && this.rulerOf(me)!.id !== p.id) this.setRole(p.id, "general");
+    const how = offer === "ransom" ? `身代金 金${price}を払い` : `${swap!.name}と交換して`;
+    this.diplo.log(me, holder, `${p.name}を${how}取り戻す`);
+    this.addNews(`${factionName(me)}が${how}、${hName}から${p.name}を取り戻しました`);
+    this.history?.log("ruler", `${factionName(me)}が${how}${p.name}を取り戻した`);
+    return { ok: true, text: `${p.name}を${how}取り戻しました(${tag})` };
+  }
+
+  /** Version 72:AIの国が、捕らわれた自国の人(君主・重臣を先に)を取り戻そうとする(季節に1度・1国1人まで) */
+  aiRecoverCaptives(): void {
+    const byFrom = new Map<string, string[]>();
+    for (const x of this.spoils.custody) {
+      if (x.kind !== "captive" || x.from === x.holder || x.from === this.playerFactionId) continue;
+      if (this.personStatus(x.personId) === "dead") continue;
+      (byFrom.get(x.from) ?? byFrom.set(x.from, []).get(x.from)!).push(x.personId);
+    }
+    for (const [f, ids] of byFrom) {
+      if (!this.cities.some((k) => scenario.cityOwners[k.id] === f)) continue;
+      const worth = (id: string) => { const q = personById(id); return q ? q.leadership + q.war + q.intelligence + q.politics + (q.role === "ruler" ? 400 : 0) : 0; };
+      const id = ids.sort((a, b) => worth(b) - worth(a))[0];
+      const c = this.spoils.custodyOf(id)!;
+      // 交換に出せる人(相手の国の捕虜)がいれば交換、なければ金に余裕があれば身代金
+      const swap = this.spoils.custody.find((y) => y.holder === f && y.from === c.holder && y.kind === "captive" && this.personStatus(y.personId) !== "dead");
+      const gold = this.factionStates[f]?.gold ?? 0;
+      if (swap) this.requestCaptive(f, id, "exchange", swap.personId);
+      else if (gold >= this.captiveRansomPrice(id) * 2 + 500) this.requestCaptive(f, id, "ransom");
+    }
   }
 
   /**

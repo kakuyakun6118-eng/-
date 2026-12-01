@@ -482,9 +482,9 @@ export class CourtScreen {
   /** 歴代皇帝の詳細:固有特性の説明・漢の正統・国の補正の実際の値(在位中なら、いまの値) */
   private emperorPanel(c: Campaign, f: string, r: EmperorRecord): HTMLElement {
     const box = this.el("div", "court-emperor-detail");
-    // Version 70:劉皓は「太祖宣武皇帝」として特別に示す
+    // Version 70:劉皓は開国の皇帝として特別に示す(Version 72:廟号を「聖祖」に改めた)
     const founder = r.personId === "vh_liu_hao";
-    if (founder) box.append(this.el("p", "court-founder", "漢太祖宣武皇帝 ― 漢室を再興した開国の皇帝(元号 建武)"));
+    if (founder) box.append(this.el("p", "court-founder", "漢聖祖宣武皇帝 ― 漢室を再興した開国の皇帝(元号 建武)"));
     box.append(this.el("h4", "", `第${r.gen}代 ${r.name}(${r.type ?? "型なし"}${r.typeLabel ? `・${r.typeLabel}` : ""})`));
     const ul = this.el("ul");
     for (const t of r.traits ?? []) ul.append(this.el("li", "", `${t}${(r.earned ?? []).includes(t) ? "(治世の実績で得た)" : ""}:${TRAITS[t]?.label ?? "(効果表にない)"}`));
@@ -649,6 +649,9 @@ export class CourtScreen {
     const chk = ct.crownCheck(f);
     if (chk.next) {
       box.append(line(this.el("span", "", `${chk.next === "emperor" ? "皇帝" : "王"}を称する`), this.el("small", "court-note", chk.ok ? "条件を満たしています" : `条件:${chk.missing.join("・")}`), this.button("即位", () => this.act(ct.crown(f)), "court-crown")));
+    } else if (chk.missing.length && !/すでに皇帝/.test(chk.missing[0])) {
+      // Version 72:皇帝を称せない理由を示す(劉皓の国は「漢皇帝即位」の事件で即位する)
+      box.append(line(this.el("span", "", "皇帝を称する"), this.el("small", "court-note", chk.missing.join("・"))));
     }
     // 摂政と親政
     if (ct.isMinor(ruler)) {

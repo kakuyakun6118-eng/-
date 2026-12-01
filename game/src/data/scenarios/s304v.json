@@ -231,7 +231,14 @@
   "xinye": "chu",
   "rouran_yazhang": "rouran",
   "rouran_west": "rouran",
-  "rouran_east": "rouran"
+  "rouran_east": "rouran",
+  "pingyang": "han_zhao",
+  "gaonu": "han_zhao",
+  "mobei_longcheng": "rouran",
+  "mobei_duluo": "rouran",
+  "mobei_langjuxu": "rouran",
+  "gaoche_selenga": "tribes",
+  "hulun_shiwei": "tribes"
  },
  "uncertainOwners": [
   "luoyang",
@@ -252,7 +259,7 @@
   "jushihou",
   "weili"
  ],
- "ownerNote": "東海王の勢力には、弟の司馬騰(并州)・司馬略(青州)と、范陽王(許昌)の土地を含めた。鄴・襄国・洛陽の所属は、この時点でははっきりしない(推定)。 襄陽・江陵・宛・新野・武昌は、仮想設定で楚(劉皓)のもの。",
+ "ownerNote": "東海王の勢力には、弟の司馬騰(并州)・司馬略(青州)と、范陽王(許昌)の土地を含めた。鄴・襄国・洛陽の所属は、この時点でははっきりしない(推定)。 襄陽・江陵・宛・新野・武昌は、仮想設定で楚(劉皓)のもの。 Version 72:劉淵の漢は、304年の挙兵から20日で5万の兵を集めた(『晋書』劉元海載記)。左国城(離石)に加え、匈奴五部の住む平陽・上郡(高奴)を漢の領とし、兵を約5万にした(利用者の指示で強くした。史実では平陽を取るのは308年ごろ) Version 72:地図を北(モンゴル高原、北緯51度まで)へ広げ、漠北の牧地5つ(龍城・独洛水・狼居胥は柔然、高車・室韋の牧地は諸部族)を置いた(遊牧の拠点で、中国本土には数えない)。",
  "cityNames": {
   "jiankang": {
    "name": "建鄴",
@@ -307,7 +314,9 @@
   "jiangling": "vh_xu_wenyuan",
   "wan": "vh_han_xuance",
   "wuchang": "vh_lu_cheng",
-  "xinye": "vh_wang_mingde"
+  "xinye": "vh_wang_mingde",
+  "pingyang": "liu_xuan",
+  "gaonu": "huyan_yi"
  },
  "governorNote": "恵帝は長安に置いた。司馬模が鄴にいたとするのは、翌年の状況をもとにした推定。 楚の太守は仮想設定。",
  "armies": [
@@ -371,9 +380,26 @@
    "lat": 37.3,
    "facing": 0,
    "troops": {
-    "infantry": 6000,
-    "cavalry": 10000,
-    "archer": 2000
+    "infantry": 10000,
+    "cavalry": 16000,
+    "archer": 4000
+   },
+   "morale": 85,
+   "fatigue": 10,
+   "food": 45
+  },
+  {
+   "id": "army_han_cong",
+   "name": "鹿蠡王軍",
+   "factionId": "han_zhao",
+   "commanderId": "liu_cong",
+   "lon": 111.6,
+   "lat": 36.2,
+   "facing": 0,
+   "troops": {
+    "infantry": 8000,
+    "cavalry": 12000,
+    "archer": 3000
    },
    "morale": 85,
    "fatigue": 10,
@@ -1069,12 +1095,111 @@
    "transport": 1,
    "military": 3,
    "nomad": true
+  },
+  {
+   "id": "mobei_longcheng",
+   "name": "龍城(漠北の単于庭)",
+   "reading": "りゅうじょう",
+   "lon": 102.8,
+   "lat": 47.2,
+   "rank": "town",
+   "description": "オルホン河のほとり。匈奴の単于が天地と祖先を祀った龍城の地とされる、漠北の草原の中心(仮想シナリオだけに置く遊牧の拠点。位置は推定)。",
+   "level": 2,
+   "population": 30000,
+   "defense": 15,
+   "garrison": 3500,
+   "economy": 6,
+   "food": 12,
+   "transport": 2,
+   "military": 4,
+   "nomad": true
+  },
+  {
+   "id": "mobei_duluo",
+   "name": "独洛水の牧地(トーラ河)",
+   "reading": "どくらくすいのぼくち",
+   "lon": 106.9,
+   "lat": 47.9,
+   "rank": "town",
+   "description": "トーラ河(独洛水)の流れる漠北の牧地。のちに柔然・突厥・回紇の牙帳が置かれた地域(位置は推定)。",
+   "level": 1,
+   "population": 20000,
+   "defense": 10,
+   "garrison": 2500,
+   "economy": 5,
+   "food": 11,
+   "transport": 1,
+   "military": 3,
+   "nomad": true
+  },
+  {
+   "id": "mobei_langjuxu",
+   "name": "狼居胥(ヘルレン河)",
+   "reading": "ろうきょしょ",
+   "lon": 110.3,
+   "lat": 47.5,
+   "rank": "town",
+   "description": "ヘンティー山地の南、ヘルレン河のほとり。前漢の霍去病が狼居胥山で天を祀った地とされる(位置は推定)。",
+   "level": 1,
+   "population": 15000,
+   "defense": 10,
+   "garrison": 2000,
+   "economy": 4,
+   "food": 10,
+   "transport": 1,
+   "military": 3,
+   "nomad": true
+  },
+  {
+   "id": "gaoche_selenga",
+   "name": "高車の牧地(セレンガ河)",
+   "reading": "こうしゃのぼくち",
+   "lon": 104.5,
+   "lat": 49.6,
+   "rank": "town",
+   "description": "セレンガ河の流域。高い車輪の車で移動した丁零・高車(鉄勒)の諸部の牧地(位置は推定)。",
+   "level": 1,
+   "population": 20000,
+   "defense": 8,
+   "garrison": 2500,
+   "economy": 4,
+   "food": 10,
+   "transport": 1,
+   "military": 3,
+   "nomad": true
+  },
+  {
+   "id": "hulun_shiwei",
+   "name": "呼倫湖の牧地(室韋)",
+   "reading": "ころんこのぼくち",
+   "lon": 117.6,
+   "lat": 48.6,
+   "rank": "town",
+   "description": "呼倫湖のほとりの草原。大興安嶺の西で、鮮卑の故地に近い室韋の諸部の牧地(位置は推定)。",
+   "level": 1,
+   "population": 12000,
+   "defense": 8,
+   "garrison": 1500,
+   "economy": 4,
+   "food": 9,
+   "transport": 1,
+   "military": 2,
+   "nomad": true
   }
  ],
  "startTreasury": {
   "chu": {
    "gold": 200000,
    "grain": 1000000
+  },
+  "han_zhao": {
+   "gold": 120000,
+   "grain": 600000
   }
+ },
+ "startGarrison": {
+  "lishi": 15000,
+  "pingyang": 12000,
+  "gaonu": 6000
  }
 }

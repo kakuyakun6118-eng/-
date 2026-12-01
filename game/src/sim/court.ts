@@ -309,6 +309,19 @@ const BOY = ["弘", "昭", "遵", "寧", "宣", "恢", "昌", "恭", "範", "紹
 const GIRL = ["華", "蓉", "蘭", "婉", "英", "容", "玉", "瑤", "芳", "月", "姜", "嫣", "珠", "蕙", "瑛", "柔", "静", "秀", "貞", "淑"];
 const FICTION_NOTE = "架空の人物(ゲームの中で生まれた・迎えた人物。史実の人物ではありません)";
 
+/**
+ * Version 72:漢の歴代皇帝の廟号・諡号(後継の漢の皇帝には使わない)。
+ * 前漢:高皇帝(廟号 太祖・高祖)・孝恵・孝文(太宗)・孝景・孝武(世宗)・孝昭・孝宣(中宗)・孝元(高宗)・孝成(統宗)・孝哀・孝平(元宗)
+ * 後漢:光武(世祖)・孝明(顕宗)・孝章(粛宗)・孝和(穆宗)・孝殤・孝安(恭宗)・孝順(敬宗)・孝沖・孝質・孝桓(威宗)・孝霊・孝献
+ * 蜀漢:昭烈皇帝(烈祖)・孝懐皇帝(劉禅。劉淵の追諡)/劉淵の漢:光文皇帝(高祖)・昭武皇帝(烈宗。劉聡)
+ */
+export const HAN_RESERVED = {
+  temples: ["太祖", "高祖", "太宗", "世宗", "中宗", "高宗", "統宗", "元宗", "世祖", "顕宗", "粛宗", "穆宗", "恭宗", "敬宗", "威宗", "烈祖", "烈宗"],
+  posthumous: ["高皇帝", "孝恵皇帝", "孝文皇帝", "孝景皇帝", "孝武皇帝", "孝昭皇帝", "孝宣皇帝", "孝元皇帝", "孝成皇帝", "孝哀皇帝", "孝平皇帝", "光武皇帝", "孝明皇帝", "孝章皇帝", "孝和皇帝", "孝殤皇帝", "孝安皇帝", "孝順皇帝", "孝沖皇帝", "孝質皇帝", "孝桓皇帝", "孝霊皇帝", "孝献皇帝", "昭烈皇帝", "孝懐皇帝", "光文皇帝", "昭武皇帝"],
+};
+/** Version 72:後継の漢の皇帝に使う諡の字(漢の歴代皇帝の字を除く)。良い諡から順に、哀れみ・悪い諡は後ろ */
+export const POSTHUMOUS_CHARS = ["烈", "威", "毅", "襄", "荘", "定", "康", "粛", "簡", "仁", "徳", "温", "睿", "欽", "憲", "懿", "淳", "端", "穆", "恭", "靖", "貞", "敬", "節", "戴", "顕", "英", "聖", "神", "宏", "裕", "僖", "頃", "閔", "悼", "愍", "厲", "幽", "煬"];
+
 export class Court {
   heirs: Record<string, string> = {};
   stability: Record<string, number> = {};
@@ -1003,6 +1016,9 @@ export class Court {
     const korea = ["goguryeo", "baekje", "silla", "shanshan", "yutian", "shule", "qiuci", "yanqi", "jushi"].includes(fac?.founded?.from ?? f);
     const next: Rank = rank === "chief" || rank === "lord" && this.c.economy.systemOf(f).id === "steppe" ? "king" : rank === "duke" || rank === "lord" ? "king" : "emperor";
     if (korea && next === "emperor") return { next: null, ok: false, missing: ["朝鮮三国・西域の王は、この時代は皇帝を称しません(史実の慣行)"] };
+    // Version 72:仮想シナリオの宣帝の血統の君主(劉皓とその子孫)は、宮廷の画面の「皇帝を称する」では即位しない。
+    // 西晋が滅び、「漢室再興の詔」のあとの「漢皇帝即位」の事件で、国号を漢と改めて即位する(ここで即位すると「楚の皇帝」になり、漢になれなくなるため)
+    if (next === "emperor" && scenario.virtual && this.c.rulerOf(f)?.bloodline === "xuandi") return { next: null, ok: false, missing: ["劉皓の国は、西晋が滅び「漢室再興の詔」が出たあと、「漢皇帝即位」の事件で漢の皇帝に即位します"] };
     const cities = this.c.cities.filter((x) => x.kind !== "pass" && scenario.cityOwners[x.id] === f).length;
     const r = this.c.rulerOf(f);
     const need = next === "emperor" ? { cities: 10, prestige: 55, fame: 55, stab: 45, troops: 60000 } : { cities: 4, prestige: 38, fame: 40, stab: 35, troops: 15000 };
@@ -2116,51 +2132,53 @@ export class Court {
     if (vassals) rec.achievements.push(`属国${vassals}国`);
     if (allies) rec.achievements.push(`同盟${allies}国`);
     rec.achievements.push(`皇室の安定${rec.stabilityEnd}`);
-    // 廟号・諡号:初代の劉皓は「太祖・宣武皇帝」。2代目からは治世の実際の成績で決める
-    const used = new Set(this.emperors.filter((r) => r !== rec && r.factionId === f).flatMap((r) => [r.templeName, r.posthumous]).filter(Boolean));
+    // 廟号・諡号:初代の劉皓だけは「聖祖・宣武皇帝」(Version 72。前は「太祖」)。2代目からは、崩御・退位のあと、治世の実際の成績で決める。
+    // Version 72:漢の後継の王朝なので、前漢・後漢・蜀漢・劉淵の漢(前趙)の歴代皇帝の廟号・諡号(HAN_RESERVED)とは重ねない
+    const used = new Set<string>([...this.emperors.filter((r) => r !== rec && r.factionId === f).flatMap((r) => [r.templeName, r.posthumous]).filter((x): x is string => !!x), ...HAN_RESERVED.temples, ...HAN_RESERVED.posthumous]);
     const pickName = (list: string[]): string | null => list.find((n) => !used.has(n)) ?? null;
     const age = p && p.born !== null ? this.year() - p.born : null;
     if (rec.founder && rec.personId === "vh_liu_hao") {
-      rec.templeName = "太祖";
+      rec.templeName = "聖祖";
       rec.posthumous = "宣武皇帝";
     } else if (rec.areas8) {
       // Version 69:廟号は、治世の評価が60以上の皇帝(中宗は失地を取り戻した皇帝)だけに付ける。いちばん高い分野で選ぶ
       const a = rec.areas8;
       const top = Object.entries(a).sort((x, y) => y[1] - x[1])[0][0];
       const accAge = rec.ageAtAccession ?? 40;
-      const T: Record<string, string[]> = { "軍事・国防": ["武宗", "世宗"], "領土・国家発展": ["世宗", "成宗"], "経済・財政": ["景宗", "成宗"], "民生・人口": ["仁宗", "徳宗"], "人材・官僚制度": ["宣宗", "睿宗"], "文化・教育": ["文宗", "章宗"], "外交・国際的威信": ["穆宗", "章宗"], "皇統・国内安定": ["孝宗", "明宗"] };
+      const T: Record<string, string[]> = { "軍事・国防": ["武宗", "神宗", "世宗"], "領土・国家発展": ["世宗", "成宗"], "経済・財政": ["景宗", "成宗"], "民生・人口": ["仁宗", "徳宗"], "人材・官僚制度": ["宣宗", "睿宗"], "文化・教育": ["文宗", "章宗"], "外交・国際的威信": ["穆宗", "章宗"], "皇統・国内安定": ["孝宗", "明宗"] };
       const restored = this.lostCitiesRegained(rec) >= 3;
-      rec.templeName = restored && rec.score >= 50 ? pickName(["中宗", "憲宗"])
+      rec.templeName = restored && rec.score >= 50 ? pickName(["中宗", "興宗", "憲宗"])
         : rec.score < 60 ? null
-        : rec.gen === 2 && rec.score >= 70 ? pickName(["太宗", ...T[top], "高宗"])
+        : rec.gen === 2 && rec.score >= 70 ? pickName(["太宗", "聖宗", ...T[top], "高宗"])
         : reign >= 30 ? pickName(["高宗", ...T[top]])
         : rec.type === "智帝型" ? pickName(["憲宗", ...T[top]])
         : accAge < 30 && rec.score >= 70 ? pickName(["英宗", ...T[top]])
-        : pickName([...T[top], "明宗", "徳宗", "成宗", "睿宗", "憲宗", "景宗", "章宗", "孝宗", "穆宗"]);
-      const P: Record<string, string[]> = { "軍事・国防": ["武"], "領土・国家発展": ["章", "成"], "経済・財政": ["景", "成"], "民生・人口": ["和", "安"], "人材・官僚制度": ["明", "宣"], "文化・教育": ["文"], "外交・国際的威信": ["宣", "章"], "皇統・国内安定": ["元", "和"] };
-      const ch = age !== null && age < 20 ? ["殤", "沖"] : (rec.citiesEnd ?? 1) === 0 ? ["愍", "哀"] : rec.score < 35 ? ["霊", "哀", "献"] : rec.score < 50 ? ["安", "順", "恭"] : P[top];
-      const ALL = ["文", "武", "明", "宣", "章", "和", "景", "元", "成", "安", "順", "昭", "穆", "恭", "簡", "献", "質", "桓", "霊", "沖", "殤", "哀", "愍", "平", "恵", "荘", "粛", "憲", "睿", "烈", "襄", "定", "康", "節", "靖", "徳", "敬", "仁", "懐", "温", "淳", "端"];
+        : pickName([...T[top], "明宗", "徳宗", "成宗", "睿宗", "憲宗", "景宗", "章宗", "孝宗", "穆宗", "仁宗", "神宗", "哲宗", "寧宗", "理宗", "端宗", "順宗", "荘宗", "定宗", "康宗", "靖宗", "欽宗", "安宗", "懿宗", "僖宗", "昭宗", "代宗", "興宗", "道宗", "光宗", "簡宗", "毅宗"]);
+      // Version 72:漢の歴代皇帝の諡の字(文・武・明・宣など)は使わないので、功績ごとに別の字を選ぶ
+      const P: Record<string, string[]> = { "軍事・国防": ["烈", "威", "毅", "襄"], "領土・国家発展": ["荘", "襄", "定"], "経済・財政": ["康", "粛", "簡"], "民生・人口": ["仁", "徳", "温"], "人材・官僚制度": ["睿", "欽", "憲"], "文化・教育": ["懿", "淳", "端"], "外交・国際的威信": ["穆", "康", "荘"], "皇統・国内安定": ["恭", "靖", "貞"] };
+      const ch = age !== null && age < 20 ? ["閔", "悼"] : (rec.citiesEnd ?? 1) === 0 ? ["愍", "悼"] : rec.score < 35 ? ["厲", "幽", "煬"] : rec.score < 50 ? ["恭", "頃", "僖"] : P[top];
+      const ALL = POSTHUMOUS_CHARS;
       const c1 = [...ch, ...ALL].find((x) => !used.has(`孝${x}皇帝`)) ?? ch[0];
       rec.posthumous = `孝${c1}皇帝`;
     } else {
       const unified = rec.achievements.includes("天下統一");
-      rec.templeName = rec.founder ? "太祖"
-        : unified ? pickName(["世祖", "太宗", "高宗"])
-        : rec.gen === 2 && delta >= 0 && reign >= 5 ? pickName(["太宗", "世宗"])
-        : delta >= 10 || rec.wins >= 25 ? pickName(["世宗", "顕宗", "粛宗"])
-        : delta >= 3 && rec.lost >= 3 ? pickName(["中宗"])
+      rec.templeName = rec.founder ? (rec.personId === "vh_liu_hao" ? "聖祖" : pickName(["聖祖", "睿祖", "烈祖"]))
+        : unified ? pickName(["世祖", "太宗", "聖宗", "高宗"])
+        : rec.gen === 2 && delta >= 0 && reign >= 5 ? pickName(["太宗", "聖宗", "世宗"])
+        : delta >= 10 || rec.wins >= 25 ? pickName(["世宗", "神宗", "武宗"])
+        : delta >= 3 && rec.lost >= 3 ? pickName(["中宗", "興宗"])
         : reign >= 15 && rec.stabilityEnd >= 60 ? pickName(["仁宗", "高宗", "孝宗"])
-        : reign >= 8 && delta >= 0 ? pickName(["顕宗", "粛宗", "穆宗", "憲宗"])
+        : reign >= 8 && delta >= 0 ? pickName(["睿宗", "憲宗", "徳宗", "成宗"])
         : null;
-      const ch = age !== null && age < 20 ? ["殤", "沖"]
-        : delta <= -8 ? (rec.citiesEnd === 0 ? ["愍", "哀"] : ["哀", "霊"])
-        : rec.wins >= 20 || rec.captures >= 10 ? ["武", "烈", "威"]
-        : delta >= 5 ? ["明", "章", "宣"]
-        : reign >= 10 && rec.stabilityEnd >= 70 ? ["文", "景", "成"]
-        : reign >= 10 ? ["章", "和", "順"]
-        : ["安", "恭", "順"];
-      // 同じ王朝で同じ諡号を使わない。候補が尽きたら、ほかの諡の字から選ぶ
-      const ALL = ["武", "文", "明", "章", "和", "安", "順", "成", "景", "宣", "昭", "穆", "恭", "簡", "献", "質", "桓", "霊", "沖", "殤", "哀", "愍", "平", "元", "恵", "荘", "粛", "憲", "睿", "烈", "威", "襄", "定", "康", "節", "靖", "徳", "敬", "仁", "懐", "閔", "孺", "献", "僖", "頃", "戴", "懿", "温", "淳", "端"];
+      const ch = age !== null && age < 20 ? ["閔", "悼"]
+        : delta <= -8 ? (rec.citiesEnd === 0 ? ["愍", "悼"] : ["厲", "幽"])
+        : rec.wins >= 20 || rec.captures >= 10 ? ["烈", "威", "毅"]
+        : delta >= 5 ? ["荘", "襄", "定"]
+        : reign >= 10 && rec.stabilityEnd >= 70 ? ["康", "仁", "懿"]
+        : reign >= 10 ? ["穆", "恭", "靖"]
+        : ["恭", "頃", "僖"];
+      // 同じ王朝で同じ諡号を使わない。漢の歴代皇帝の諡の字も使わない。候補が尽きたら、ほかの諡の字から選ぶ
+      const ALL = POSTHUMOUS_CHARS;
       const c1 = [...ch, ...ALL].find((x) => !used.has(`孝${x}皇帝`)) ?? ch[0];
       rec.posthumous = `孝${c1}皇帝`;
     }

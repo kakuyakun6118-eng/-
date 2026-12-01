@@ -74,7 +74,9 @@ const { chromium } = require('playwright');
     const ru = c.rulerOf('chu'); const rec = c.court.openReign('chu');
     return { ruler: ru.name, minor: c.court.isMinor(ru), regent: c.court.regentOf('chu')?.name ?? null, legit: c.court.isLegitEmperor('chu'), fx: window.__fx('chu'), type: rec?.type, label: rec?.typeLabel, traits: ru.traits, goals: rec?.goals, haoTitle: D.persons.find(x => x.id === 'vh_liu_hao').title }; });
   check('6 劉皓が亡くなると、幼い劉承が摂政つきで継ぎ、漢の正統は続く。劉承は守成型(万能型・守成の名君)で、帝王之器・文武隆盛・万民帰心と既存の仁政・皇統継承を持つ',
-    r6.ruler === '劉承' && r6.minor && !!r6.regent && r6.legit && r6.fx.legit === 1 && r6.type === '守成型' && ['帝王之器', '文武隆盛', '万民帰心', '仁政', '皇統継承'].every(t => r6.traits.includes(t)) && r6.traits.length === 5 && r6.goals.length >= 3 && r6.haoTitle === '漢太祖宣武皇帝', r6);
+  // Version 72 で仕様を変更:初代の劉皓の廟号を「太祖」から「聖祖」に改めた(利用者の指示。「太祖」は前漢の高祖 劉邦の廟号と重なるため)。
+  // 前の仕様:漢太祖宣武皇帝(廟号 太祖)/新しい仕様:漢聖祖宣武皇帝(廟号 聖祖)。諡号「宣武皇帝」・元号「建武」・そのほかの確かめる中身は同じ
+    r6.ruler === '劉承' && r6.minor && !!r6.regent && r6.legit && r6.fx.legit === 1 && r6.type === '守成型' && ['帝王之器', '文武隆盛', '万民帰心', '仁政', '皇統継承'].every(t => r6.traits.includes(t)) && r6.traits.length === 5 && r6.goals.length >= 3 && r6.haoTitle === '漢聖祖宣武皇帝', r6);
 
   // ---------- 7. 血統でない者が君主になると止まる ----------
   const r7 = await p.evaluate(() => { const c = window.__goko.campaign, D = window.__gokoData;

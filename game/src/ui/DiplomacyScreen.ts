@@ -180,8 +180,33 @@ export class DiplomacyScreen {
 
     const parts: HTMLElement[] = [head, stats, this.el("h4", "", "外交の履歴"), hist];
     if (me && !f.fallen && cities > 0) parts.push(this.renderForm(c, me, f.id, rel));
+    if (me && !f.fallen && cities > 0) { const cap = this.renderCaptives(c, me, f.id); if (cap) parts.push(cap); }
     if (this.result) parts.push(this.el("p", "dd-result", this.result));
     box.replaceChildren(...parts);
+  }
+
+  /** Version 72:この国に捕らわれている、自国の人を取り戻す(身代金・捕虜の交換) */
+  private renderCaptives(c: Campaign, me: string, target: string): HTMLElement | null {
+    const held = c.spoils.custody.filter((x) => x.kind === "captive" && x.holder === target && x.from === me && c.personStatus(x.personId) !== "dead");
+    if (!held.length) return null;
+    const box = this.el("div", "dd-captives");
+    box.append(this.el("h4", "", "捕らわれた人を取り戻す"));
+    const mine = c.spoils.custody.filter((x) => x.kind === "captive" && x.holder === me && x.from === target && c.personStatus(x.personId) !== "dead");
+    for (const x of held) {
+      const p = persons.find((q) => q.id === x.personId);
+      if (!p) continue;
+      const row = this.el("div", "dd-captive");
+      row.append(this.el("span", "", `${p.name}(${p.role === "ruler" ? "君主" : p.title || "武将"})`));
+      const price = c.captiveRansomPrice(p.id);
+      row.append(this.button(`身代金で取り戻す(金${price.toLocaleString("ja-JP")})`, () => { const r = c.requestCaptive(me, p.id, "ransom"); this.result = r.text; this.say(r.text); this.actions.onChanged(); this.render(); }, "dd-ransom"));
+      if (mine.length) {
+        const sel = this.el("select", "dd-swap");
+        for (const y of mine) { const q = persons.find((z) => z.id === y.personId); if (q) sel.append(new Option(`${q.name}と交換`, q.id)); }
+        row.append(sel, this.button("捕虜と交換する", () => { const r = c.requestCaptive(me, p.id, "exchange", sel.value); this.result = r.text; this.say(r.text); this.actions.onChanged(); this.render(); }, "dd-exchange"));
+      }
+      box.append(row);
+    }
+    return box;
   }
 
   private renderForm(c: Campaign, me: string, target: string, rel: string): HTMLElement {

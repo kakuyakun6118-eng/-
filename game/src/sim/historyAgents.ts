@@ -9,7 +9,11 @@ import { chance } from "./spoils";
 
 export interface AgentDef {
   person: string; goal: string; from: number; to: number; region: string[]; targets: string; peace?: string;
-  found?: { after: number; state: string; title: string };
+  /**
+   * 建国。after:史実の建国の年。Version 72:史実重視のモードでは、この年に必ず建国させる(forceFound)。
+   * coup:その名の国(正規表現)に仕えていれば、君主の位を継ぐ(苻堅の即位など)。rename:君主なら国号と称号を史実のものに改める
+   */
+  found?: { after: number; state: string; title: string; coup?: string; rename?: boolean };
 }
 interface Assist { priority: number; buildUp: boolean; recruit: number; diplomacy: boolean; found: boolean; advance: boolean }
 const DATA = goalsData as unknown as { assist: Record<string, Assist | null>; agents: AgentDef[] };
@@ -54,6 +58,8 @@ export class HistoryAgents {
       const p = personById(d.person);
       if (year < d.from) { st.state = "waiting"; st.why = `${d.from}年から(${p ? "ゲームにいる" : "まだ世に出ていない"})`; continue; }
       if (year > d.to) { if (st.state !== "founded") { st.state = "done"; st.why = `目標の年代(〜${d.to}年)を過ぎた`; } continue; }
+      // Version 72:史実重視のモードでは、史実の建国者は、建国の年に必ず国を建てる(ゲームにいなければ、史実の地に登場させる)
+      if (!p && this.c.historyMode === "historic" && d.found && year >= d.found.after) { this.forceFound(d, day); continue; }
       if (!p) { st.state = "blocked"; st.why = "この時点でゲームにいない(史実の登場の条件が整わなかった)"; continue; }
       const ps = this.c.personStatus(p.id);
       if (ps === "dead") { st.state = "done"; st.why = "亡くなった(生き返らせない)"; continue; }
@@ -62,6 +68,8 @@ export class HistoryAgents {
       if (holder) { st.state = "blocked"; st.why = "捕らわれている"; continue; }
       const f = p.factionId;
       if (this.han(f)) { st.state = "blocked"; st.why = "楚・漢に仕えている(史実のように動かさない)"; continue; }
+      // Version 72:史実重視のモードでは、史実の建国の年になれば必ず建国する(国を持たない人物でも、史実の地で建てる)
+      if (this.c.historyMode === "historic" && a.found && d.found && year >= d.found.after && st.state !== "founded" && this.forceFound(d, day)) continue;
       const fac = scenario.factions.find((x) => x.id === f);
       if (!fac || fac.fallen || fac.passive || !this.c.cities.some((k) => scenario.cityOwners[k.id] === f)) { st.state = "blocked"; st.why = "国を持っていない"; continue; }
       if (st.state !== "active" && st.state !== "founded") { st.state = "active"; st.since = day; }
@@ -114,6 +122,75 @@ export class HistoryAgents {
         this.c.strategy.note(f, `建国期の国を保つため、強大な${h.name}に停戦を申し入れる(${r.ok ? "成った" : "断られた"})`);
       }
     }
+  }
+
+  /**
+   * Version 72:史実重視のモードの、史実どおりの建国(利用者の指示「石勒・苻堅や英雄は必ず史実通りに動かして、国を建国させる」)。
+   * - 史実の建国の年(found.after)に、人物が生きていて、捕らわれておらず、楚・漢に仕えていなければ、必ず国を建てる。
+   * - coup:その国(苻健の前秦など)に仕えていれば、君主の位を継ぐ。rename:すでに君主なら、国号・称号を史実のものに改める。
+   * - 拠点:活動地域の都市から選ぶ(自国の都市 → 楚・漢でもプレイヤーでもない国の都市)。活動地域がすべて楚・漢・プレイヤーの国のものなら、
+   *   楚・漢による歴史改変として建てない(楚・漢・プレイヤーの都市は事件で奪わない)。
+   * - ゲームにいない(登場の条件が整わなかった)人物は、拠点の都市の国に登場させてから建てる。死んだ人物は生き返らせない。
+   * - 建国の地の守備兵を史実の挙兵の規模(1万2千)まで整える。戦いの強さは変えない(無敵化・強制の勝利はしない)。
+   * 成れば true(その月の、ほかの判断はしない)
+   */
+  private forceFound(d: AgentDef, day: number): boolean {
+    const st = this.status[d.person];
+    const fd = d.found!;
+    const year = this.c.calendar().year;
+    if (year > d.to) return false;
+    let p = personById(d.person);
+    if (p && this.c.personStatus(p.id) === "dead") return false;
+    if (p && this.c.spoils.custodyOf(p.id)) return false;
+    if (p && this.han(p.factionId)) return false;
+    const live = (f: string | undefined) => !!f && scenario.factions.some((x) => x.id === f && !x.fallen && !x.passive);
+    // すでに君主:国号と称号を史実のものに改める
+    if (p && p.role === "ruler") {
+      const fac = scenario.factions.find((x) => x.id === p!.factionId);
+      if (!fac) return false;
+      if (fac.name !== fd.state) { fac.name = fd.state; fac.title = fd.title; this.c.court.ranks[fac.id] = /皇帝|天王/.test(fd.title) ? "emperor" : /王/.test(fd.title) ? "king" : "lord"; this.c.addNews(`${p.name}が国号を「${fd.state}」と改め、${fd.title}を称しました(史実の建国)`); }
+      st.state = "founded"; st.founded = fac.id; st.faction = fac.id; st.why = `「${fac.name}」の君主(史実の建国の年 ${fd.after}年)`;
+      return true;
+    }
+    // 君主の位を継ぐ(苻堅が苻生を廃して即位するなど)
+    if (p && fd.coup && live(p.factionId) && new RegExp(fd.coup).test(scenario.factions.find((x) => x.id === p!.factionId)?.name ?? "") && this.c.historicSuccession(p.factionId, p.id)) {
+      const fac = scenario.factions.find((x) => x.id === p!.factionId)!;
+      fac.name = fd.state; fac.title = fd.title;
+      this.c.court.ranks[fac.id] = /皇帝|天王/.test(fd.title) ? "emperor" : /王/.test(fd.title) ? "king" : "lord";
+      st.state = "founded"; st.founded = fac.id; st.faction = fac.id; st.why = `「${fac.name}」の君主の位を継いだ(史実の即位 ${fd.after}年)`;
+      this.c.addNews(`${p.name}が${fac.name}の君主の位に就き、${fd.title}を称しました(史実の即位)`);
+      this.c.history?.log("state", `${p.name}が${fac.name}の君主の位を継いだ(歴史の目標:${d.goal})`);
+      return true;
+    }
+    // 拠点の都市:活動地域の、楚・漢でもプレイヤーでもない国の都市(自国の都市を先に)。都でない都市を先に
+    const player = this.c.playerFactionId;
+    const cands = d.region.map((id) => this.c.cities.find((k) => k.id === id)).filter((k): k is NonNullable<typeof k> => !!k && k.kind !== "pass")
+      .filter((k) => { const o = scenario.cityOwners[k.id]; return live(o) && !this.han(o) && o !== player; });
+    const mine = (k: { id: string }) => !!p && scenario.cityOwners[k.id] === p.factionId;
+    const capital = (k: { id: string }) => scenario.factions.some((g) => !g.fallen && this.c.capitalCityOf(g.id)?.id === k.id);
+    cands.sort((x, y) => Number(mine(y)) - Number(mine(x)) || Number(capital(x)) - Number(capital(y)));
+    const base = cands[0];
+    if (!base) {
+      st.state = "blocked";
+      st.why = `活動地域(${d.region.join("・")})に、建国の地がない(楚・漢かプレイヤーの国が持つ。楚・漢・プレイヤーの都市は事件で奪わない)`;
+      return false;
+    }
+    // ゲームにいない人物:拠点の都市の国に登場させる(史実の人物の登場と同じ手順。亡くなっている年なら登場しない)
+    if (!p) {
+      const host = scenario.cityOwners[base.id];
+      p = this.c.court.addHistoricPerson(d.person, host) ?? undefined;
+      if (!p) { st.state = "blocked"; st.why = "史実の没年を過ぎている・記録がないため、登場させられない"; return false; }
+    }
+    if (p.role === "ruler") return false;
+    this.tried[d.person] = day;
+    const nid = this.c.foundState(p.id, base.id, fd.state, fd.title);
+    if (!nid) { st.state = "blocked"; st.why = `${base.name}で建国できなかった`; return false; }
+    // 史実の挙兵の規模まで、建国の地の守備兵を整える
+    const cs = this.c.cityState(base);
+    this.c.cityStates[base.id] = { ...cs, garrison: Math.max(cs.garrison, 12000) };
+    st.state = "founded"; st.founded = nid; st.faction = nid; st.why = `「${fd.state}」を${base.name}で建てた(史実の建国の年 ${fd.after}年)`;
+    this.c.history?.log("state", `${p.name}が史実どおり${base.name}で「${fd.state}」を建てた(歴史の目標:${d.goal})`);
+    return true;
   }
 
   /** 建国・独立:活動地域の拠点で自立する(Campaign.secede。拠点と兵4,000以上が要る)。成れば国号と称号を史実のものにする */

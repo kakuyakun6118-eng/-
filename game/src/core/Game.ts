@@ -343,7 +343,7 @@ export class Game {
           this.showNotice(`${factionById(owner ?? "")?.name ?? "この勢力"}の軍団には命令できません(操作勢力:${factionById(this.playerFactionId)?.name})`);
           return;
         }
-        this.setMode("pick", "移動先を地図の上でタップしてください");
+        this.setMode("pick", "移動先を地図の上でタップしてください(敵の都市・関所をタップすると、そこを攻撃します)");
       },
       onDraw: () => {
         const owner = this.selectedArmy?.state.army.factionId;
@@ -622,6 +622,17 @@ export class Game {
     if (this.battlePrep.visible) return; // 会戦準備画面を開いている間は、地図のタップで選択しない
     // 移動先を選んでいる最中は、タップした地点を目的地にする
     if (this.selectedArmy && this.mode !== "info") {
+      // Version 72:移動先に敵の都市・関所をタップすれば、その拠点を攻撃する経路にする(戦争中の相手なら、着けば攻城戦)
+      const hit = this.mode === "pick" ? this.pick(x, y) : null;
+      if (hit && scenario.cityOwners[hit.city.id] !== this.selectedArmy.state.army.factionId) {
+        const plan = this.campaign.planAttack(this.selectedArmy.state.army.id, hit.city.id);
+        if (plan.route) {
+          this.pendingRoute = plan.route;
+          this.route.show(plan.route);
+          this.setMode("confirm", `${plan.hostile ? "【攻撃】" : ""}${plan.why}。${this.routeSummary(this.selectedArmy.state.army.id, plan.route)}`);
+          return;
+        }
+      }
       const point = this.pickGround(x, y);
       if (!point) return;
       const state = this.selectedArmy.state;
