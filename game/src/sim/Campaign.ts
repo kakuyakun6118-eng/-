@@ -1867,8 +1867,10 @@ export class Campaign {
     const royal = p.role === "ruler" || /后|妃|公主|皇太|夫人|母|世子|太子/.test(p.title);
     const worth = (x: Person) => x.leadership + x.war + x.intelligence + x.politics + (x.role === "ruler" ? 150 : 0);
     const war = this.atWar(holder, me);
-    let pr = war ? 0.3 : 0.65;
-    pr += Math.max(-0.2, Math.min(0.2, this.diplo.amityOf(holder, me) / 200));
+    let pr = war ? 0.4 : 0.7;
+    pr += Math.max(-0.15, Math.min(0.15, this.diplo.amityOf(holder, me) / 200));
+    // 身代金:金に困っている国(蓄えが身代金の5倍より少ない)は応じやすい
+    if (offer === "ransom" && (this.factionStates[holder]?.gold ?? 0) < price * 5) pr += 0.1;
     if (royal) pr -= 0.15;
     if (worth(p) > 300) pr -= 0.1;
     if (offer === "exchange" && swap) pr += Math.max(-0.25, Math.min(0.3, (worth(swap) - worth(p)) / 300)) + 0.1;
