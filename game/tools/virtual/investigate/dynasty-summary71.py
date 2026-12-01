@@ -209,10 +209,11 @@ print(f"| 不合理な長期停滞 | 0件 | {sum(1 for r in N if long_stall(r))}
 print(f"| セーブ・ロードの異常 | 0件 | {sum(1 for r in N if not r['save'].get('ok'))}件 |")
 print(f"| 劉皓の捕縛 | (目標にしない) | {sum(hao_caught(r) for r in N)}回(延べ。{sum(1 for r in N if hao_caught(r))}回の試験で) |")
 
-print('\n### 劉皓が捕らわれた・戦死した回(除外しない)\n')
+print('\n### 劉皓が捕らわれた・戦死した回(除外しない。老衰で亡くなった回は数だけ)\n')
+print(f"- 劉皓が老衰で亡くなった回:{sum(1 for r in N if any(e[2] == 'dead' and e[3] == 'old_age' for e in (r.get('v71') or {}).get('hao', [])))}回\n")
 for r in N:
     h = (r.get('v71') or {}).get('hao', [])
-    ev = [e for e in h if e[2] in ('captured', 'dead')]
+    ev = [e for e in h if e[2] == 'captured' or (e[2] == 'dead' and e[3] != 'old_age')]
     if not ev: continue
     cap = (r.get('v71') or {}).get('captive', [])
     print(f"- {r['_y']}年・{r['_s']}:" + '・'.join(f"{e[0]} {'捕縛' if e[2] == 'captured' else '死去(' + (e[3] or '不明') + ')'}" for e in ev) + (f"。皇族の継承 {len(cap)}回" if cap else "") + ("。国は滅亡" if r.get('fell') else "。国は存続"))
