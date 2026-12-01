@@ -131,4 +131,4 @@
 ## 9. コミット・プッシュ・公開
 
 - ブランチ `claude/3d-history-game-map-design-89xgaa` に、工程ごとにコミットしてプッシュしました。
-- 公開ページ:https://claude.ai/artifact/TQjDQDtrwsxCQDT5eVqhiM
+- 公開ページ:https://claude.ai/artifact/TQjDQDtrwsxCQDT5eVqhiM(この版は公開ページの Version 72。肖像・地形の絵のファイルは前の版のものをそのまま使う)
