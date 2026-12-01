@@ -1914,7 +1914,9 @@ export class Campaign {
       if (!this.cities.some((k) => scenario.cityOwners[k.id] === f)) continue;
       const worth = (id: string) => { const q = personById(id); return q ? q.leadership + q.war + q.intelligence + q.politics + (q.role === "ruler" ? 400 : 0) : 0; };
       const id = ids.sort((a, b) => worth(b) - worth(a))[0];
-      const c = this.spoils.custodyOf(id)!;
+      // 同じ回の前の交換で、すでに放された人・相手もいる(その人は飛ばす)
+      const c = this.spoils.custodyOf(id);
+      if (!c) continue;
       // 交換に出せる人(相手の国の捕虜)がいれば交換、なければ金に余裕があれば身代金
       const swap = this.spoils.custody.find((y) => y.holder === f && y.from === c.holder && y.kind === "captive" && this.personStatus(y.personId) !== "dead");
       const gold = this.factionStates[f]?.gold ?? 0;

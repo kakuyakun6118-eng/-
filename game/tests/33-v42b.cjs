@@ -99,9 +99,16 @@ const { chromium } = require('playwright');
       const lu = c.cities.find(k => k.id === 'luoyang'); c.moveCapital('jin', 'luoyang', '試験');
       c.placement.moveTo(chi.id, variant === 'absent' ? 'changan' : 'luoyang', 'court', '試験'); if (c.postOf(chi.id)) c.cityStates[c.postOf(chi.id).id] = { ...c.cityState(c.cities.find(k => k.id === c.postOf(chi.id).id)), governorId: null };
       c.setRelation('jin', 'han_zhao', 'war');
-      const han = c.armies.filter(x => x.army.factionId === 'han_zhao').sort((x, y) => (y.army.troops.infantry + y.army.troops.cavalry) - (x.army.troops.infantry + x.army.troops.cavalry))[0];
-      han.army.lon = lu.lon - 0.15; han.army.lat = lu.lat; han.status = 'camping'; han.route = null;
-      han.army.troops = variant === 'held' ? { infantry: 800, cavalry: 0, archer: 0 } : { infantry: 70000, cavalry: 25000, archer: 15000 };
+      // Version 72 で前提を変更:304年の漢(劉淵)は軍団が2つ(劉曜軍・鹿蠡王軍)になった(利用者の指示で劉淵の漢を強くした)。
+      // 前の前提:漢の軍団は1つで、その軍団を洛陽のそばに置けば事件の攻め手になった。新しい前提:事件はいちばん大きい漢の軍団で攻めるので、
+      // 「守り切る」の試しでは、漢のすべての軍団を洛陽のそばに置き、兵を少なくする(試しの状況づくりだけを変えた。確かめる中身と基準は同じ)
+      const hans = c.armies.filter(x => x.army.factionId === 'han_zhao').sort((x, y) => (y.army.troops.infantry + y.army.troops.cavalry) - (x.army.troops.infantry + x.army.troops.cavalry));
+      const han = hans[0];
+      for (const [i, x] of hans.entries()) {
+        if (x !== han && variant !== 'held') continue;
+        x.army.lon = lu.lon - 0.15 - i * 0.05; x.army.lat = lu.lat + i * 0.05; x.status = 'camping'; x.route = null;
+        x.army.troops = variant === 'held' ? { infantry: 800, cavalry: 0, archer: 0 } : { infantry: 70000, cavalry: 25000, archer: 15000 };
+      }
       if (variant === 'held') c.cityStates.luoyang = { ...c.cityState(lu), garrison: 40000 };
       const d = h.def('yongjia311'); const n = c.events.length;
       h.records[d.id].status = 'awaiting'; h['resolve'](d, { jin: 'stay', han: 'storm' });
