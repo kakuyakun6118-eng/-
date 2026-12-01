@@ -477,6 +477,184 @@ export const VIRTUAL_EVENTS: HistEventDef[] = [
       return `${list.map((g) => name(g)).join("・")}が使者を送り、${name(f)}に従った(万国来朝)`;
     },
   },
+
+  // ===== Version 71:江南統一と二都回復の道筋(起こる順は決めない。江南統一より先に二都回復が起きてもよい) =====
+  // 褒賞は一度きりで、名声・国の安定・治安・士気(上限100)・守備兵だけ(能力値は上げない。重なっても既存の上限を超えない)
+  {
+    ...base, id: "vh_jingzhou", name: "荊州平定", importance: "major", place: XIANGYANG,
+    persons: ["vh_liu_hao", "vh_xun_jingming"],
+    background: "襄陽・江陵・宛・新野・武昌に加え、長沙・上庸までが楚の旗のもとに入った。",
+    history: "(仮想)劉皓は荊州を一つにまとめ、江南と中原をうかがう基を築く。",
+    cond: "劉皓の国が、荊州の主な都市(襄陽・江陵・宛・新野・武昌・長沙・上庸)をすべて持つ",
+    roles: (x) => ({ f: haoOf(x.c) }),
+    ready: (x, r) => {
+      if (!r.f) return "劉皓の国がない";
+      const ids = ["xiangyang", "jiangling", "wan", "xinye", "wuchang", "changsha", "shangyong"];
+      const miss = ids.filter((id) => owner(id) !== r.f);
+      return ok(!miss.length, `荊州の都市のうち、まだ${miss.map((id) => x.c.cities.find((k) => k.id === id)?.name ?? id).join("・")}を持たない`);
+    },
+    choices: {
+      f: [
+        { id: "settle", label: "荊州の民を安んじ、田を開く", kind: "historic", desc: "国の基を固める。", preview: "国の安定+8、荊州の都市の治安+10" },
+        { id: "navy", label: "江陵・武昌で水軍を整える", kind: "alt", desc: "長江を下る備えをする。", preview: "江陵・武昌の守備兵+2,000(金-6,000)" },
+        { id: "talent", label: "荊州の名士を招く", kind: "bold", desc: "人材を集める。", preview: "劉皓の名声+6、国の安定+3" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const c = x.c, f = r.f!;
+      c.court.chronicle(f, "平定", "荊州を平定する", 2);
+      if (p.f === "settle") {
+        c.court.addStability(f, 8);
+        for (const id of ["xiangyang", "jiangling", "wan", "xinye", "wuchang", "changsha", "shangyong"]) { const k = c.cities.find((y) => y.id === id); if (k && owner(id) === f) c.cityStates[id] = { ...c.cityState(k), order: Math.min(100, (c.cityState(k).order ?? 60) + 10) }; }
+        return "荊州の民が安んじられた";
+      }
+      if (p.f === "navy") {
+        gold(c, f, -6000);
+        for (const id of ["jiangling", "wuchang"]) { const k = c.cities.find((y) => y.id === id); if (k && owner(id) === f) c.cityStates[id] = { ...c.cityState(k), garrison: c.cityState(k).garrison + 2000 }; }
+        return "江陵と武昌で水軍が整えられた";
+      }
+      c.loyalty.addFame("vh_liu_hao", 6);
+      c.court.addStability(f, 3);
+      return "荊州の名士が楚に集まった";
+    },
+  },
+  {
+    ...base, id: "vh_yangtze", name: "長江制覇", importance: "major", place: { name: "武昌", lon: 114.9, lat: 30.4 },
+    persons: ["vh_liu_hao", "vh_wei_tian"],
+    background: "永安から江陵・武昌・尋陽を経て建康・京口まで、長江の要地がすべて楚・漢の手に入った。",
+    history: "(仮想)長江の流れを押さえた劉皓は、江南の水運と兵站を一つにした。",
+    cond: "劉皓の国が、長江に沿う主な都市と拠点(永安・江陵・武昌・尋陽・建康〔建鄴〕・京口)をすべて持つ",
+    roles: (x) => ({ f: haoOf(x.c) }),
+    ready: (x, r) => {
+      if (!r.f) return "劉皓の国がない";
+      const ids = ["yongan", "jiangling", "wuchang", "xunyang", "jiankang", "jingkou"];
+      const miss = ids.filter((id) => owner(id) !== r.f);
+      return ok(!miss.length, `長江の要地のうち、まだ${miss.map((id) => x.c.cities.find((k) => k.id === id)?.name ?? id).join("・")}を持たない`);
+    },
+    choices: {
+      f: [
+        { id: "canal", label: "長江の水運を整える", kind: "historic", desc: "兵糧と物資を流す。", preview: "国の安定+5、全軍の士気+8" },
+        { id: "fleet", label: "長江の艦隊で守りを固める", kind: "alt", desc: "北からの渡河に備える。", preview: "建康・江陵の守備兵+2,500(金-8,000)" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const c = x.c, f = r.f!;
+      c.court.chronicle(f, "長江", "長江を制する", 2);
+      if (p.f === "canal") {
+        c.court.addStability(f, 5);
+        for (const s of c.armies) if (s.army.factionId === f) s.army.morale = Math.min(100, s.army.morale + 8);
+        return "長江の水運が整えられた";
+      }
+      gold(c, f, -8000);
+      for (const id of ["jiankang", "jiangling"]) { const k = c.cities.find((y) => y.id === id); if (k && owner(id) === f) c.cityStates[id] = { ...c.cityState(k), garrison: c.cityState(k).garrison + 2500 }; }
+      return "長江の守りが固められた";
+    },
+  },
+  {
+    ...base, id: "vh_jiangnan", name: "江南統一", importance: "critical", place: { name: "建康", lon: 118.8, lat: 32.0 },
+    persons: ["vh_liu_hao", "vh_han_xuance"],
+    background: "荊州・揚州・江州・湘州・広州・交州・巴蜀が、すべて劉皓の国のもとに入った。",
+    history: "(仮想)劉皓は長江の南を一つにし、北の二都をうかがう。",
+    cond: "劉皓の国(と属国)が、江南の都市(荊州・揚州・江州・湘州・広州・交州・巴蜀の23都市)をすべて持つ",
+    roles: (x) => ({ f: haoOf(x.c) }),
+    ready: (x, r) => {
+      if (!r.f) return "劉皓の国がない";
+      const share = x.c.strategy.jiangnanShare(r.f);
+      return ok(share >= 1, `江南の都市の${Math.round(share * 100)}%を持つ(すべてが必要)`);
+    },
+    choices: {
+      f: [
+        { id: "rest", label: "江南の民を休ませ、国を富ませる", kind: "historic", desc: "北伐の前に力を蓄える。", preview: "国の安定+10、劉皓の名声+10" },
+        { id: "north", label: "北伐の備えを始める", kind: "bold", desc: "宛・襄陽に兵を集める。", preview: "宛・襄陽の守備兵+3,000(金-10,000)" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const c = x.c, f = r.f!;
+      c.court.chronicle(f, "統一", "江南を統一する", 3);
+      c.addNews(`【仮想の歴史】${name(f)}が江南を統一しました`);
+      if (p.f === "rest") {
+        c.court.addStability(f, 10);
+        c.loyalty.addFame("vh_liu_hao", 10);
+        return "江南の民が休められた";
+      }
+      gold(c, f, -10000);
+      for (const id of ["wan", "xiangyang"]) { const k = c.cities.find((y) => y.id === id); if (k && owner(id) === f) c.cityStates[id] = { ...c.cityState(k), garrison: c.cityState(k).garrison + 3000 }; }
+      return "宛と襄陽に北伐の兵が集められた";
+    },
+  },
+  {
+    ...base, id: "vh_beifa", name: "北伐の好機", importance: "major", place: LUOYANG,
+    persons: ["vh_liu_hao", "vh_xun_jingming"],
+    background: "北方は乱れ、二都の守りは手薄になっている。荀景明は、いまこそ洛陽・長安を取り戻すときだと説く。",
+    history: "(仮想)楚・漢の朝廷は、北伐の是非を論じる。",
+    cond: "国家戦略の見積もりで、北伐の好機(西晋の内乱・都の守りの手薄さ・主力の不在など)があり、兵力・補給路・南の守り・攻め取ったあとの維持の条件がそろう",
+    roles: (x) => ({ f: haoOf(x.c) }),
+    ready: (x, r) => {
+      if (!r.f) return "劉皓の国がない";
+      const o = x.c.strategy.hanState[r.f]?.opp;
+      if (!o) return "北伐の好機を見積もっていない(段階1・2のときだけ)";
+      return ok(o.ok, `北伐の好機がない(${o.gates[0] ?? `好機の点${o.score}・要る点${o.need}`})`);
+    },
+    rearm: (picks) => picks.f === "wait",
+    choices: {
+      f: [
+        { id: "generals", label: "諸将に北伐を命じる", kind: "historic", desc: "名将たちに二都への道を開かせる。", preview: "二都に近い2軍団(君主の軍団を除く)が北へ進む(進軍)。全軍の士気+5" },
+        { id: "royal", label: "劉皓みずから北伐する(親征)", kind: "bold", desc: "天子の旗を北へ。", preview: "君主の軍団が北へ進む(進軍)。劉皓の名声+5" },
+        { id: "wait", label: "時を待つ", kind: "alt", desc: "江南を固めることを先にする。", preview: "何もしない(1年後に、また好機を論じる)" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const c = x.c, f = r.f!;
+      const o = c.strategy.hanState[f]?.opp;
+      const to = o?.target === "changan" ? CHANGAN : LUOYANG;
+      if (p.f === "wait") return "北伐は見送られた(江南を先に固める)";
+      c.court.chronicle(f, "北伐", `北伐の好機に、${to.name}への北伐を決める`, 2);
+      if (p.f === "royal") {
+        const ruler = c.rulerOf(f);
+        const s = ruler ? c.armies.find((y) => y.army.factionId === f && y.army.commanderId === ruler.id && y.status !== "fighting") : undefined;
+        const rt = s ? c.planRoute(s.army.id, to) : null;
+        if (s && rt) c.orderMove(s.army.id, rt);
+        c.loyalty.addFame("vh_liu_hao", 5);
+        return s && rt ? `${ruler!.name}みずから${to.name}へ向かった` : "君主の軍団が動けず、北伐は諸将に任された";
+      }
+      const ruler = c.rulerOf(f);
+      let k = 0;
+      for (const s of c.armies.filter((y) => y.army.factionId === f && y.status !== "fighting" && y.army.commanderId !== ruler?.id).sort((a, b) => Math.hypot(a.army.lon - to.lon, a.army.lat - to.lat) - Math.hypot(b.army.lon - to.lon, b.army.lat - to.lat)).slice(0, 2)) {
+        const rt = c.planRoute(s.army.id, to);
+        if (rt) { c.orderMove(s.army.id, rt); k++; }
+      }
+      for (const s of c.armies) if (s.army.factionId === f) s.army.morale = Math.min(100, s.army.morale + 5);
+      return `${k}軍団が${to.name}へ向かった`;
+    },
+  },
+  {
+    ...base, id: "vh_erdu", name: "二都回復", importance: "critical", place: LUOYANG,
+    persons: ["vh_liu_hao", "vh_ma_xuan"],
+    background: "後漢の都 洛陽と、前漢の都 長安が、ともに劉氏の手に戻った。",
+    history: "(仮想)宣帝の子孫が、漢の二つの都を取り戻す。",
+    cond: "劉皓の国が、洛陽と長安をともに持つ(江南統一の前でもよい)",
+    roles: (x) => ({ f: haoOf(x.c) }),
+    ready: (_x, r) => ok(!!r.f && owner("luoyang") === r.f && owner("changan") === r.f, `洛陽(${name(owner("luoyang"))})・長安(${name(owner("changan"))})の両方が要る`),
+    choices: {
+      f: [
+        { id: "shrine", label: "二都の宗廟を祀り、天下に告げる", kind: "historic", desc: "漢の正統を示す。", preview: "劉皓の名声+12、国の安定+10" },
+        { id: "garrison", label: "二都の守りを固める", kind: "alt", desc: "取り戻した都を保つ。", preview: "洛陽・長安の守備兵+3,000(金-12,000)" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const c = x.c, f = r.f!;
+      c.court.chronicle(f, "回復", "二都(洛陽・長安)を回復する", 3);
+      c.addNews(`【仮想の歴史】${name(f)}が洛陽と長安の二都を回復しました`);
+      if (p.f === "shrine") {
+        c.loyalty.addFame("vh_liu_hao", 12);
+        c.court.addStability(f, 10);
+        return "二都の宗廟が祀られた";
+      }
+      gold(c, f, -12000);
+      for (const id of ["luoyang", "changan"]) { const k = c.cities.find((y) => y.id === id); if (k) c.cityStates[id] = { ...c.cityState(k), garrison: c.cityState(k).garrison + 3000 }; }
+      return "二都の守りが固められた";
+    },
+  },
 ];
 
 /** 官職に任命する:定員がいっぱいなら、いまその官職にいる人を外してから任命する */

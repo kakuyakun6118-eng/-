@@ -1732,6 +1732,7 @@ export class Campaign {
         this.history.monthly();
         this.nomads.monthly();
         this.empire.monthly();
+        this.eraCityNames();
         if (this.calendar().month === 1) this.chronicle.yearly();
         if (this.playerFactionId !== null && (d + 1) % 360 === 210) this.court.aiYearly();
       }
@@ -1919,11 +1920,65 @@ export class Campaign {
       const st = this.personStatus(ruler.id);
       if (st === "captured" || st === "protected") {
         const holder = this.spoils.custodyOf(ruler.id)?.holder ?? null;
+        // Version 71:宣帝の血統の国は、君主が捕らわれても、都市と皇族が残っていれば皇族が国を継ぐ(すぐに滅びない)
+        if (this.captiveSuccession(f.id, ruler, holder)) continue;
         this.fallFaction(f.id, ruler, holder);
       } else if (st === "dead") {
         this.succeedRuler(f.id, ruler);
       }
     }
+  }
+
+  /**
+   * Version 71:君主が捕らわれたときの皇族の継承(仮想シナリオの宣帝の血統の国だけ)。
+   * 国に都市(関所を除く)が残り、捕らわれていない宣帝の血統の皇族がいれば、その人が君主になる(皇太子が先)。
+   * 捕らわれた君主は、捕虜のまま臣下の身分になる(解き放たれれば国に戻る。明の土木の変の英宗と景泰帝のように)。
+   * 捕縛そのものは無効にしない(強制の脱出・瞬間移動はしない)。継げる皇族がいなければ、これまでどおり国は滅びる
+   */
+  private captiveSuccession(factionId: string, old: Person, holder: string | null): boolean {
+    if (!scenario.virtual || old.bloodline !== "xuandi") return false;
+    if (!this.cities.some((c) => c.kind !== "pass" && scenario.cityOwners[c.id] === factionId)) return false;
+    const order = this.court.successionOrder(factionId, old.id)
+      .filter((o) => o.p.bloodline === "xuandi" && !o.reason.startsWith("有力な武将") && this.personStatus(o.p.id) === "active" && !this.spoils.custodyOf(o.p.id));
+    const heir = order[0]?.p;
+    if (!heir) return false;
+    const f = scenario.factions.find((x) => x.id === factionId)!;
+    this.court.designateHeir(factionId, heir.id);
+    const next = this.court.succeed(factionId, old, "捕縛") ?? heir;
+    this.setRole(old.id, "general");
+    this.setRole(next.id, "ruler");
+    f.ruler = next.name;
+    this.dynasty.rulers[factionId] = next.name;
+    this.renameForRuler(f, old.name, next.name);
+    const by = holder ? factionName(holder) : "敵";
+    this.addNews(`${f.name}の君主${old.name}が${by}に捕らわれ、${next.name}が国を継ぎました(${old.name}は捕虜のまま)`);
+    this.loyalty.addFame(next.id, 5);
+    this.loyalty.reevaluate(factionId, `君主${old.name}の捕縛と、${next.name}の継承`);
+    this.loyalty.noteRulerChange(factionId);
+    this.court.resolveClaim();
+    this.court.chronicle(factionId, "捕縛", `${old.name}が${by}に捕らわれ、${next.name}が即位`, 3);
+    (this.dynasty.captive ??= []).push({ day: Math.floor(this.day), date: this.dateText(), factionId, ruler: old.id, heir: next.id, holder });
+    this.history?.log("ruler", `${f.name}:${old.name}の捕縛により${next.name}が即位`);
+    return true;
+  }
+  /** Version 71:君主の捕縛による継承の記録 */
+  captiveLog(): NonNullable<DynastySave["captive"]> { return this.dynasty.captive ?? []; }
+
+  /**
+   * Version 71:年代に応じた都市の名(同じ都市を二重に登録しない。名前だけを変える)。
+   * 建鄴は、313年に愍帝 司馬鄴の諱を避けて建康と改められた(『晋書』地理志)。仮想シナリオ「炎漢再興」(304年に建鄴の名で始まる)だけ
+   */
+  eraCityNames(): void {
+    if (scenario.id !== "s304v") return;
+    const k = this.cities.find((c) => c.id === "jiankang");
+    if (!k) return;
+    const y = this.calendar().year;
+    const want = y >= 313 ? { name: "建康", reading: "けんこう" } : { name: "建鄴", reading: "けんぎょう" };
+    if (k.name === want.name) return;
+    const was = k.name;
+    k.name = want.name;
+    (k as { reading?: string }).reading = want.reading;
+    if (y >= 313 && was === "建鄴") this.addNews(`建鄴が建康と改められました(晋の愍帝 司馬鄴の諱を避けるため)`);
   }
 
   /** 候補の順位:1.史実の独立者・後継者(表の順) 2.同じ姓の一族 3.統率・魅力・武力の高い人 */
@@ -2460,7 +2515,7 @@ export class Campaign {
       const f = scenario.factions.find((y) => y.id === id);
       if (f) f.color = col;
     }
-    this.dynasty = { added: d.added.map((f) => ({ ...f })), fallen: { ...d.fallen }, roles: { ...d.roles }, rulers: { ...d.rulers }, names: { ...(d.names ?? {}) }, colors: { ...(d.colors ?? {}) } };
+    this.dynasty = { added: d.added.map((f) => ({ ...f })), fallen: { ...d.fallen }, roles: { ...d.roles }, rulers: { ...d.rulers }, names: { ...(d.names ?? {}) }, colors: { ...(d.colors ?? {}) }, captive: [...(d.captive ?? [])] };
   }
 
   /** 君主の役を戻す(spoils が人物の所属を戻したあとに呼ぶ) */

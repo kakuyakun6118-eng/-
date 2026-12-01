@@ -14,13 +14,17 @@ const fs = require('fs');
   await p.goto('file://' + html + '#s=s304v&observe=1' + (seed ? '&seed=' + encodeURIComponent(seed) : '')); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 });
   const t0 = Date.now();
   const hmode = process.env.HMODE || '';
-  const res = await p.evaluate(({ years, seed, mode, hmode }) => {
+  const hstrat = process.env.HSTRAT || '';
+  const res = await p.evaluate(({ years, seed, mode, hmode, hstrat }) => {
     const g = window.__goko, c = g.campaign, D = window.__gokoData, V = window.__gokoVirtual; c.speed = 0;
     const observe = !!g.observe;
     if (!observe) { if (seed && window.__gokoSeed) window.__gokoSeed(seed); g.changeSettings({ playerFactionId: 'silla', historyMode: hmode || 'normal' }); }
     else g.changeSettings({ historyMode: hmode || 'normal' });
     const F = 'chu', K = ['leadership', 'war', 'intelligence', 'politics', 'charisma'];
     if (mode === 'noHan') { const cf = D.scenario.factions.find((f) => f.id === F); cf.passive = true; }
+    // Version 71:国家戦略の比べる試験(A Version 70 の従来の戦略/B 江南統一のあとで北伐/C 江南統一を優先しつつ好機に二都回復。既定は C)
+    if (hstrat && c.strategy.hanMode !== undefined) c.strategy.hanMode = hstrat;
+    const haoLog = []; let haoSt = c.personStatus('vh_liu_hao'); let haoDeadDay = null;
     // Version 70 の史実の再現の試験:B 楚・漢は荊州の周辺だけで動く/E 楚・漢がいない(楚の都市は西晋に戻し、楚の人物は世にいない)
     if (mode === 'jingzhou') c.strategy.testOnlyCities = new Set(['xiangyang', 'jiangling', 'wan', 'wuchang', 'xinye', 'changsha', 'shangyong', 'yongan', 'runan']);
     if (mode === 'noChu') { for (const k of c.cities) if (D.scenario.cityOwners[k.id] === F) D.scenario.cityOwners[k.id] = 'jin'; for (const x of D.persons.filter((x) => x.factionId === F)) { x.factionId = ''; if (c.personStatus(x.id) !== 'dead') c.court.kill(x.id, 'illness', '試験:楚・漢のいない世界'); } const cf = D.scenario.factions.find((f) => f.id === F); cf.fallen = true; cf.passive = true; }
@@ -44,6 +48,7 @@ const fs = require('fs');
       if (mode === 'killHao' && c.day - d0 >= 720 && c.personStatus('vh_liu_hao') !== 'dead') c.court.kill('vh_liu_hao', 'illness', '試験:劉皓が早く亡くなる');
       if (mode === 'killFounders' && c.day - d0 >= 1800 && !out.foundersKilled) { out.foundersKilled = true; for (const x of D.persons.filter((x) => x.id.startsWith('vh_') && !x.bloodline && c.personStatus(x.id) !== 'dead')) c.court.kill(x.id, 'illness', '試験:功臣が全員亡くなる'); }
       // 毎月:君主の交代と、その前後の国力(交代の月と12か月後)
+      { const hs = c.personStatus('vh_liu_hao'); if (hs !== haoSt) { haoLog.push([c.dateText(), haoSt, hs, hs === 'dead' ? (c.court.causeOf?.('vh_liu_hao')?.cause ?? '') : '']); if (hs === 'dead' && haoDeadDay === null) haoDeadDay = Math.floor(c.day); haoSt = hs; } }
       const r = c.rulerOf(F); const rn = r ? r.id : null;
       if (rn !== lastRuler) { const pw = power(); out.rulers.push([c.dateText(), r?.name ?? null, r ? K.map((k) => r[k]).join('/') : '', r?.bloodline ?? '', r ? (r.traits ?? []).join('・') : '']); if (lastRuler) pendingSucc.push({ at: m, date: c.dateText(), to: r?.name ?? null, before: pw }); lastRuler = rn; }
       for (const ps of pendingSucc) if (!ps.after && m - ps.at >= 12) { ps.after = power(); out.succession.push(ps); }
@@ -77,6 +82,8 @@ const fs = require('fs');
     out.stallCount = (c.strategy.stallLog?.[F] ?? []).length;
     // Version 70:段階的な国家戦略(段階・経路)と停滞の検知の記録、皇帝の即位の年
     out.hanPhase = c.strategy.hanPhase ? c.strategy.hanPhase(F) : null;
+    // Version 71:江南統一・二都回復の記録(達成の日)・北伐の好機・親征・劉皓の捕縛と死・君主の捕縛による継承
+    { const hst = c.strategy.hanState?.[F] ?? {}; out.v71 = { mode: c.strategy.hanMode ?? 'A', d0, marks: hst.marks ?? {}, oppCount: hst.oppCount ?? 0, oppFirst: hst.oppFirst ?? null, royalCampaigns: hst.royalCampaigns ?? 0, captive: c.captiveLog ? c.captiveLog() : [], hao: haoLog, haoDeadDay, jiangnanShare: c.strategy.jiangnanShare ? c.strategy.jiangnanShare(F) : null, roles: Object.values(hst.roles ?? {}) }; }
     out.hanStall = (c.strategy.hanStallLog?.[F] ?? []).map((e) => ({ date: e.date, phase: e.phase, kinds: e.kinds, rest: e.rest, actions: e.actions, cities: e.cities }));
     out.phaseLog = (c.strategy.log ?? []).filter((l) => l.factionId === F && /国家戦略の段階|漢室再興の使命:西晋に宣戦/.test(l.text)).map((l) => l.date + ' ' + l.text.slice(0, 120));
     // Version 70:歴史の事件の7つの状態と原因、史実の重要人物の目標の状態
@@ -115,7 +122,7 @@ const fs = require('fs');
     out.houses = new Set(blood.map((x) => ct.houseOf?.(x.id) ?? '宗家')).size;
     out.types9 = (ct.emperors ?? []).filter((r) => r.factionId === F).map((r) => r.type);
     return out;
-  }, { hmode, years: +years, seed, mode });
+  }, { hmode, hstrat, years: +years, seed, mode });
   res.seed = seed; res.years = +years; res.mode = mode ?? null; res.sec = Math.round((Date.now() - t0) / 1000); res.errs = errs;
   fs.writeFileSync(outp, JSON.stringify(res));
   console.log(JSON.stringify({ seed, years, sec: res.sec, survived: res.final.survived, cities: res.final.cities, max: res.maxCities, emperors: res.emperors.length, errs: errs.length }));

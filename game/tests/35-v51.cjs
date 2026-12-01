@@ -167,8 +167,12 @@ const { chromium, devices } = require('playwright');
 
   // ---- 15. AIが帰城・結合を使う(自然な進行で) ----
   const ai = [];
+  // Version 71:実時間とゲーム内の時間を分ける。前の版は、ページを開いてから c.speed = 0 にするまで、実時間で時間が進み(既定の速さ1)、
+  // その長さがパソコンの負荷で変わったため、始まりの状態が回ごとに違った(Version 70 の全テストの同時実行で、383年の軍団結合が0回になった)。
+  // いまは観戦のモード(observe=1:読み込み直後の実時間の進行を止める)と、決まった乱数の種で開く。確かめる中身(帰城1回以上・結合1回以上・
+  // 不整合なし・首都を空にしない)は変えていない
   for (const [sc, player, years] of [['s317', 'jin', 3], ['s383', 'jin', 3]]) {
-    const q = await open(sc); await q.evaluate(helpers);
+    const q = await open(`${sc}&observe=1&seed=t35-${sc}`); await q.evaluate(helpers);
     ai.push(await q.evaluate(([player, years]) => { const H = window.__h, g = H.g(), c = H.c(); c.speed = 0; g.changeSettings({ playerFactionId: player });
       const bad = []; for (let m = 0; m < years * 12; m++) { H.run(30); for (const x of H.invariants()) if (!bad.includes(x)) bad.push(x); }
       const log = c.armyOpsLog.filter(x => x.ai); const count = (k) => log.filter(x => x.kind === k).length;

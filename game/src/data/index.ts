@@ -174,11 +174,18 @@ for (const file of portraitManifest.files as string[]) {
   list.push({ year: m[2] ? Number(m[2]) : -Infinity, file });
   portraitFiles.set(m[1], list);
 }
-/** その人物の肖像の場所。シナリオの開始年以前で、いちばん新しい年の絵を選ぶ(無ければ undefined) */
+/**
+ * Version 71:肖像の年代の差分(<人物ID>@<年>)を選ぶ年。ゲームの進んだ年(シナリオの開始年より前にはしない)。
+ * 皇帝に即位した人物は、即位のあとの年代の絵(いちばん新しい年の絵。例:拓跋珪@409 は道武帝の姿)を使う。main.ts が設定する
+ */
+let portraitYear: ((personId: string) => number) | null = null;
+export function setPortraitYear(fn: ((personId: string) => number) | null): void { portraitYear = fn; }
+/** その人物の肖像の場所。選ぶ年(既定はシナリオの開始年)以前で、いちばん新しい年の絵を選ぶ(無ければ undefined) */
 export function portraitOf(personId: string): string | undefined {
   const list = portraitFiles.get(personId);
   if (!list) return ageOnlyVariant(personId, "prime");
-  const best = list.filter((x) => x.year <= scenario.year).sort((a, b) => b.year - a.year)[0];
+  const y = portraitYear ? portraitYear(personId) : scenario.year;
+  const best = list.filter((x) => x.year <= y).sort((a, b) => b.year - a.year)[0];
   return best ? portraitUrl.get(best.file) ?? `portraits/${best.file}` : undefined;
 }
 

@@ -75,6 +75,7 @@ export class HistoryAgents {
       // 建国・独立の意思決定:君主でなく、活動地域に拠点(太守・居所の都市)と兵4,000以上があれば、自立して国を建てる(1年に1度まで)
       if (a.found && d.found && year >= d.found.after && p.role !== "ruler" && day - (this.tried[d.person] ?? -9999) >= 360) this.tryFound(d, p.id, day);
     }
+    if (a.diplomacy && scenario.virtual) this.survivalDiplomacy(day);
     // 史実に沿った外交:目標の相手でない国との2年以上の戦争は、停戦して目標に集中する(年に1度)
     if (a.diplomacy) for (const [f, g] of Object.entries(this.goals)) {
       if (f === this.c.playerFactionId) continue;
@@ -85,6 +86,32 @@ export class HistoryAgents {
         if (h.id === this.c.playerFactionId) { this.c.propose(f, "peace"); continue; }
         const r = this.c.diplo.act(f, h.id, "ceasefire");
         this.c.strategy.note(f, `歴史の目標(${g.people.join("・")})に集中するため、${h.name}との戦争をやめる(停戦:${r.ok ? "成った" : "断られた"})`);
+      }
+    }
+  }
+
+  /**
+   * Version 71:建国期の史実の国の存続の外交(史実重視・歴史改変)。史実の建国者が君主の小さな国(都市4つまで)が、2倍以上強い国と
+   * 半年以上戦っていれば、3か月に1度、停戦を申し入れる(相手が受けるかは外交の仕組みのまま。強制しない)。
+   * Version 70 の試験Eで、劉淵の漢が306年に西晋に滅ぼされ、後の前趙・後趙の事件の前提が失われたため
+   */
+  private survivalDiplomacy(day: number): void {
+    for (const d of AGENTS) {
+      const st = this.status[d.person];
+      if (!st || (st.state !== "active" && st.state !== "founded")) continue;
+      const p = personById(d.person);
+      if (!p || p.role !== "ruler" || this.c.personStatus(p.id) !== "active") continue;
+      const f = p.factionId;
+      if (f === this.c.playerFactionId || this.han(f)) continue;
+      const mine = this.c.cities.filter((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === f).length;
+      if (!mine || mine > 4) continue;
+      const myPow = this.c.strategy.strengthOf(f);
+      for (const h of scenario.factions) {
+        if (h.id === f || h.fallen || !this.c.atWar(f, h.id) || this.han(h.id) || h.id === this.c.playerFactionId) continue;
+        if (this.c.strategy.strengthOf(h.id) < myPow * 2 || Math.min(this.c.relationAge(f, h.id), day) < 180) continue;
+        if ((day + f.length) % 90 !== 0) continue;
+        const r = this.c.diplo.act(f, h.id, "ceasefire");
+        this.c.strategy.note(f, `建国期の国を保つため、強大な${h.name}に停戦を申し入れる(${r.ok ? "成った" : "断られた"})`);
       }
     }
   }

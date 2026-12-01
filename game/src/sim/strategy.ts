@@ -201,7 +201,25 @@ const HAN_PLAN = hanPlanData as unknown as {
   mission: { needRatio: number; needWhenJinBusy: number; remnantCities: number; remnantRatio: number; remnantReach: number; garrisonWeight: number };
   army: { hoardMonths: number; extraArmies: number };
   stall: { goalYears: number; militaryYears: number; devYears: number; repeatFails: number; blacklistYears: number; truceYears: number; recoveryTroops: number };
+  // Version 71:江南統一・二都回復・優先度・北伐の好機・親征の判断・戦略の比べ
+  phase2North: { label: string; goal: string };
+  jiangnan: Record<string, string[] | string>;
+  keyCities: { ids: string[] };
+  yangtze: { ids: string[] };
+  frontierKm: number;
+  routesV70: Record<string, { name: string; cities: string[] }[]>;
+  north: { label: string; routes: { name: string; cities: string[]; capital: string; needs?: string[] }[] };
+  priority: { defense: number; jingzhou: number; jiangnan: number; twoCapitals: number; twoCapitalsMax: number; restore: number; north: number; far: number; farKm: number };
+  opportunity: { threshold: number; cautiousPlus: number; boldMinus: number; points: Record<string, number>; needPower: number; needHold: number; supplyKm: number; southGuard: number; bothPower: number };
+  campaign: { minRatio: number; safeRatio: number; maxDays: number; retreatKm: number; capitalDanger: number };
+  modes: { default: string };
 };
+/** Version 71:江南統一の対象の都市(州ごとの一覧を合わせたもの。重なりは1つに) */
+const JIANGNAN = [...new Set(Object.entries(HAN_PLAN.jiangnan).filter(([k]) => !k.startsWith("_")).flatMap(([, v]) => v as string[]))];
+/** Version 71:国家戦略の比べ(A Version 70 の従来の戦略/B 江南統一を終えてから北伐/C 江南統一を優先しつつ、好機があれば二都回復) */
+export type HanMode = "A" | "B" | "C";
+/** Version 71:北伐の好機(月に1度の評価) */
+export interface HanOpportunity { score: number; need: number; factors: string[]; gates: string[]; target: string; route: string; priority: number; ok: boolean }
 export const HAN_PHASES = HAN_PLAN.phases;
 /** 楚・漢の国家戦略の状態(Version 70。セーブに残る) */
 export interface HanState {
@@ -224,6 +242,16 @@ export interface HanState {
   bestPop?: number; bestCulture?: number; bestPrestige?: number;
   /** 西晋が属国になった日(禅譲の判断) */
   jinVassalDay?: number;
+  /** Version 71:北伐の好機(いま)・好機の回数・最初の日・西晋の最大の力・好機の相手の君主の記録・軍団の役割・親征の回数・君主 */
+  opp?: HanOpportunity | null;
+  oppCount?: number; oppFirst?: number;
+  jinPeak?: number;
+  rulerSeen?: Record<string, { id: string; day: number }>;
+  roles?: Record<string, string>;
+  royalCampaigns?: number;
+  rulerId?: string;
+  /** 江南統一・二都回復などの達成の日(記録。長期試験の集計) */
+  marks?: Record<string, number>;
 }
 /** 停滞の検知の記録(Version 70) */
 export interface HanStallEntry { day: number; date: string; phase: number; kinds: string[]; rest: string | null; actions: string[]; cities: number }
@@ -239,6 +267,8 @@ export class StrategyAi {
   hanStallLog: Record<string, HanStallEntry[]> = {};
   /** 試験用(Version 70 の史実の再現の試験B):楚・漢が攻めてよい都市(荊州の周辺だけで動く)。null なら制限なし。セーブには残さない */
   testOnlyCities: Set<string> | null = null;
+  /** Version 71:国家戦略の比べる試験(A・B・C)。正式に採用するのは C。セーブには残さない */
+  hanMode: HanMode = (HAN_PLAN.modes.default as HanMode) ?? "C";
   /** 試験の制限の中で、その国を攻めてよいか */
   private hanMayTarget(f: string, g: string): boolean {
     if (!this.testOnlyCities || !this.hanType(f)) return true;
@@ -440,8 +470,11 @@ export class StrategyAi {
         // (首都のすぐそば20km以内は、包囲の中を抜けるので避けられない。そこで捕まるおそれは、移動の処理が受け持つ)
         let safe: City | undefined;
         let path: ReturnType<Campaign["pathBetween"]> = null;
-        for (const m of mine.filter((x) => x.id !== cap.id && x.kind !== "pass" && foeDist(x) > 150 && foeDist(x) > foeDist(cap) + 60)
-          .sort((x, y) => cityLevelOf(y) - cityLevelOf(x) || foeDist(y) - foeDist(x))) {
+        // Version 71(楚・漢):遠すぎる所(Version 70 の M7:襄陽から姑臧へ)へは逃げない。格・敵からの遠さに加え、首都からの近さを重んじる
+        const hanEvac = scenario.virtual && !!this.hanType(f) && this.hanMode !== "A";
+        const evacKey = (x: City): number => hanEvac ? cityLevelOf(x) * 120 + Math.min(foeDist(x), 500) * 0.3 - distanceKm(cap, x) * 0.6 : 0;
+        for (const m of mine.filter((x) => x.id !== cap.id && x.kind !== "pass" && foeDist(x) > 150 && foeDist(x) > foeDist(cap) + 60 && (!hanEvac || distanceKm(cap, x) < 700))
+          .sort((x, y) => hanEvac ? evacKey(y) - evacKey(x) : cityLevelOf(y) - cityLevelOf(x) || foeDist(y) - foeDist(x))) {
           const pth = this.c.pathBetween(cap, m);
           if (!pth || pth.points.some((pt) => distanceKm(pt, cap) > 20 && hostile.some((o) => distanceKm(o.army, pt) < 30))) continue;
           safe = m;
@@ -555,15 +588,183 @@ export class StrategyAi {
     const own = jz.filter((id) => scenario.cityOwners[id] === f).length;
     return own >= Math.min(jz.length, 6) || core >= 0.18 ? 2 : 1;
   }
-  /** 段階の名前(画面・記録用) */
+  /** 段階の名前(画面・記録用)。Version 71:段階2は、江南をほぼ収めたあと「二都回復と北伐」になる。戦略Aは Version 70 の「中原進出」 */
   hanPhaseLabel(f: string): string | null {
     const ph = this.hanPhase(f);
+    if (ph === 2 && this.hanMode === "A") return "中原進出";
+    if (ph === 2 && this.hanSub(f) === "north") return HAN_PLAN.phase2North.label;
     return ph ? HAN_PLAN.phases[String(ph)]?.label ?? null : null;
   }
+  /** Version 71:江南統一の対象の都市(地図にあるもの) */
+  jiangnanCities(): City[] {
+    return this.c.cities.filter((k) => JIANGNAN.includes(k.id));
+  }
+  /** Version 71:江南の都市のうち、自国・属国が持つ割合 */
+  jiangnanShare(f: string): number {
+    const js = this.jiangnanCities();
+    if (!js.length) return 0;
+    return js.filter((k) => { const o = scenario.cityOwners[k.id]; return o === f || (!!o && this.c.diplo.overlord[o] === f); }).length / js.length;
+  }
+  isJiangnan(cityId: string): boolean { return JIANGNAN.includes(cityId); }
+  /** Version 71:段階2の中の目標:江南統一(江南の85%を収めるまで)か、二都回復と北伐か(戦略A では使わない) */
+  hanSub(f: string): "jiangnan" | "north" {
+    return this.jiangnanShare(f) >= 0.85 ? "north" : "jiangnan";
+  }
+  /** Version 71:いまの北伐の好機(戦略C。戦略Bは江南統一のあとの北伐の計画) */
+  hanOpportunity(f: string): HanOpportunity | null {
+    const o = this.hanState[f]?.opp;
+    return o && o.ok ? o : null;
+  }
+  /** Version 71:二都回復・北伐の目標が有効か(戦略C は好機・江南のあと、戦略B は江南のあとだけ、戦略A は従来どおり) */
+  private northActive(f: string): boolean {
+    const ph = this.hanPhase(f);
+    if (this.hanMode === "A" || ph >= 3) return true;
+    if (ph === 2 && this.hanSub(f) === "north") return true;
+    return this.hanMode === "C" && !!this.hanOpportunity(f);
+  }
+  /** Version 71:国家目標の優先度(指示書の表)。攻撃の目標の重みは 優先度÷90 */
+  hanPriority(f: string, city: City, nearestMine: number): { value: number; label: string } {
+    const P = HAN_PLAN.priority;
+    if (!this.hanType(f) || this.hanMode === "A" || !scenario.virtual) return { value: P.jiangnan, label: "" };
+    const ph = this.hanPhase(f);
+    const cap = this.capitalOf(f);
+    if (cap && distanceKm(cap, city) < 150) return { value: P.defense, label: "本土防衛" };
+    if (HAN_PLAN.jingzhou.includes(city.id)) return { value: P.jingzhou, label: "荊州の安定" };
+    if (this.isJiangnan(city.id)) return { value: P.jiangnan, label: "江南統一" };
+    const opp = this.hanState[f]?.opp;
+    const north = HAN_PLAN.north.routes.find((r) => r.cities.includes(city.id));
+    if (north && this.northActive(f)) return { value: opp?.ok ? opp.priority : P.twoCapitals, label: "二都回復" };
+    if (this.hanRemnantCity(f, city.id)) return { value: P.restore, label: "漢王朝再興" };
+    if (ph <= 2) {
+      if (nearestMine > P.farKm) return { value: P.far, label: "遠方への遠征" };
+      // 前線の好機:すでに戦争の相手で、自国の都市から250km以内の都市(敵の弱りに乗じる。遠征ではない)
+      const o = scenario.cityOwners[city.id];
+      if (this.hanMode === "C" && nearestMine <= 250 && o && this.c.atWar(f, o)) return { value: P.twoCapitals, label: "前線の好機" };
+      return { value: P.north, label: "北方の領土拡大" };
+    }
+    return { value: P.jiangnan, label: "" };
+  }
+  /**
+   * Version 71:江南統一が条約で止まっているか:自国のものでない江南の都市の持ち主が、すべて同盟・不可侵・属国の関係
+   * (条約は期限まで守る)。このあいだは、ふつうの北方の領土拡大(優先度50)に宣戦してよい(何もしない停滞を避ける)
+   */
+  jiangnanBlocked(f: string): boolean {
+    const owners = new Set(this.jiangnanCities().map((k) => scenario.cityOwners[k.id]).filter((o): o is string => !!o && o !== f && this.c.diplo.overlord[o] !== f));
+    if (!owners.size) return false;
+    return [...owners].every((o) => ["alliance", "nonaggression", "vassal"].includes(this.c.relationOf(f, o)) || this.c.diplo.overlord[f] === o);
+  }
+  /** Version 71:楚・漢が宣戦してよい相手か(戦略B・C の段階1・2:江南の都市を持つ国・二都回復の相手・攻めてきた国だけ。江南が条約で止まっていれば北方も) */
+  hanAllowsWar(f: string, g: string): boolean {
+    if (!scenario.virtual || !this.hanType(f) || this.hanMode === "A") return true;
+    if (this.hanPhase(f) >= 3) return true;
+    if (this.jiangnanBlocked(f)) return true;
+    const theirs = this.citiesOf(g);
+    if (theirs.some((k) => this.isJiangnan(k.id))) return true;
+    if (this.northActive(f) && theirs.some((k) => HAN_PLAN.north.routes.some((r) => r.cities.includes(k.id)))) return true;
+    if (g === "jin" && this.jinAlive()) return this.northActive(f);
+    return false;
+  }
+
+  /**
+   * Version 71:北伐の好機の評価(月に1度)。洛陽・長安の経路ごとに、相手の弱り(西晋の内乱・八王の乱による力の低下・北方の国々の相互の戦争・
+   * 都の守備兵の減少・主力の不在・反乱・君主の交代)を点にし、必ずそろえる条件(兵力・補給路・南の守り・攻め取ったあとの維持)を確かめる。
+   * 都の歴史の重みだけでは動かない(条件を満たさなければ好機とみない)
+   */
+  private evalNorth(f: string, st: HanState, day: number): HanOpportunity | null {
+    const O = HAN_PLAN.opportunity, P = HAN_PLAN.priority;
+    const mine = this.citiesOf(f).filter((k) => k.kind !== "pass");
+    if (!mine.length) return null;
+    const pol = this.c.court.policyOf?.(f);
+    const need = O.threshold + (pol && pol.expansion <= 0.3 ? O.cautiousPlus : 0) - (pol && pol.expansion >= 0.7 ? O.boldMinus : 0);
+    const myArmies = this.c.armies.filter((x) => x.army.factionId === f);
+    const mobile = myArmies.reduce((n, x) => n + this.armyPower(x), 0);
+    const cap = this.capitalOf(f);
+    const home = this.c.cities.filter((k) => ["xiangyang", "jiangling", "wan", "xinye", "wuchang"].includes(k.id) && scenario.cityOwners[k.id] === f);
+    const homeRate = home.length ? home.reduce((n, k) => n + this.c.cityState(k).garrison / Math.max(1, garrisonCap(k)), 0) / home.length : 0;
+    const capSafe = !cap || this.capitalDanger(f, cap).level < 0.6;
+    let best: HanOpportunity | null = null;
+    for (const r of HAN_PLAN.north.routes) {
+      if (r.needs && !r.needs.every((id) => scenario.cityOwners[id] === f)) continue;
+      const city = this.c.cities.find((k) => k.id === r.capital);
+      const holder = city ? scenario.cityOwners[city.id] : undefined;
+      if (!city || !holder || holder === f || this.c.diplo.overlord[holder] === f || !this.isLive(holder)) continue;
+      const factors: string[] = [];
+      let score = 0;
+      const add = (k: string, ok: boolean, label: string): void => { if (ok) { score += O.points[k] ?? 0; factors.push(label); } };
+      const jinWar = this.jinAlive() && scenario.factions.some((g) => g.id !== "jin" && g.id !== f && this.isLive(g.id) && this.c.atWar("jin", g.id) && (this.c.rulerOf(g.id)?.name ?? "").startsWith("司馬"));
+      add("jinCivilWar", jinWar, "西晋の内乱(司馬氏どうしの戦い)");
+      add("jinWeakened", this.jinAlive() && (st.jinPeak ?? 0) > 0 && this.warPower("jin") < (st.jinPeak ?? 0) * 0.7, "八王の乱などで西晋の力が落ちた");
+      add("northFighting", scenario.factions.some((g) => g.id !== holder && g.id !== f && this.isLive(g.id) && this.c.atWar(holder, g.id)), `${this.name(holder)}がほかの国と戦っている`);
+      const cs = this.c.cityState(city);
+      add("capitalThin", cs.garrison < garrisonCap(city) * 0.5, `${city.name}の守備兵が少ない(${Math.round(cs.garrison)})`);
+      const guards = this.c.armies.filter((o) => o.army.factionId === holder && distanceKm(o.army, city) < 250);
+      add("noMainArmy", !guards.some((o) => totalTroops(o.army) >= 3000), `${city.name}の近くに${this.name(holder)}の主力がいない`);
+      add("revolt", (this.c.court.stability[holder] ?? 60) < 35, `${this.name(holder)}の国内が揺れている(反乱・不安)`);
+      const seen = st.rulerSeen?.[holder];
+      add("rulerChange", !!seen && day - seen.day < 720, `${this.name(holder)}の君主が代わって間もない(継承の揺れ)`);
+      // 必ずそろえる条件
+      const gates: string[] = [];
+      const def = cs.garrison * (0.55 + cs.morale / 220) * wallBonus(city.defense ?? 40) + this.c.armies.filter((o) => o.army.factionId === holder && distanceKm(o.army, city) < 300).reduce((n, o) => n + this.armyPower(o), 0);
+      if (mobile < def * O.needPower) gates.push(`兵力が足りない(軍団${Math.round(mobile)}対守り${Math.round(def)})`);
+      const near = [...mine].sort((a, b) => distanceKm(a, city) - distanceKm(b, city))[0];
+      if (!near || distanceKm(near, city) > O.supplyKm || !this.c.pathBetween(near, city)) gates.push(`補給路が届かない(いちばん近い自国の都市から${near ? Math.round(distanceKm(near, city)) : "-"}km)`);
+      if (!capSafe || homeRate < O.southGuard) gates.push(`南の守りが手薄(荊州の守備兵の充足${Math.round(homeRate * 100)}%${capSafe ? "" : "・首都が危うい"})`);
+      // 攻め取ったあとに保てるか:相手の都のまわり(500km)の力と比べる(遠い地方の兵は、すぐには取り返しに来られない)
+      const holdP = this.regionalPower(holder, (pt) => distanceKm(pt, city) < 500);
+      if (this.warPower(f) < holdP * O.needHold) gates.push(`攻め取っても保てない(実際の戦いの力 ${Math.round(this.warPower(f))}対 都のまわりの${Math.round(holdP)})`);
+      const ok = score >= need && !gates.length;
+      const priority = ok ? Math.min(P.twoCapitalsMax, P.twoCapitals + (score - need)) : P.twoCapitals;
+      const o: HanOpportunity = { score, need, factors, gates, target: city.id, route: r.name, priority, ok };
+      if (!best || (o.ok && !best.ok) || (o.ok === best.ok && o.score > best.score)) best = o;
+    }
+    // 二都を同時に:両方とも好機で、兵力に十分な余裕があるときだけ
+    if (best?.ok) {
+      const other = best.target === "luoyang" ? "changan" : "luoyang";
+      const oc = this.c.cities.find((k) => k.id === other);
+      const oh = oc ? scenario.cityOwners[oc.id] : undefined;
+      if (oc && oh && oh !== f && this.warPower(f) >= this.warPower(oh) * O.bothPower && mobile >= this.c.cityState(oc).garrison * O.bothPower) best.target = "both";
+    }
+    return best;
+  }
+
+  /** Version 71:軍団の役割(月に1度。戦況で変わる)。首都守備軍・荊州防衛軍は、遠い目標へは出ない */
+  private hanRoles(f: string, st: HanState): void {
+    const ruler = this.c.rulerOf(f);
+    const cap = this.capitalOf(f);
+    const own = this.c.armies.filter((x) => x.army.factionId === f);
+    const roles: Record<string, string> = {};
+    const free = own.filter((x) => x.army.commanderId !== ruler?.id && !this.opOf(x.army.id));
+    const take = (pred: (x: ArmyState) => boolean, sort: (a: ArmyState, b: ArmyState) => number, role: string): void => {
+      const x = free.filter((y) => !roles[y.army.id] && pred(y)).sort(sort)[0];
+      if (x) roles[x.army.id] = role;
+    };
+    for (const x of own) if (x.army.commanderId && x.army.commanderId === ruler?.id) roles[x.army.id] = "劉皓直属の主力軍";
+    if (cap && own.length >= 4) take(() => true, (a, b) => distanceKm(a.army, cap) - distanceKm(b.army, cap), "首都守備軍");
+    const wan = this.c.cities.find((k) => k.id === "wan");
+    if (wan && own.length >= 6 && scenario.cityOwners.wan === f) take(() => true, (a, b) => distanceKm(a.army, wan) - distanceKm(b.army, wan), "荊州防衛軍");
+    const jl = this.c.cities.find((k) => k.id === "jiangling");
+    if (jl && own.length >= 5) take((y) => distanceKm(y.army, jl) < 260, (a, b) => distanceKm(a.army, jl) - distanceKm(b.army, jl), "長江水軍");
+    for (const x of own) {
+      if (roles[x.army.id]) continue;
+      const op = this.opOf(x.army.id);
+      const t = op?.targetCityId ? this.c.cities.find((k) => k.id === op.targetCityId) : undefined;
+      if (!t) { roles[x.army.id] = "戦略予備軍"; continue; }
+      if (HAN_PLAN.north.routes.some((r) => r.cities.includes(t.id)) || (!this.isJiangnan(t.id) && t.lat > 33.4)) roles[x.army.id] = "北伐軍";
+      else if ((HAN_PLAN.jiangnan["巴蜀"] as string[]).includes(t.id) || t.lon < 108.6) roles[x.army.id] = "巴蜀攻略軍";
+      else roles[x.army.id] = "江南攻略軍";
+    }
+    st.roles = roles;
+  }
+  /** Version 71:軍団の役割(画面・記録用) */
+  armyRole(armyId: string): string | null {
+    for (const st of Object.values(this.hanState)) if (st.roles?.[armyId]) return st.roles[armyId];
+    return null;
+  }
+
   /** いまの攻略経路(段階ごとに複数。停滞や失敗で次の経路へ移る) */
   hanRoute(f: string): { name: string; cities: string[] } | null {
     const ph = this.hanPhase(f);
-    const rs = HAN_PLAN.routes[String(ph)] ?? [];
+    const rs = (ph === 2 && this.hanMode === "A" ? HAN_PLAN.routesV70["2"] : ph === 2 && this.hanSub(f) === "north" ? HAN_PLAN.north.routes : HAN_PLAN.routes[String(ph)]) ?? [];
     if (!rs.length) return null;
     const st = this.hanSt(f);
     // 取り終えた経路は飛ばす(自国の都市・属国の都市だけの経路)
@@ -605,6 +806,19 @@ export class StrategyAi {
     for (const k of this.citiesOf(f)) s2 += this.c.cityState(k).garrison * HAN_PLAN.mission.garrisonWeight;
     return s2;
   }
+  /** Version 71:ある国の、決まった地域での実際の戦いの力(軍団と守備兵。warPower と同じ式) */
+  regionalPower(f: string, inRegion: (pt: { lon: number; lat: number }) => boolean): number {
+    let s2 = 0;
+    for (const a of this.c.armies) {
+      if (a.army.factionId !== f || !inRegion(a.army)) continue;
+      const cmd = personById(a.army.commanderId) ?? null;
+      const lead = cmd ? (cmd.leadership * 0.6 + cmd.war * 0.25 + cmd.intelligence * 0.15) / 300 : 0;
+      s2 += totalTroops(a.army) * (1 + lead);
+    }
+    for (const k of this.citiesOf(f)) if (inRegion(k)) s2 += this.c.cityState(k).garrison * HAN_PLAN.mission.garrisonWeight;
+    return s2;
+  }
+
   /** 西晋と条約を結ばない(漢室再興の使命。段階2から。プレイヤーの国は自由) */
   hanForbidsTreaty(a: string, b: string): boolean {
     if (!scenario.virtual || !this.jinAlive()) return false;
@@ -646,12 +860,80 @@ export class StrategyAi {
         this.c.court.chronicle(f, "国家戦略", `国家戦略の段階が「${lb?.label}」に進む`, 2);
       }
     }
+    // Version 71:君主の交代(後継の皇帝が国家目標を受け継ぐ)・相手の君主の交代(北伐の好機)・西晋の最大の力・達成の記録・軍団の役割
+    const ruler = this.c.rulerOf(f);
+    if (ruler && st.rulerId !== ruler.id) {
+      if (st.rulerId && this.hanMode !== "A") {
+        const pol = this.c.court.policyOf?.(f);
+        this.note(f, `${ruler.name}が国家目標を受け継ぐ(段階「${this.hanPhaseLabel(f)}」・江南${Math.round(this.jiangnanShare(f) * 100)}%)${pol ? `。治世の方針「${pol.label}」に応じ、北伐の好機の見方を${pol.expansion <= 0.3 ? "慎重に" : pol.expansion >= 0.7 ? "積極的に" : "そのままに"}する` : ""}`);
+      }
+      st.rulerId = ruler.id;
+    }
+    const seen = (st.rulerSeen ??= {});
+    for (const g of scenario.factions) {
+      if (g.id === f || !this.isLive(g.id)) continue;
+      const r = this.c.rulerOf(g.id);
+      if (!r) continue;
+      if (!seen[g.id]) seen[g.id] = { id: r.id, day: -99999 };
+      else if (seen[g.id].id !== r.id) seen[g.id] = { id: r.id, day };
+    }
+    if (this.jinAlive()) st.jinPeak = Math.max(st.jinPeak ?? 0, this.warPower("jin"));
+    const marks = (st.marks ??= {});
+    const has = (id: string): boolean => scenario.cityOwners[id] === f;
+    if (marks.jingzhou === undefined && HAN_PLAN.jingzhou.every(has)) marks.jingzhou = day;
+    if (marks.yangtze === undefined && HAN_PLAN.yangtze.ids.every(has)) marks.yangtze = day;
+    if (marks.jiangnan === undefined && this.jiangnanShare(f) >= 1) marks.jiangnan = day;
+    if (marks.luoyang === undefined && has("luoyang")) marks.luoyang = day;
+    if (marks.changan === undefined && has("changan")) marks.changan = day;
+    if (marks.both === undefined && has("luoyang") && has("changan")) marks.both = day;
+    // 北伐の好機(戦略C:段階1・2。戦略B:江南のあとの北伐の見積もりにも使う)
+    if (this.hanMode !== "A" && ph <= 2) {
+      const was = st.opp?.ok;
+      st.opp = this.evalNorth(f, st, day);
+      if (st.opp?.ok && !was) {
+        st.oppCount = (st.oppCount ?? 0) + 1;
+        st.oppFirst ??= day;
+        const tn = st.opp.target === "both" ? "洛陽・長安" : this.c.cities.find((k) => k.id === st.opp!.target)?.name;
+        this.note(f, `北伐の好機:${tn}(${st.opp.route})— ${st.opp.factors.join("・")}(点${st.opp.score}・要る点${st.opp.need}・優先度${Math.round(st.opp.priority)})${this.hanMode === "B" && this.hanSub(f) !== "north" ? "。戦略B のため、江南統一を終えるまで北伐しない" : ""}`);
+      } else if (!st.opp?.ok && was) this.note(f, `北伐の好機が去った(${st.opp?.gates.join("・") || `点が${st.opp?.score ?? 0}に下がった`})`);
+    } else if (ph > 2) st.opp = null;
+    if (this.hanMode !== "A") this.hanRoles(f, st);
+
     // 攻略目標の都市:段階1は荊州、段階2・4は経路の都市、段階2・3は西晋の都市。繰り返し失敗した都市は除く
     const set = new Set<string>();
     if (ph === 1) for (const id of HAN_PLAN.jingzhou) if (scenario.cityOwners[id] && scenario.cityOwners[id] !== f) set.add(id);
     const route = this.hanRoute(f);
-    if (route && (ph === 2 || ph === 4)) for (const id of route.cities) { const o = scenario.cityOwners[id]; if (o && o !== f && this.c.diplo.overlord[o] !== f) set.add(id); }
-    if ((ph === 2 || ph === 3) && this.jinAlive()) for (const k of this.citiesOf("jin")) set.add(k.id);
+    const notMine = (id: string): boolean => { const o = scenario.cityOwners[id]; return !!o && o !== f && this.c.diplo.overlord[o] !== f; };
+    if (this.hanMode === "A") {
+      if (route && (ph === 2 || ph === 4)) for (const id of route.cities) if (notMine(id)) set.add(id);
+      if ((ph === 2 || ph === 3) && this.jinAlive()) for (const k of this.citiesOf("jin")) set.add(k.id);
+    } else {
+      // Version 71:江南統一(長江に沿って、自国の都市から近い江南の都市だけ。飛び地にしない)
+      const mineN = this.citiesOf(f).filter((k) => k.kind !== "pass");
+      const nearMine = (k: City): number => Math.min(9999, ...mineN.map((m) => distanceKm(m, k)));
+      if (ph <= 2 || (ph === 4 && this.jiangnanShare(f) < 1)) for (const k of this.jiangnanCities()) if (notMine(k.id) && nearMine(k) <= HAN_PLAN.frontierKm) set.add(k.id);
+      if (route && ph === 4) for (const id of route.cities) if (notMine(id)) set.add(id);
+      // 二都回復:戦略C は好機のとき(好機の経路)、戦略B・C とも江南のあとはすべての北の経路と西晋の都市
+      if (ph === 2 && this.northActive(f)) {
+        const opp = this.hanOpportunity(f);
+        const rs = this.hanSub(f) === "north" ? HAN_PLAN.north.routes : HAN_PLAN.north.routes.filter((r) => opp && (opp.target === "both" || r.capital === opp.target) && (!r.needs || r.needs.every(has)));
+        for (const r of rs) for (const id of r.cities) if (notMine(id)) set.add(id);
+        if (this.hanSub(f) === "north" && this.jinAlive()) for (const k of this.citiesOf("jin")) set.add(k.id);
+        // 好機の相手に宣戦(条約は守る。相手がすでに戦争の相手なら不要)
+        const tgt = opp ? (opp.target === "both" ? ["luoyang", "changan"] : [opp.target]) : [];
+        for (const id of tgt) {
+          const o = scenario.cityOwners[id];
+          if (!o || o === f || this.c.atWar(f, o) || hanBusy || !this.hanMayTarget(f, o)) continue;
+          const rel = this.c.relationOf(f, o);
+          if (["alliance", "nonaggression", "vassal"].includes(rel) || this.c.diplo.overlord[o] === f || this.c.relationAge(f, o) < 180) continue;
+          if (this.c.diplo.act(f, o, "war").ok) {
+            this.st(f).wars++;
+            st.militaryDay = day;
+            this.note(f, `北伐の好機に、${this.c.cities.find((k) => k.id === id)?.name}を持つ${this.name(o)}に宣戦(二都回復。${opp!.factors.join("・")})`);
+          }
+        }
+      }
+    }
     for (const id of [...set]) if (this.hanBlocked(f, id)) set.delete(id);
     this.hanGoalSet[f] = set;
 
@@ -683,8 +965,16 @@ export class StrategyAi {
         const jinCities = this.citiesOf("jin").filter((k) => k.kind !== "pass").length;
         const remnant = jinCities <= HAN_PLAN.mission.remnantCities;
         const busy = scenario.factions.some((h) => h.id !== f && h.id !== "jin" && this.isLive(h.id) && this.c.atWar("jin", h.id));
-        const mineP = this.warPower(f), theirs = this.warPower("jin");
-        const need = remnant ? HAN_PLAN.mission.remnantRatio : busy ? HAN_PLAN.mission.needWhenJinBusy : HAN_PLAN.mission.needRatio;
+        let mineP = this.warPower(f), theirs = this.warPower("jin");
+        let need = remnant ? HAN_PLAN.mission.remnantRatio : busy ? HAN_PLAN.mission.needWhenJinBusy : HAN_PLAN.mission.needRatio;
+        // Version 71(戦略B・C の江南統一):西晋の全体の力ではなく、江南での力(江南の西晋の都市の守備兵と、南にいる西晋の軍団)と比べる。
+        // ただし、北からの反撃に耐えられるよう、全体の力の4割5分(西晋がほかと戦っている・朝廷が乱れているときは3割5分)は要る
+        if (this.hanMode !== "A" && ph <= 2 && this.hanSub(f) === "jiangnan" && !remnant) {
+          const south = this.regionalPower("jin", (pt) => pt.lat < 33.6);
+          const floor = theirs * (busy || this.histStrain("jin") ? 0.35 : 0.45);
+          if (mineP >= floor) { theirs = south; need = HAN_PLAN.mission.needRatio; }
+          else { mineP = mineP * (theirs / Math.max(1, floor)) * 0.999; }
+        }
         if (["alliance", "nonaggression"].includes(rel)) {
           if (day % 360 < 30) this.note(f, `漢室再興の使命:西晋との${rel === "alliance" ? "同盟" : "不可侵条約"}は期限まで守り、更新しない(実際の戦いの力 ${Math.round(mineP)}対${Math.round(theirs)})`);
         } else if (hanBusy && !remnant) {
@@ -781,6 +1071,38 @@ export class StrategyAi {
     const log = (this.hanStallLog[f] ??= []);
     log.push(e); if (log.length > 40) log.splice(0, log.length - 40);
     this.note(f, `停滞の検知:${kinds.join("/")}${rest ? `(${rest}のため、停滞に数えない)` : ` → ${actions.join("/")}`}`);
+  }
+
+  /**
+   * Version 71:史実重視のモード(仮想シナリオ)の、西晋の朝廷の混乱。史実の西晋は、八王の乱(〜306年)と永嘉の乱(311年)・長安の陥落(316年)の
+   * あいだ、皇族の争いと飢饉で、周りの胡族の自立を抑えられなかった。江南に移った晋(東晋)は、北への大きな遠征を控えた(祖逖・桓温の北伐は限られた)。
+   * それを、攻めるときに要る勝算(1.6倍・1.3倍)と、司馬氏でない国への新しい宣戦の見込み(0.35倍・0.5倍)で表す。戦闘の強さは変えない。
+   * Version 70 の試験Eで、楚・漢がいなくても西晋が312年までに中国本土をほぼ一つにし、史実の国々が生まれなかったため
+   */
+  histStrain(f: string): { attack: number; odds: number; label: string } | null {
+    if (!scenario.virtual || this.c.historyMode !== "historic" || f !== "jin") return null;
+    if (!(this.c.rulerOf("jin")?.name ?? "").startsWith("司馬")) return null;
+    const y = this.c.calendar().year;
+    if (y <= 316) return { attack: 1.6, odds: 0.35, label: "八王の乱・永嘉の乱で朝廷が乱れている" };
+    const cap = this.capitalOf("jin");
+    if (cap && cap.lat < 33.5) return { attack: 1.3, odds: 0.5, label: "江南に移った晋の朝廷は、北への大きな遠征を控える" };
+    return null;
+  }
+
+  /**
+   * Version 71:史実重視のモード(仮想シナリオ)では、史実の国(楚・漢でない国)は、民の違う属国(鮮卑の諸部・高句麗・百済・新羅など)や、
+   * 史実の重要人物が君主の属国を、平和のうちに併合しない(史実でも、これらは名目の臣従で自治を保ち、のちに前燕・北魏などを建てた)。
+   * Version 70 の試験Eで、西晋が属国の慕容部・拓跋部・段部・宇文部を309〜312年に併合し、後の史実の国々の前提が失われたため。
+   * 戦争での征服は、これまでどおり起こりうる
+   */
+  protectsVassal(f: string, v: string): boolean {
+    if (!scenario.virtual || this.c.historyMode !== "historic" || this.hanType(f)) return false;
+    const pf = scenario.factions.find((x) => x.id === f)?.people ?? "";
+    const pv = scenario.factions.find((x) => x.id === v)?.people ?? "";
+    if (pf && pv && pf.slice(0, 1) !== pv.slice(0, 1)) return true;
+    const r = this.c.rulerOf(v);
+    const st = r ? this.c.history?.agents.status[r.id] : undefined;
+    return !!st && (st.state === "active" || st.state === "founded");
   }
 
   /** 仮想シナリオの漢:その国が国家目標の地域(西域・シルクロード・失った都市)にあるか */
@@ -1040,6 +1362,34 @@ export class StrategyAi {
     }
   }
 
+  /**
+   * Version 71:君主が率いる軍団の身の安全(3日に1度)。作戦のない(または到着して待つ)君主の軍団が、関所や危うい都市(危うさ1.0以上)に
+   * とどまっていれば、安全な自国の都市へ退く(Version 70 の s21:劉皓が前線の函谷関にとどまって捕らわれた)。戦いの最中は扱わない
+   */
+  private rulerArmySafety(f: string): void {
+    const ruler = this.c.rulerOf(f);
+    if (!ruler) return;
+    const s = this.c.armies.find((x) => x.army.factionId === f && x.army.commanderId === ruler.id);
+    if (!s || s.status === "fighting" || s.status === "marching") return;
+    const op = this.opOf(s.army.id);
+    if (op && (op.status === "retreating" || !op.arrived)) return;
+    const at = this.c.cities.find((k) => distanceKm(k, s.army) < 25 && scenario.cityOwners[k.id] === f);
+    const hostile = this.c.armies.filter((o) => this.c.atWar(f, o.army.factionId) && distanceKm(o.army, s.army) < 200);
+    if (!hostile.length) return;
+    const foe = hostile.reduce((n, o) => n + this.armyPower(o) * (1 - distanceKm(o.army, s.army) / 200), 0);
+    const danger = at ? this.cityDanger(f, at).level : foe / Math.max(1, this.armyPower(s));
+    if (!(at?.kind === "pass" && danger >= 0.6) && danger < 1.0) return;
+    const day = Math.floor(this.c.day);
+    const last = (this.capDefDay[f] ??= {});
+    if (day - (last.royalArmy ?? -9999) < 15) return;
+    last.royalArmy = day;
+    const mine = this.citiesOf(f);
+    const to = this.safeRetreat(s, mine);
+    if (!to || distanceKm(to, s.army) < 25) return;
+    if (op) { op.status = "retreating"; this.st(f).retreats++; }
+    if (this.goTo(s, to.lon, to.lat)) this.note(f, `${s.army.name}(君主${ruler.name}が率いる)が、${at ? `${at.kind === "pass" ? "関所の" : ""}${at.name}` : "野営地"}の危うさ(${danger.toFixed(2)})を避けて${to.name}へ退く`);
+  }
+
   // ===== 毎日 =====
   /** 1日に1度呼ぶ。勢力ごとに、月に1度の情勢分析と、難易度で決まる間隔の行動 */
   daily(day: number): void {
@@ -1056,6 +1406,7 @@ export class StrategyAi {
           const idle = (): ArmyState[] => all.filter((s) => this.c.armies.includes(s) && s.status !== "fighting" && s.status !== "marching" && !s.returnCityId && !s.mergeInto && !this.opOf(s.army.id) && !this.c.diplo.aidOf(s.army.id) && !this.c.history?.taggedArmy(s.army.id));
           this.capitalDefense(f.id, p, this.citiesOf(f.id), cap, idle, undefined);
           if (scenario.virtual) this.rulerToSafety(f.id, cap);
+          if (scenario.virtual && this.hanType(f.id) && this.hanMode !== "A") this.rulerArmySafety(f.id);
         }
       }
       if ((day + i) % p.interval !== 0) return;
@@ -1235,6 +1586,7 @@ export class StrategyAi {
       const vc = this.citiesOf(v);
       if (vc.every((k) => k.lon < 96)) continue;
       if (this.c.relationAge(f, v) < 1800 || this.strengthOf(v) > power * 0.15) continue;
+      if (this.protectsVassal(f, v)) continue;
       if (chance(`${day}|${f}|${v}|annex`) > 0.08) continue;
       const vn = this.name(v);
       this.c.annex(v, f);
@@ -1265,7 +1617,8 @@ export class StrategyAi {
     }
     // 漢室再興(仮想シナリオ):劉皓の国は、漢の二つの都(洛陽・長安)を持つ国を討つ。その国が自国の属国なら、併合する
     if (scenario.virtual && this.hanType(f)) {
-      for (const id of ["luoyang", "changan"]) {
+      // Version 71:戦略B・C では、二都への宣戦は好機・江南のあと・段階3以降だけ(都の歴史の重みだけで北へ出ない)
+      for (const id of this.northActive(f) ? ["luoyang", "changan"] : []) {
         const o = scenario.cityOwners[id];
         if (!o || o === f || !this.isLive(o)) continue;
         if (this.c.diplo.overlord[o] === f) {
@@ -1333,7 +1686,7 @@ export class StrategyAi {
       const cands = scenario.factions
         .filter((g) => !g.fallen && !g.passive && g.id !== f && !allies.includes(g))
         .filter((g) => !["war", "alliance", "nonaggression", "vassal"].includes(this.c.relationOf(f, g.id)) && this.c.diplo.overlord[g.id] !== f && this.c.diplo.overlord[f] !== g.id)
-        .filter((g) => this.c.relationAge(f, g.id) >= 360 && this.hanMayTarget(f, g.id))
+        .filter((g) => this.c.relationAge(f, g.id) >= 360 && this.hanMayTarget(f, g.id) && this.hanAllowsWar(f, g.id))
         .map((g) => {
           const theirs = this.citiesOf(g.id);
           const near = theirs.length ? Math.min(...theirs.map((t) => Math.min(...mine.map((m) => distanceKm(m, t))))) : 9999;
@@ -1357,7 +1710,9 @@ export class StrategyAi {
       const hanOdds = scenario.virtual && this.hanGoals(f).some((g) => EXPAND_GOALS.includes(g)) ? ((this.c.court.policyOf(f)?.expansion ?? 0.5) >= 0.5 ? 0.25 : 0.12) : 0;
       // 遊牧の国(Version 70):冬は宣戦しない、秋(馬が肥える季節)は1.5倍
       const season = isNomad(f) ? (nomadWinter(this.c) ? 0 : nomadAutumn(this.c) ? 1.5 : 1) : 1;
-      const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify)) * season;
+      // Version 71:史実重視の西晋の朝廷の混乱(八王の乱・永嘉の乱・江南に移った晋)は、新しい宣戦の見込みを下げる
+      const strain = this.histStrain(f);
+      const odds = Math.max(hanOdds, p.aggression * (1 + pers.aggr) * (1 + 0.5 * pers.unify)) * season * (strain && t && !(this.c.rulerOf(t.g.id)?.name ?? "").startsWith("司馬") ? strain.odds : 1);
       if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds && this.trySubmission(f, t.g.id, day)) {
         // 攻める前に朝貢・称藩を申し出て、属国になった(戦争にしない)
       } else if (t && chance(`${day}|${f}|declare|${t.g.id}`) < odds) {
@@ -1528,8 +1883,23 @@ export class StrategyAi {
     if (i >= 0) this.ops.splice(i, 1);
   }
 
+  /**
+   * Version 71:君主が率いる軍団の退く先。首都に限らず、距離・敵の軍団・守備兵・道の安全を見て選ぶ(危うい都市・関所は避ける)。
+   * 安全な道が無ければ、いちばん近い自国の都市(これまでどおり)
+   */
+  private safeRetreat(s: ArmyState, mine: City[]): City {
+    const f = s.army.factionId;
+    const nearest = this.homeOf(s, mine);
+    const here = this.c.cities.find((k) => distanceKm(k, s.army) < 30) ?? nearest;
+    const cands = mine.filter((k) => k.kind !== "pass").map((k) => ({ k, d: this.cityDanger(f, k), km: distanceKm(k, s.army) }))
+      .filter((o) => o.km < 600 && o.d.level < 0.6)
+      .sort((x, y) => (x.km / 300 + x.d.level * 2 - this.c.cityState(x.k).garrison / 20000) - (y.km / 300 + y.d.level * 2 - this.c.cityState(y.k).garrison / 20000));
+    for (const o of cands.slice(0, 5)) if (this.safePath(f, here, o.k)) return o.k;
+    return nearest;
+  }
   private retreat(op: Operation, s: ArmyState, mine: City[], why: string, key = why): void {
-    const home = this.homeOf(s, mine);
+    const royalArmy = scenario.virtual && !!this.hanType(op.factionId) && this.hanMode !== "A" && !!s.army.commanderId && s.army.commanderId === this.c.rulerOf(op.factionId)?.id;
+    const home = royalArmy ? this.safeRetreat(s, mine) : this.homeOf(s, mine);
     if (op.targetCityId) this.failed[`${op.factionId}|${op.targetCityId}`] = Math.floor(this.c.day);
     if (op.targetCityId) this.hanNoteFail(op.factionId, op.targetCityId);
     op.status = "retreating";
@@ -1979,7 +2349,7 @@ export class StrategyAi {
     const st = this.st(f);
     const cmd = this.personalityOf(persons.find((x) => x.id === a.commanderId));
     const reach = p.reachKm * (1 + 0.25 * Math.max(pers.mobility, cmd.mobility)) * (posture === "unify" ? 1.35 : posture === "invade" ? 1.15 : 1);
-    const attackRatio = p.attackRatio * (1 - 0.15 * pers.aggr + 0.12 * pers.caution) * (posture === "defend" || posture === "develop" || posture === "diplomacy" ? 1.6 : posture === "invade" || posture === "unify" ? 0.9 : 1);
+    const attackRatio = p.attackRatio * (1 - 0.15 * pers.aggr + 0.12 * pers.caution) * (posture === "defend" || posture === "develop" || posture === "diplomacy" ? 1.6 : posture === "invade" || posture === "unify" ? 0.9 : 1) * (this.histStrain(f)?.attack ?? 1);
     const foodMargin = rules.plan.foodMargin * (1 + 0.3 * pers.logistics);
     const cap = this.capitalOf(f);
     const power = this.armyPower(s);
@@ -2005,6 +2375,9 @@ export class StrategyAi {
     let best: Cand | null = null;
     let shortOf: { city: City; need: number } | null = null;
     const near = [...enemyCities].sort((x, y) => Math.min(distanceKm(x, a), ...mine.map((m) => distanceKm(m, x))) - Math.min(distanceKm(y, a), ...mine.map((m) => distanceKm(m, y)))).slice(0, rules.plan.maxTargets);
+    // Version 71:楚・漢の新しい国家戦略(戦略B・C)と、君主が率いる軍団か(親征)
+    const hanV71 = scenario.virtual && !!this.hanType(f) && this.hanMode !== "A";
+    const royal = hanV71 && !!a.commanderId && a.commanderId === this.c.rulerOf(f)?.id;
     for (const city of near) {
       // 遊牧の国(Version 70):冬(12〜2月)は草原で冬営し、攻めに出ない
       if (isNomad(f) && nomadWinter(this.c)) { reject("冬営(草原の冬)"); continue; }
@@ -2096,7 +2469,31 @@ export class StrategyAi {
       // 史実の遠征の目標(Version 69):歴史の事件で決まった目標の都市は、重みを2.5倍にする(実際に攻めるのは軍団)
       // Version 70:楚・漢の国家戦略の攻略目標(段階・経路・西晋の都市)も、史実勢力の目標と同じく重んじる
       const histGoal = this.c.history?.goalCity?.(f) === city.id || this.hanGoalCity(f, city.id) || this.c.history?.agents.goalCity(f, city.id) ? 2.5 : 1;
-      const score = (value * Math.min(ratio, 3) * sustain * exposure * reserve * (0.3 + 0.7 * intr) * histGoal) / (days + 5) / difficulty;
+      // Version 71:国家目標の優先度(江南90・荊州95・本土防衛100・二都回復80〜100・ふつうの北方50・遠方20。÷90 を掛ける)と、重要な都市(建康・江陵・武昌・成都)
+      const prio = hanV71 ? this.hanPriority(f, city, nearestMine) : null;
+      const prioW = prio ? prio.value / 90 : 1;
+      // Version 71:江南統一の前(段階1・2)は、遠方への遠征(自国の都市から420km超)はしない
+      if (prio && prio.label === "遠方への遠征") { reject("遠方への遠征(江南統一の前は控える)"); continue; }
+      if (hanV71 && HAN_PLAN.keyCities.ids.includes(city.id)) value *= 1.5;
+      // Version 71:軍団の役割(首都守備軍・荊州防衛軍は、受け持ちの所から遠い目標へは出ない)
+      const role = hanV71 ? this.hanState[f]?.roles?.[a.id] : undefined;
+      if (role === "首都守備軍" && cap && distanceKm(cap, city) > 220) { reject("首都守備軍の役目(首都から遠い目標へは出ない)"); continue; }
+      if (role === "荊州防衛軍") { const wan = this.c.cities.find((k) => k.id === "wan"); if (wan && distanceKm(wan, city) > 260) { reject("荊州防衛軍の役目(北の守りから遠い目標へは出ない)"); continue; } }
+      // Version 71:劉皓(君主)の親征の判断。禁止はしない。重要な戦いか勝算が十分で、補給・退路・首都の安全がそろうときだけ自ら率いる
+      if (royal) {
+        const C = HAN_PLAN.campaign;
+        const important = this.hanGoalCity(f, city.id) || this.isJiangnan(city.id) || !!this.c.isCapital?.(city.id) || cityLevelOf(city) >= 3 || (prio?.label === "二都回復");
+        const why: string[] = [];
+        if (ratio < C.minRatio) why.push(`勝算が足りない(${ratio.toFixed(1)}倍)`);
+        if (!important && ratio < C.safeRatio) why.push("重要な戦いではない");
+        if (days > C.maxDays) why.push(`遠い(約${Math.round(days)}日)`);
+        if (gap > 120) why.push(`補給の届かない所を長く歩く(${Math.round(gap)}km)`);
+        if (nearestMine > C.retreatKm) why.push(`退く先の自国の都市が遠い(${Math.round(nearestMine)}km)`);
+        if (capLevel >= C.capitalDanger) why.push("首都が危うい");
+        if (relief > (guards + 1) * 1.5 && ratio < C.safeRatio) why.push("敵の援軍に囲まれるおそれ");
+        if (why.length) { reject(`親征を見送る(${why[0]})`); continue; }
+      }
+      const score = (value * Math.min(ratio, 3) * sustain * exposure * reserve * (0.3 + 0.7 * intr) * histGoal * prioW) / (days + 5) / difficulty;
       const why = `${city.name}(${this.name(owner)})の守りが${ratio >= 2.5 ? "薄い" : "崩せる"}ため攻撃目標に設定(${opp.why ? `${opp.why}・` : ""}勝算${ratio.toFixed(1)}倍・到着約${Math.round(days)}日${partner ? `・${partner.army.name}と共同` : ""}${relief > 0 ? "・援軍の見込みあり" : ""})`;
       const cand: Cand = { city, score, ratio, days, need: defense * attackRatio, why, partner, partner2, value: Math.round(value), foodNeed: Math.round(foodNeed), nearestMine: Math.round(nearestMine) };
       cands.push(cand);
@@ -2182,7 +2579,8 @@ export class StrategyAi {
     if (this.c.isCapital?.(best.city.id)) st.capitalAttacks++;
     if (op.vsPlayer) st.vsPlayer++;
     if (best.city.lon < 96 && !mine.some((m) => m.lon < 96)) this.c.logistics.expeditions[f] = (this.c.logistics.expeditions[f] ?? 0) + 1;
-    this.note(f, `${a.name}(${a.commanderId ? persons.find((x) => x.id === a.commanderId)?.name : "指揮官なし"})を出兵 — ${best.why}`);
+    if (royal) { const hs = this.hanSt(f); hs.royalCampaigns = (hs.royalCampaigns ?? 0) + 1; }
+    this.note(f, `${a.name}(${a.commanderId ? persons.find((x) => x.id === a.commanderId)?.name : "指揮官なし"})を${royal ? "、君主みずから率いて(親征)" : ""}出兵 — ${best.why}`);
     for (const pt of [best.partner, best.partner2]) {
       if (pt && this.goTo(pt, best.city.lon, best.city.lat, true)) {
         this.addOp(f, pt, "support", { targetCityId: best.city.id, leadId: op.id, reason: "共同攻撃" });

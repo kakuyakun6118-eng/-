@@ -1,28 +1,156 @@
 {
- "_note": "Version 70:劉皓と楚・漢の段階的な国家戦略(仮想シナリオ「炎漢再興」だけ)。段階ごとの攻略経路・漢室再興の使命・停滞の検知のしきい値。戦闘の強さや攻撃の頻度は変えない(見積もりと目標の選び方だけ)",
+ "_note": "Version 70・71:劉皓と楚・漢の段階的な国家戦略(仮想シナリオ「炎漢再興」だけ)。Version 71 で江南統一を最優先にし、北方に好機があれば二都(洛陽・長安)の回復を目指す(戦略C)。戦闘の強さや攻撃の頻度は変えない(見積もりと目標の選び方・親征と退却の判断だけ)",
  "phases": {
-  "1": { "label": "荊州の完全掌握", "goal": "襄陽を中心に荊州を固め、人材・水軍・兵站を整える" },
-  "2": { "label": "中原進出", "goal": "宛から許昌・洛陽へ、武関から関中へ。西晋の弱りに乗じ、敵を一つずつ討つ" },
-  "3": { "label": "漢王朝の再興", "goal": "西晋の滅亡を確かめ、漢室再興の詔を下し、漢の皇帝に即位する(元号 建武)" },
-  "4": { "label": "中国統一", "goal": "河北・関中と隴右・巴蜀・江南を平らげ、残る中国の国々を一つにする" },
-  "5": { "label": "大漢帝国の発展", "goal": "西域・シルクロード・北方・朝鮮半島との外交と戦争、朝貢国・属国、国内の発展" }
+  "1": {
+   "label": "荊州の安定",
+   "goal": "襄陽を政治・軍事の中心に、江陵を長江の補給拠点、武昌を江南進出の拠点、宛・新野を北の守りとし、守備兵・予備兵・兵糧・人材・水軍を整える。北方との不要な多方面の戦争を避ける"
+  },
+  "2": {
+   "label": "江南統一",
+   "goal": "荊州全域・揚州・江州・湘州・広州・交州・巴蜀を、長江に沿って飛び地にならないよう順に収める。北方に好機があれば、待たずに二都(洛陽・長安)の回復をめざす"
+  },
+  "3": {
+   "label": "漢王朝の再興",
+   "goal": "西晋の滅亡を確かめ、漢室再興の詔を下し、漢の皇帝に即位する(元号 建武)"
+  },
+  "4": {
+   "label": "中国統一",
+   "goal": "江南を固めたうえで、中原・関中・河北・山東・隴右・河西・遼東を、敵の連合に気をつけて一国ずつ討つ"
+  },
+  "5": {
+   "label": "大漢帝国の発展",
+   "goal": "西域・シルクロード・北方・朝鮮半島との外交と戦争、朝貢国・属国、国内の発展"
+  }
  },
- "jingzhou": ["xiangyang", "jiangling", "wan", "wuchang", "xinye", "changsha", "shangyong"],
+ "jingzhou": [
+  "xiangyang",
+  "jiangling",
+  "wan",
+  "wuchang",
+  "xinye",
+  "changsha",
+  "shangyong"
+ ],
  "routes": {
   "1": [
-   { "name": "荊州の平定", "cities": ["xiangyang", "jiangling", "wan", "wuchang", "xinye", "changsha", "shangyong"] }
+   {
+    "name": "荊州の平定",
+    "cities": [
+     "xiangyang",
+     "jiangling",
+     "wan",
+     "wuchang",
+     "xinye",
+     "changsha",
+     "shangyong"
+    ]
+   }
   ],
   "2": [
-   { "name": "宛から許昌・洛陽へ", "cities": ["runan", "xuchang", "xingyang", "luoyang", "junyi", "yewang"] },
-   { "name": "上庸・武関から関中へ", "cities": ["hongnong", "changan", "fengyi", "puban", "chencang", "hanzhong"] },
-   { "name": "江夏から淮南へ", "cities": ["shouchun", "hefei", "qiao", "pengcheng", "xiapi"] }
+   {
+    "name": "長江を下る(武昌から尋陽・建康へ)",
+    "cities": [
+     "xunyang",
+     "yuzhang",
+     "jiankang",
+     "jingkou",
+     "wu",
+     "kuaiji",
+     "hefei",
+     "shouchun"
+    ]
+   },
+   {
+    "name": "巴蜀へ(江陵から永安・江州・成都へ)",
+    "cities": [
+     "shangyong",
+     "yongan",
+     "jiangzhou",
+     "baxi",
+     "chengdu",
+     "jianning"
+    ]
+   },
+   {
+    "name": "湘州・広州・交州へ(長沙から南へ)",
+    "cities": [
+     "changsha",
+     "shian",
+     "panyu",
+     "longbian"
+    ]
+   }
   ],
   "4": [
-   { "name": "河北の攻略", "cities": ["ye", "xiangguo", "pingyang", "shangdang", "jinyang", "zhongshan", "xindu", "ji", "yanci"] },
-   { "name": "関中・隴右の攻略", "cities": ["changan", "anding", "shanggui", "longxi", "chouchi", "jincheng", "guzang", "xiping", "zhangye"] },
-   { "name": "巴蜀の攻略", "cities": ["yongan", "jiangzhou", "baxi", "hanzhong", "chengdu", "jianning"] },
-   { "name": "江南の攻略", "cities": ["xunyang", "yuzhang", "jiankang", "jingkou", "wu", "kuaiji", "huaiyin", "panyu", "shian", "longbian"] },
-   { "name": "北辺・遼東の攻略", "cities": ["pingcheng", "yanmen", "daijun", "shengle", "lingzhi", "jicheng", "tuhe", "xiangping", "guanggu", "donglai"] }
+   {
+    "name": "河北の攻略",
+    "cities": [
+     "ye",
+     "xiangguo",
+     "pingyang",
+     "shangdang",
+     "jinyang",
+     "zhongshan",
+     "xindu",
+     "ji",
+     "yanci"
+    ]
+   },
+   {
+    "name": "関中・隴右の攻略",
+    "cities": [
+     "changan",
+     "anding",
+     "shanggui",
+     "longxi",
+     "chouchi",
+     "jincheng",
+     "guzang",
+     "xiping",
+     "zhangye"
+    ]
+   },
+   {
+    "name": "巴蜀の攻略",
+    "cities": [
+     "yongan",
+     "jiangzhou",
+     "baxi",
+     "hanzhong",
+     "chengdu",
+     "jianning"
+    ]
+   },
+   {
+    "name": "江南の攻略",
+    "cities": [
+     "xunyang",
+     "yuzhang",
+     "jiankang",
+     "jingkou",
+     "wu",
+     "kuaiji",
+     "huaiyin",
+     "panyu",
+     "shian",
+     "longbian"
+    ]
+   },
+   {
+    "name": "北辺・遼東の攻略",
+    "cities": [
+     "pingcheng",
+     "yanmen",
+     "daijun",
+     "shengle",
+     "lingzhi",
+     "jicheng",
+     "tuhe",
+     "xiangping",
+     "guanggu",
+     "donglai"
+    ]
+   }
   ]
  },
  "mission": {
@@ -48,5 +176,192 @@
   "blacklistYears": 3,
   "truceYears": 2,
   "recoveryTroops": 0.7
+ },
+ "phase2North": {
+  "label": "二都回復と北伐",
+  "goal": "江南を固めたので、洛陽・長安の二都を回復し、西晋を討つ"
+ },
+ "jiangnan": {
+  "_note": "江南統一の対象(既存の地図の都市。建鄴・建康は同じ都市 jiankang で、年代で名前だけが変わる)",
+  "荊州": [
+   "xiangyang",
+   "jiangling",
+   "wan",
+   "xinye",
+   "wuchang",
+   "changsha",
+   "shangyong"
+  ],
+  "揚州": [
+   "jiankang",
+   "jingkou",
+   "wu",
+   "kuaiji",
+   "hefei",
+   "shouchun"
+  ],
+  "江州": [
+   "xunyang",
+   "yuzhang"
+  ],
+  "湘州": [
+   "changsha"
+  ],
+  "広州": [
+   "panyu",
+   "shian"
+  ],
+  "交州": [
+   "longbian"
+  ],
+  "巴蜀": [
+   "yongan",
+   "jiangzhou",
+   "baxi",
+   "chengdu",
+   "jianning"
+  ]
+ },
+ "keyCities": {
+  "_note": "とくに重んじる都市(攻撃の価値を1.5倍)",
+  "ids": [
+   "jiankang",
+   "jiangling",
+   "wuchang",
+   "chengdu"
+  ]
+ },
+ "yangtze": {
+  "_note": "長江制覇の目安:長江に沿う主な都市と拠点",
+  "ids": [
+   "yongan",
+   "jiangling",
+   "wuchang",
+   "xunyang",
+   "jiankang",
+   "jingkou"
+  ]
+ },
+ "frontierKm": 380,
+ "routesV70": {
+  "_note": "戦略A(Version 70 の従来の戦略)の段階2の経路。比べる試験だけで使う",
+  "2": [
+   {
+    "name": "宛から許昌・洛陽へ",
+    "cities": [
+     "runan",
+     "xuchang",
+     "xingyang",
+     "luoyang",
+     "junyi",
+     "yewang"
+    ]
+   },
+   {
+    "name": "上庸・武関から関中へ",
+    "cities": [
+     "hongnong",
+     "changan",
+     "fengyi",
+     "puban",
+     "chencang",
+     "hanzhong"
+    ]
+   },
+   {
+    "name": "江夏から淮南へ",
+    "cities": [
+     "shouchun",
+     "hefei",
+     "qiao",
+     "pengcheng",
+     "xiapi"
+    ]
+   }
+  ]
+ },
+ "north": {
+  "label": "二都回復と北伐",
+  "routes": [
+   {
+    "name": "宛・新野から洛陽へ",
+    "cities": [
+     "luoyang",
+     "huanyuan",
+     "chenggao",
+     "hangu",
+     "xuchang",
+     "runan"
+    ],
+    "capital": "luoyang"
+   },
+   {
+    "name": "宛・武関から長安へ",
+    "cities": [
+     "wuguan",
+     "changan",
+     "tongguan",
+     "hongnong"
+    ],
+    "capital": "changan"
+   },
+   {
+    "name": "巴蜀・漢中から長安へ",
+    "cities": [
+     "hanzhong",
+     "yangping",
+     "ziwu",
+     "changan"
+    ],
+    "capital": "changan",
+    "needs": [
+     "chengdu"
+    ]
+   }
+  ]
+ },
+ "priority": {
+  "_note": "国家目標の基本の優先度(指示書の初期値)。攻撃の目標の重みは、優先度÷90 を掛ける(江南は1倍、ふつうの北方は約0.55倍、遠方は約0.22倍)。二都回復の好機は、好機の強さで最大100まで上がる",
+  "defense": 100,
+  "jingzhou": 95,
+  "jiangnan": 90,
+  "twoCapitals": 80,
+  "twoCapitalsMax": 100,
+  "restore": 80,
+  "north": 50,
+  "far": 20,
+  "farKm": 420
+ },
+ "opportunity": {
+  "_note": "北伐の好機の評価(月に1度)。点の合計が threshold 以上で、必ずそろえる条件(兵力・補給路・南の守り・攻め取ったあとの維持)を満たせば、好機とみる。皇帝の型が慎重なら threshold を上げる",
+  "threshold": 45,
+  "cautiousPlus": 10,
+  "boldMinus": 5,
+  "points": {
+   "jinCivilWar": 20,
+   "jinWeakened": 10,
+   "northFighting": 10,
+   "capitalThin": 15,
+   "noMainArmy": 15,
+   "revolt": 10,
+   "rulerChange": 10
+  },
+  "needPower": 1.0,
+  "needHold": 0.9,
+  "supplyKm": 320,
+  "southGuard": 0.35,
+  "bothPower": 2.2
+ },
+ "campaign": {
+  "_note": "劉皓(君主)の親征の判断。重要な戦い(江南・二都・敵の首都・格3以上・国家目標の都市)か、勝算が十分なときだけ自ら率いる。勝算・補給・退路・首都の安全を見る(禁止はしない)",
+  "minRatio": 1.35,
+  "safeRatio": 2.4,
+  "maxDays": 40,
+  "retreatKm": 300,
+  "capitalDanger": 0.8
+ },
+ "modes": {
+  "_note": "戦略の比べる試験:A Version 70 の従来の戦略/B 江南統一を終えてから北伐/C 江南統一を優先しつつ、好機があれば二都回復(正式に採用)",
+  "default": "C"
  }
 }

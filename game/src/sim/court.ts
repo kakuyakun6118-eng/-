@@ -1050,7 +1050,7 @@ export class Court {
    * 継承:後継順位の1位が即位する。継承争いの危険を調べ、起これば、有力な王族が皇位を主張して自立する(内乱)。
    * 返り値は新しい君主(いなければ null)。
    */
-  succeed(f: string, old: Person): Person | null {
+  succeed(f: string, old: Person, why = "死去"): Person | null {
     const order = this.successionOrder(f, old.id);
     if (!order[0] && !scenario.factions.find((x) => x.id === f)?.fallen) {
       // 継げる人物が誰もいない小国:史料に名の残らない一族の者(架空)が立つ(国がいきなり消えないように)
@@ -1068,7 +1068,7 @@ export class Court {
     // 反乱の起こりやすさ(仮想シナリオ:漢の正統など)は、継承争いにもかかる
     if (scenario.virtual) risk.value *= factionMult(factionTraitEffects(f, Math.floor(this.c.day)), "rebellion", LIMITS.rebellion, 1) * factionMult(factionTraitEffects(f, Math.floor(this.c.day)), "dynasty", LIMITS.dynasty, 1);
     this.addStability(f, smooth ? -5 : -10);
-    this.note(f, `${old.name}の死去により、${next.name}が即位(${order[0].reason})`);
+    this.note(f, `${old.name}の${why}により、${next.name}が即位(${order[0].reason})`);
     // 皇位を争う者:成人の王族。いなければ、軍団を持ち、名声が高く忠誠の低い権臣
     const L = this.c.loyalty;
     const claimant = order.slice(1).find((o) => !o.reason.startsWith("有力な武将") && !this.isMinor(o.p) && o.p.role !== "minister")

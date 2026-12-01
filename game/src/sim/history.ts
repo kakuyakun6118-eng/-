@@ -15,6 +15,10 @@ import { LIUYU_EVENTS } from "./historyLiuYu";
 import { VIRTUAL_EVENTS } from "./historyVirtual";
 import { DATA_EVENTS } from "./historyData";
 import { diffSnapshots, snapshot, type EventDiff } from "./eventDiff";
+import windowData from "../data/rules/historicalEventWindows.json";
+
+/** Version 71:史実の事件の発生できる期間の設定(src/data/rules/historicalEventWindows.json) */
+const WINDOWS = windowData as unknown as { defaultLateYears: number; freeLateFactor: number; overrides: Record<string, { earliest?: number; recommended?: number; latest?: number }> };
 
 /** 歴史の会戦・攻城戦を、その場で始めてよい距離(これより遠い軍団は、戦場まで進軍させる) */
 const NEAR_KM = 45;
@@ -483,6 +487,15 @@ export class HistorySystem {
         this.log("history", `${d.name}:${rec.result}`, "楚・漢による歴史改変", d.id);
         continue;
       }
+      // Version 71:発生できる期間(仮想シナリオの史実重視・歴史改変):史実の年月に条件がそろわなくても、最遅の年までは毎月調べ直し、そろえば起こす
+      if (!d.conditional && !d.virtual && this.waitsInWindow(d)) {
+        const x = this.ctx();
+        const roles = d.roles(x);
+        if (!d.done?.(x, roles)) {
+          const r = d.ready(x, roles);
+          if (r !== true) { rec.why = `条件を待つ(${r}。${this.windowOf(d).latest}年まで)`; continue; }
+        }
+      }
       // 条件で起こる事件:条件がそろった月にだけ起こす(そろわなければ待つ。分岐にはしない)
       if (d.conditional) {
         // 見送った事件(rearm)は、1年たつまで、また起こさない
@@ -493,6 +506,30 @@ export class HistorySystem {
       }
       this.trigger(d);
     }
+  }
+
+  /**
+   * Version 71:事件の発生できる期間(最早・推奨・最遅の年)。最遅は、設定の年(既定は史実の年+8)と、主要人物(最初の2人)の史実の没年の早いほう。
+   * 歴史改変のモードは、待つ年数を半分にする
+   */
+  windowOf(d: HistEventDef): { earliest: number; recommended: number; latest: number; byDeath: string | null } {
+    const o = WINDOWS.overrides[d.id] ?? {};
+    const late = this.c.historyMode === "normal" ? Math.round(WINDOWS.defaultLateYears * WINDOWS.freeLateFactor) : WINDOWS.defaultLateYears;
+    let latest = o.latest ?? d.year + late;
+    if (this.c.historyMode === "normal" && o.latest !== undefined) latest = d.year + Math.round((o.latest - d.year) * WINDOWS.freeLateFactor);
+    let byDeath: string | null = null;
+    for (const id of d.persons.slice(0, 2)) {
+      const p = P(id);
+      if (p?.died && p.died >= d.year && p.died < latest) { latest = p.died; byDeath = p.name; }
+    }
+    return { earliest: o.earliest ?? d.year, recommended: o.recommended ?? d.year, latest: Math.max(d.year, latest), byDeath };
+  }
+  /** Version 71:いま、発生できる期間の中で条件を待つか(仮想シナリオの史実重視・歴史改変のモードだけ。史実のシナリオは史実の年月に判定する) */
+  private waitsInWindow(d: HistEventDef): boolean {
+    if (!scenario.virtual || (this.c.historyMode !== "historic" && this.c.historyMode !== "normal")) return false;
+    const { year, month } = this.c.calendar();
+    const w = this.windowOf(d);
+    return year * 12 + month < w.latest * 12 + d.month;
   }
 
   /** 史実の遠征の目標の都市(Version 69。事件の「宣戦・遠征」で決まる。期限つき) */

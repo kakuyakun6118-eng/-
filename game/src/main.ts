@@ -13,7 +13,7 @@ import { autoResolve, estimateWinRate } from "./sim/autoBattle";
 import * as virtualTraits from "./sim/virtualTraits";
 import { setGameSeed } from "./sim/spoils";
 import type { BattleEvent } from "./data/types";
-import { credits, persons, portraitOf, portraitVariantList, portraitVariantOf, scenario } from "./data";
+import { credits, persons, portraitOf, portraitVariantList, portraitVariantOf, scenario, setPortraitYear } from "./data";
 
 // 観戦・試験のモード(Version 68):アドレスの「&seed=…」で乱数の種を、ゲームを作る前に決める。
 // 「&observe=1」では、全勢力をAIが動かし、読み込み直後の実時間の進行を止める(時間は試験の道具が進める)。同じ種・同じ手順なら同じ結果になる
@@ -40,6 +40,13 @@ Game.create(root)
       const battle = c.armies.some((s) => s.army.commanderId === p.id);
       const emperor = /^漢/.test(p.title ?? "") || (p.role === "ruler" && c.court.rankOf(p.factionId) === "emperor");
       return { age: a, dress: battle ? "battle" : emperor ? "emperor" : "king", court: emperor ? "emperor" : "king" };
+    });
+    // Version 71:年代の差分の肖像は、ゲームの進んだ年で選ぶ。皇帝に即位した人物は、即位のあとの年代の絵
+    setPortraitYear((id) => {
+      const c = game.campaign;
+      const p = persons.find((x) => x.id === id);
+      if (p && p.role === "ruler" && c.court.rankOf(p.factionId) === "emperor") return 9999;
+      return Math.max(scenario.year, c.calendar().year);
     });
     (window as unknown as { __goko: Game }).__goko = game;
     // 点検用:データ(シナリオ・人物)

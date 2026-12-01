@@ -171,6 +171,8 @@ export interface DynastySave {
   gameOver?: boolean;
   /** 滅亡のとき、後継国家が受け継げずに散逸した金の合計 */
   scattered?: number;
+  /** Version 71:君主が捕らわれ、皇族が国を継いだ記録(仮想シナリオの宣帝の血統の国) */
+  captive?: { day: number; date: string; factionId: string; ruler: string; heir: string; holder: string | null }[];
 }
 
 /** 帰城・結合の記録の1行(Version 51) */
