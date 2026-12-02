@@ -230,6 +230,8 @@ export interface Person {
   datesUncertain?: boolean;
   /** ゲームの中で生まれた・迎えた架空の人物のとき true(史実の人物と区別する) */
   fictional?: boolean;
+  /** Version 72:肖像を使い回す相手の人物ID(架空の武将。絵が無いときに、その人の絵を出す) */
+  portraitAlias?: string;
   /** 史料の確かさ:史実確認済み・推定・伝承(架空は fictional) */
   certainty?: "史実確認済み" | "推定" | "伝承" | "不明";
   /** 別の表記(サンスクリット名など) */

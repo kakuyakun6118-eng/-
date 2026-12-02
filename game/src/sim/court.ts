@@ -7,7 +7,7 @@ import familyData from "../data/rules/family.json";
 import hanDynastyData from "../data/rules/hanDynasty.json";
 import successionRules from "../data/rules/succession.json";
 import deathData from "../data/rules/deaths.json";
-import { cityLevelOf, ledgerPerson, personById, persons, scenario, statCap } from "../data";
+import { cityLevelOf, ledgerPerson, personById, persons, portraitOf, scenario, statCap } from "../data";
 import type { Person } from "../data/types";
 import type { Campaign } from "./Campaign";
 import type { Marriage } from "./diplomacy";
@@ -252,6 +252,7 @@ const TALENT_KINDS: { kind: string; role: Person["role"]; main: (typeof STAT_KEY
   { kind: "学者・教育者", role: "strategist", main: ["intelligence", "charisma"], mil: false },
 ];
 const SURNAMES = ["王", "張", "李", "趙", "陳", "楊", "黄", "周", "呉", "徐", "孫", "朱", "胡", "郭", "何", "高", "林", "羅", "鄭", "梁", "謝", "宋", "唐", "許", "鄧", "馮", "韓", "曹", "曾", "彭", "蕭", "蔡", "潘", "田", "董", "袁", "于", "余", "葉", "蒋", "杜", "蘇", "魏", "程", "呂", "丁", "沈", "任", "姚", "盧", "傅", "鍾", "姜", "崔", "譚", "陸", "范", "汪", "廖", "石", "金", "賈", "夏", "韋", "付", "方", "鄒", "熊", "白", "孟", "秦", "邱", "侯", "江", "尹", "薛", "閻", "段", "雷", "龍", "黎", "史", "陶", "賀", "毛", "郝", "顧", "龔", "邵", "万", "覃", "武", "銭", "戴", "厳", "莫", "孔", "向", "常"];
+const NOMAD_SURNAMES = ["呼延", "賀蘭", "独孤", "禿髪", "乞伏", "宇文", "段", "慕容", "拓跋", "赫連", "斛律", "叱羅", "屋引", "破六韓", "爾朱", "賀抜", "侯莫陳", "尉遅", "歩六孤", "沮渠", "姚", "苻", "呂", "石", "劉"];
 const GIVEN = ["元", "安", "遠", "通", "景", "承", "朗", "達", "允", "仲", "伯", "叔", "文", "武", "徳", "義", "忠", "信", "謙", "良", "宏", "毅", "粛", "敬", "彦", "質", "済", "寛", "猛", "烈", "雄", "勇", "厳", "順", "和", "平", "玄", "淵", "嵩", "崇", "固", "堅", "超", "騰", "瑜", "璋", "琰", "瑋", "亮", "昭"];
 /** 王朝年表の記事 */
 export interface AnnalEntry { day: number; date: string; year: number; kind: string; text: string; level: number }
@@ -267,6 +268,8 @@ export function regionOf(c: { id: string; lon: number; lat: number }): string | 
 export const ERA_NAMES = ["建武", "永平", "章和", "元康", "太和", "永昌", "嘉平", "正始", "景元", "泰始", "咸寧", "太康", "元熙", "承平", "景和", "延興", "昭明", "鳳翔", "天統", "神鼎", "寧康", "太元", "隆安", "義寧", "天和", "嘉禾", "黄龍", "赤烏", "神鳳", "永安", "甘露", "宝鼎", "鳳凰", "天紀", "太初", "延昌", "熙平", "神亀", "正光", "孝昌"];
 
 export interface CourtSave {
+  /** Version 72:国ごとの開始時の武将の数(補う目安) */
+  officerBase?: Record<string, number>;
   /** 歴代皇帝の型と固有特性(Version 67。セーブ・ロードで変わらないよう残す) */
   emperorTraits?: Record<string, string[]>;
   emperorTypes?: Record<string, string>;
@@ -387,6 +390,7 @@ export class Court {
   annals: Record<string, AnnalEntry[]> = {};
 
   private init(): void {
+    this.officerBase = {};
     this.annals = {};
     this.lostCities = {};
     this.princes = {};
@@ -1215,6 +1219,8 @@ export class Court {
     this.dynastyWatch();
     this.monthlyTraitFlats();
     if (scenario.virtual) this.talentMonthly(year, month);
+    // Version 72:時代が下って武将が減った国に、架空の武将を補う(開始のときと同じくらいの人数を保つ)
+    this.keepOfficers(year, month);
     for (const f of scenario.factions) {
       if (f.passive || f.fallen) continue;
       const r = this.c.rulerOf(f.id);
@@ -1931,7 +1937,7 @@ export class Court {
 
   // ---------------- 保存 ----------------
   serialize(): CourtSave {
-    return JSON.parse(JSON.stringify({ emperors: this.emperors, titles: this.titles, tally: this.tally, emperorTraits: this.emperorTraits, emperorTypes: this.emperorTypes, lostCities: this.lostCities, princes: this.princes, institutions: this.institutions, talent: this.talent, annals: this.annals, heirs: this.heirs, stability: this.stability, ranks: this.ranks, added: this.added, parents: this.parents, base: this.base, lifespan: this.lifespan, assumedBorn: this.assumedBorn, log: this.log, counts: this.counts, nextId: this.nextId, regents: this.regents, causes: this.causes, edu: this.edu, typeSchema: 69, culture: this.culture, prestige: this.prestige, cultureWorks: this.cultureWorks, prestigeBoost: this.prestigeBoost, goldenAges: this.goldenAges, ageState: this.ageState })) as CourtSave;
+    return JSON.parse(JSON.stringify({ emperors: this.emperors, titles: this.titles, tally: this.tally, emperorTraits: this.emperorTraits, emperorTypes: this.emperorTypes, lostCities: this.lostCities, princes: this.princes, institutions: this.institutions, talent: this.talent, annals: this.annals, heirs: this.heirs, stability: this.stability, ranks: this.ranks, added: this.added, parents: this.parents, base: this.base, lifespan: this.lifespan, assumedBorn: this.assumedBorn, log: this.log, counts: this.counts, nextId: this.nextId, regents: this.regents, causes: this.causes, edu: this.edu, typeSchema: 69, culture: this.culture, prestige: this.prestige, cultureWorks: this.cultureWorks, prestigeBoost: this.prestigeBoost, goldenAges: this.goldenAges, ageState: this.ageState, officerBase: this.officerBase })) as CourtSave;
   }
 
   /** 戻す。ゲームの中で加わった人物を、いったん外してから入れ直す(spoils・忠誠より前に呼ぶ) */
@@ -1988,6 +1994,7 @@ export class Court {
     this.prestigeBoost = { ...(save.prestigeBoost ?? {}) };
     this.goldenAges = JSON.parse(JSON.stringify(save.goldenAges ?? []));
     this.ageState = JSON.parse(JSON.stringify(save.ageState ?? {}));
+    this.officerBase = { ...(save.officerBase ?? {}) };
     this.applyGrowth();
   }
 
@@ -2691,6 +2698,76 @@ export class Court {
     this.talent.lastCheck = { year, generals, officials, aged, armies, cities, short };
     if (short.length) { this.talent.shortages++; this.note(f, `人材の不足:${short.join("・")}(登用・教育・人材の発掘を先にする)`); }
     return short.length;
+  }
+
+  /** Version 72:国ごとの開始時の武将の数(補う目安) */
+  officerBase: Record<string, number> = {};
+  /** 武将として数える人(成人・活動中・女性の宮廷の人を除く) */
+  private officersOf(f: string): Person[] {
+    return persons.filter((p) => p.factionId === f && this.c.personStatus(p.id) === "active" && !this.isMinor(p) && p.gender !== "female");
+  }
+  /**
+   * Version 72:時代が下り、武将が足りなくなった国に、架空の武将を補う(利用者の指示「初期と同程度の武将数を維持」)。
+   * - 目安:開始のときの武将の数(途中で建った国は、開始のときの1都市あたりの数×都市の数。3〜40人)。
+   * - 年に1度(7月)、目安より少なければ、足りない数の半分(少なくとも3人)、その国の都市から架空の武将が仕える(能力はふつう〜やや高い。名将ばかりにしない)。
+   * - 絵は、同じ民の史実の人物の肖像を使い回す(利用者の指示)。架空の人物と記す。
+   */
+  private keepOfficers(year: number, month: number): void {
+    const live = scenario.factions.filter((g) => !g.fallen && !g.passive && this.c.cities.some((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === g.id));
+    // 開始のときの数を控える(はじめの月。前の版のセーブは、読み込んだときの数)
+    if (!Object.keys(this.officerBase).length) {
+      for (const g of live) this.officerBase[g.id] = this.officersOf(g.id).length;
+      return;
+    }
+    if (month !== 7) return;
+    const totalCities = live.reduce((n, g) => n + this.citiesOf(g.id), 0) || 1;
+    const baseKnown = live.filter((g) => this.officerBase[g.id] !== undefined);
+    const perCity = baseKnown.length ? baseKnown.reduce((n, g) => n + this.officerBase[g.id], 0) / Math.max(1, baseKnown.reduce((n, g) => n + this.citiesOf(g.id), 0)) : 1;
+    void totalCities;
+    const day = Math.floor(this.c.day);
+    for (const g of live) {
+      const f = g.id;
+      if (this.officerBase[f] === undefined) this.officerBase[f] = Math.round(Math.max(3, Math.min(40, perCity * this.citiesOf(f))));
+      const target = Math.max(3, Math.min(40, this.officerBase[f]));
+      const have = this.officersOf(f).length;
+      if (have >= target) continue;
+      const n = Math.min(target - have, Math.max(3, Math.ceil((target - have) / 2)));
+      for (let i = 0; i < n; i++) this.fillOfficer(f, year, day, i);
+    }
+  }
+  /** 架空の武将を1人仕えさせる(絵は同じ民の史実の人物の肖像を使い回す) */
+  private fillOfficer(f: string, year: number, day: number, i: number): Person | null {
+    const cities = this.c.cities.filter((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === f);
+    if (!cities.length) return null;
+    const fac = scenario.factions.find((g) => g.id === f);
+    const people = fac?.people ?? "";
+    const nomad = /匈奴|鮮卑|羯|氐|羌|柔然|胡|突厥|高車|部/.test(people);
+    const R = (k: string) => chance(`${day}|${f}|keep${i}|${k}`);
+    const sur = nomad ? NOMAD_SURNAMES : SURNAMES;
+    const used = new Set(persons.map((p) => p.name));
+    let name = "";
+    for (let t = 0; t < 40 && !name; t++) { const nm = sur[Math.floor(R(`s${t}`) * sur.length)] + GIVEN[Math.floor(R(`g${t}`) * GIVEN.length)] + (t > 20 ? GIVEN[t % GIVEN.length] : ""); if (!used.has(nm)) name = nm; }
+    if (!name) return null;
+    // 能力:武官か文官か。ふつう(60〜85)、まれに名将(90前後)
+    const mil = R("mil") < 0.65;
+    const top = R("lv") < 0.08 ? 86 + R("t") * 8 : 62 + R("t") * 22;
+    const st = {} as Stats;
+    for (const k of STAT_KEYS) {
+      const main = mil ? k === "leadership" || k === "war" : k === "intelligence" || k === "politics";
+      st[k] = Math.round(Math.max(30, Math.min(99, main ? top - R(k) * 6 : top - 18 - R(k) * 25)));
+    }
+    const city = cities[Math.floor(R("c") * cities.length)];
+    const p = this.newPerson({ name, gender: "male", born: year - 22 - Math.floor(R("age") * 16), factionId: f, role: mil ? "general" : "minister", people: people || undefined, seed: `${day}|${f}|keep${i}`,
+      bio: `${city.name}の出身。${fac?.name ?? ""}に${mil ? "武将" : "文官"}として仕える(武将の不足を補う架空の人物)。${FICTION_NOTE}`, title: "", stats: st, residence: city.id });
+    p.virtual = true;
+    // 絵の使い回し:同じ民(漢人か、胡族か)の、肖像のある史実の男性。いまゲームで活動中でない人を先にする
+    const cands = persons.filter((q) => !q.fictional && q.gender !== "female" && q.role !== "ruler" && !!portraitOf(q.id) && (/匈奴|鮮卑|羯|氐|羌|柔然|胡|部/.test(q.people ?? "") === nomad));
+    const idle = cands.filter((q) => this.c.personStatus(q.id) !== "active" || !scenario.factions.some((g) => g.id === q.factionId && !g.fallen));
+    const pool = idle.length >= 5 ? idle : cands;
+    if (pool.length) p.portraitAlias = pool[Math.floor(R("pic") * pool.length)].id;
+    this.talent.newTalents++;
+    this.note(f, `${city.name}の${name}が${mil ? "武将" : "文官"}として仕える(武将の不足を補う・架空の人物)`);
+    return p;
   }
 
   /** 年に1度:国の人口・治安・経済・教育・皇帝の能力に応じて、新しい架空の人材が出る(在野から仕える) */

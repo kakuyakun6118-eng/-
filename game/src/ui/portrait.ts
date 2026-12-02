@@ -26,6 +26,9 @@ export function portraitFor(person: Person | undefined, scene?: PortraitScene): 
   const dress: PortraitDress | undefined = ctx ? (scene === "court" ? ctx.court ?? (ctx.dress === "battle" ? "king" : ctx.dress) : scene === "emperor" && ctx.court === "king" ? "king" : scene ?? ctx.dress) : undefined;
   const url = person ? (ctx ? portraitVariantOf(person.id, ctx.age, dress!) : portraitOf(person.id)) : undefined;
   if (url) return { src: url, real: true };
+  // Version 72:架空の武将は、決めた史実の人物の絵を使い回す
+  const alias = person?.portraitAlias ? portraitOf(person.portraitAlias) : undefined;
+  if (alias) return { src: alias, real: true };
   return { src: silhouette((person && factionById(person.factionId)?.color) || "#777777"), real: false };
 }
 

@@ -1,5 +1,5 @@
 {
- "_noteV72": "Version 72:史実重視のモードでは found.after の年に必ず建国させる(石勒319年・苻健351年・苻堅357年の即位・慕容皝337年燕王・慕容儁352年皇帝・劉曜318年・李雄306年皇帝など)。coup はその名の国に仕えていれば君主の位を継ぐ。楚・漢・プレイヤーの都市は奪わない",
+ "_noteV72": "Version 72:史実で皇帝に即位した人物(劉裕420年・蕭道成479年・蕭衍502年・高洋550年・宇文覚557年・陳霸先557年・楊堅581年)は、その時代の王朝(coup の名の国)に仕えていれば謀叛して位を奪い、国号を改めて即位する。仕えていなければ、活動地域で自立して建国する。史実重視のモードでは found.after の年に必ず建国させる(石勒319年・苻健351年・苻堅357年の即位・慕容皝337年燕王・慕容儁352年皇帝・劉曜318年・李雄306年皇帝など)。coup はその名の国に仕えていれば君主の位を継ぐ。楚・漢・プレイヤーの都市は奪わない",
  "_note": "Version 70:史実の重要人物の歴史的目標(仮想シナリオ「炎漢再興」だけ)。人物が生きていて、目標の年代にあり、楚・漢に仕えていない・捕らわれていないとき、その人物のいる国のAIが目標に向かって動く。region=活動地域の都市(攻略目標・関心)、targets=宣戦で優先する相手(国の名前の正規表現)、peace=戦争を早くやめる相手(目標に集中する)、found=君主でなければ、活動地域の拠点で自立して国を建てる(国号 state・称号 title)。死んだ人物を生き返らせない・都市を事件で奪わない・滅んだ国を理由なく生き返らせない",
  "assist": {
   "_note": "歴史の進め方ごとの補助。historic=史実重視(初期設定)、normal=歴史改変(史実を基盤にしつつ各国が独自に動く)、virtual=完全仮想(補助なし)。priority=攻略目標の都市・宣戦の相手の重み(1で史実勢力の目標と同じ重み)、buildUp=軍備の計画的な増強(財政が赤字でないとき)、recruit=捕虜の登用を持ちかける回数の倍率、diplomacy=目標の相手でない国との長い戦争(2年以上)を停戦して目標に集中する、found=建国・独立の意思決定、advance=活動地域の都市への関心(遠くても攻める候補にする)。無敵化・強制勝利はしない(戦闘の強さは変えない)",
@@ -26,7 +26,7 @@
   { "person": "tuoba_si", "goal": "北魏の発展", "from": 409, "to": 423, "region": ["pingcheng", "luoyang", "xuchang", "huaiyin"], "targets": "東晋|^晋|劉宋|宋|夏|北燕|柔然" },
   { "person": "tuoba_tao", "goal": "華北の統一", "from": 423, "to": 452, "region": ["changan", "gaonu", "guzang", "longxi", "jicheng"], "targets": "夏|北燕|北涼|涼|柔然|劉宋|宋|吐谷渾" },
   { "person": "huan_wen", "goal": "北伐(成漢の討伐・洛陽の回復)", "from": 345, "to": 373, "region": ["chengdu", "luoyang", "changan", "shouchun"], "targets": "成|後趙|趙|前燕|燕|前秦|秦" },
-  { "person": "liu_yu_song", "goal": "北伐と宋の建国", "from": 404, "to": 422, "region": ["guanggu", "luoyang", "changan", "pengcheng"], "targets": "南燕|燕|後秦|秦|桓玄|楚" },
+  { "person": "liu_yu_song", "goal": "北伐と宋の建国", "from": 404, "to": 422, "region": ["guanggu", "luoyang", "changan", "pengcheng"], "targets": "南燕|燕|後秦|秦|桓玄|楚", "found": { "after": 420, "state": "宋", "title": "皇帝", "coup": "晋" } },
   { "person": "helian_bobo", "goal": "夏の建国(オルドス・関中)", "from": 407, "to": 425, "region": ["gaonu", "shuofang", "anding", "changan"], "targets": "後秦|秦|北魏|魏|西秦", "found": { "after": 407, "state": "夏", "title": "天王" } },
   { "person": "ran_min", "goal": "冉魏の建国", "from": 349, "to": 352, "region": ["ye", "xiangguo"], "targets": "後趙|趙|前燕|燕", "found": { "after": 349, "state": "魏(冉魏)", "title": "皇帝" } },
   { "person": "murong_de", "goal": "南燕の建国(青州)", "from": 398, "to": 405, "region": ["guanggu", "donglai"], "targets": "東晋|^晋|北魏|魏", "found": { "after": 398, "state": "燕(南燕)", "title": "燕王" } },
@@ -36,9 +36,12 @@
   { "person": "yuan_hong", "goal": "孝文帝の改革と洛陽遷都", "from": 471, "to": 499, "region": ["luoyang", "shouchun", "xiangyang"], "targets": "南斉|斉|梁" },
   { "person": "gao_huan", "goal": "東魏の掌握(河北)", "from": 532, "to": 547, "region": ["ye", "jinyang", "xindu"], "targets": "西魏|宇文|梁" },
   { "person": "yuwen_tai", "goal": "西魏の掌握(関中)", "from": 534, "to": 556, "region": ["changan", "chencang", "hanzhong", "chengdu"], "targets": "東魏|北斉|斉|梁" },
-  { "person": "xiao_yan", "goal": "梁の建国と江南の繁栄", "from": 501, "to": 549, "region": ["jiankang", "xiangyang", "shouchun"], "targets": "北魏|魏|東魏" },
-  { "person": "chen_baxian", "goal": "陳の建国(江南)", "from": 552, "to": 559, "region": ["jiankang", "jingkou", "wu"], "targets": "北斉|斉|梁" },
+  { "person": "xiao_yan", "goal": "梁の建国と江南の繁栄", "from": 501, "to": 549, "region": ["jiankang", "xiangyang", "shouchun"], "targets": "北魏|魏|東魏", "found": { "after": 502, "state": "梁", "title": "皇帝", "coup": "斉" } },
+  { "person": "xiao_daocheng", "goal": "斉の建国(宋への謀叛と禅譲)", "from": 470, "to": 482, "region": ["jiankang", "jingkou", "huaiyin"], "targets": "魏|北魏", "found": { "after": 479, "state": "斉(南斉)", "title": "皇帝", "coup": "宋" } },
+  { "person": "gao_yang", "goal": "北斉の建国(東魏への謀叛と禅譲)", "from": 547, "to": 559, "region": ["ye", "jinyang", "xindu"], "targets": "魏|周|梁", "found": { "after": 550, "state": "斉(北斉)", "title": "皇帝", "coup": "魏" } },
+  { "person": "yuwen_jue", "goal": "北周の建国(西魏への謀叛と禅譲)", "from": 556, "to": 557, "region": ["changan", "chencang"], "targets": "斉", "found": { "after": 557, "state": "周(北周)", "title": "天王", "coup": "魏" } },
+  { "person": "chen_baxian", "goal": "陳の建国(江南)", "from": 552, "to": 559, "region": ["jiankang", "jingkou", "wu"], "targets": "北斉|斉|梁", "found": { "after": 557, "state": "陳", "title": "皇帝", "coup": "梁" } },
   { "person": "yuwen_yong", "goal": "北斉の滅亡と華北の統一", "from": 572, "to": 578, "region": ["ye", "jinyang", "xindu", "luoyang"], "targets": "北斉|斉" },
-  { "person": "yang_jian", "goal": "隋の建国と中国の統一", "from": 581, "to": 589, "region": ["jiankang", "xiangyang", "jiangling", "shouchun"], "targets": "陳" }
+  { "person": "yang_jian", "goal": "隋の建国と中国の統一", "from": 581, "to": 589, "region": ["jiankang", "xiangyang", "jiangling", "shouchun"], "targets": "陳", "found": { "after": 581, "state": "隋", "title": "皇帝", "coup": "周" } }
  ]
 }

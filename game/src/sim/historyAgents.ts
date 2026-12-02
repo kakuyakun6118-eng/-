@@ -152,13 +152,19 @@ export class HistoryAgents {
       st.state = "founded"; st.founded = fac.id; st.faction = fac.id; st.why = `「${fac.name}」の君主(史実の建国の年 ${fd.after}年)`;
       return true;
     }
-    // 君主の位を継ぐ(苻堅が苻生を廃して即位するなど)
+    // Version 72:ゲームにいない人物で、謀叛して位を奪う相手の国(その時代の王朝)があれば、その国に登場させてから謀叛させる
+    if (!p && fd.coup) {
+      const host = scenario.factions.find((g) => live(g.id) && !this.han(g.id) && g.id !== this.c.playerFactionId && new RegExp(fd.coup!).test(g.name) && this.c.cities.some((k) => k.kind !== "pass" && scenario.cityOwners[k.id] === g.id));
+      if (host) p = this.c.court.addHistoricPerson(d.person, host.id) ?? undefined;
+    }
+    // 君主の位を継ぐ(苻堅が苻生を廃して即位する・劉裕が晋の禅譲を受けるなど。Version 72:その時代の王朝への謀叛として扱う)
     if (p && fd.coup && live(p.factionId) && new RegExp(fd.coup).test(scenario.factions.find((x) => x.id === p!.factionId)?.name ?? "") && this.c.historicSuccession(p.factionId, p.id)) {
       const fac = scenario.factions.find((x) => x.id === p!.factionId)!;
+      const old0 = fac.name;
       fac.name = fd.state; fac.title = fd.title;
       this.c.court.ranks[fac.id] = /皇帝|天王/.test(fd.title) ? "emperor" : /王/.test(fd.title) ? "king" : "lord";
       st.state = "founded"; st.founded = fac.id; st.faction = fac.id; st.why = `「${fac.name}」の君主の位を継いだ(史実の即位 ${fd.after}年)`;
-      this.c.addNews(`${p.name}が${fac.name}の君主の位に就き、${fd.title}を称しました(史実の即位)`);
+      this.c.addNews(`${p.name}が謀叛して${old0}の位を奪い、国号を「${fac.name}」と改めて${fd.title}を称しました(史実の即位)`);
       this.c.history?.log("state", `${p.name}が${fac.name}の君主の位を継いだ(歴史の目標:${d.goal})`);
       return true;
     }

@@ -190,6 +190,42 @@ const HAN_POSTS = ['高皇帝', '孝恵皇帝', '孝文皇帝', '孝景皇帝', 
   check('8 史実のシナリオでは、漠北の牧地は置かず(地図の地形だけ北へ広がる)、東海王の朝廷の混乱(史実重視の仮想シナリオだけ)も働かない', r8.north === 0 && r8.strain === null && r8.gridNorth >= 50.9, r8);
   await p.context().close();
 
+  // ---------- 9. 武将の不足を架空の武将で補う(開始と同じくらいの数を保つ・絵は使い回す) ----------
+  p = await open('s=s304v&observe=1&seed=t53g');
+  const r9 = await p.evaluate(() => { const c = window.__goko.campaign, ct = c.court, D = window.__gokoData; c.speed = 0;
+    window.__run(40); // はじめの月に、開始のときの数を控える
+    const f = 'jin';
+    const base = ct.officerBase[f];
+    const officers = () => D.persons.filter(p => p.factionId === f && c.personStatus(p.id) === 'active' && !ct.isMinor(p) && p.gender !== 'female');
+    // 西晋の武将を多く亡くす(君主は残す)
+    const victims = officers().filter(p => p.role !== 'ruler').slice(0, Math.max(0, officers().length - 3));
+    for (const v of victims) ct.kill(v.id, 'illness', 'テスト:武将の減少');
+    const after = officers().length;
+    // 7月まで進めて、年に1度の補いを待つ(足りない数の半分・少なくとも3人)
+    const before = D.persons.length; window.__run(360 * 2);
+    const added = D.persons.slice(before).filter(p => p.factionId === f && p.fictional && /武将の不足を補う/.test(p.bio));
+    const P = window.__gokoPortrait;
+    return { base, after, now: officers().length, added: added.length, alias: added.filter(p => !!p.portraitAlias && !!P.portraitOf(p.portraitAlias)).length, names: added.slice(0, 4).map(p => p.name), save: !!c.court.serialize().officerBase }; });
+  check('9 時代が下り武将が減った国には、年に1度(足りない数の半分・少なくとも3人)、架空の武将が仕えて、開始のときの数に近づく。絵は史実の人物の肖像を使い回す。目安はセーブに残る',
+    r9.base > 5 && r9.after < r9.base && r9.added >= 3 && r9.now >= r9.base - 4 && r9.alias === r9.added && r9.save, r9);
+  await p.context().close();
+
+  // ---------- 10. 史実で皇帝に即位した人物は、その時代の王朝に謀叛して即位する ----------
+  p = await open('s=s304v&observe=1&seed=t53h');
+  const r10b = await p.evaluate(() => { const g = window.__goko, c = g.campaign, D = window.__gokoData, A = c.history.agents; c.speed = 0; g.changeSettings({ historyMode: 'historic', playerFactionId: 'chu' });
+    const day = Math.floor(c.day);
+    A.status.liu_yu_song = { state: 'active', why: '' };
+    const jinName0 = D.scenario.factions.find(x => x.id === 'jin').name;
+    const d = { person: 'liu_yu_song', goal: '宋の建国', from: 304, to: 600, region: ['jiankang'], targets: '魏', found: { after: 304, state: '宋', title: '皇帝', coup: '晋' } };
+    const ok = A.forceFound(d, day);
+    const p = D.persons.find(x => x.id === 'liu_yu_song');
+    const fac = D.scenario.factions.find(x => x.id === p?.factionId);
+    const news = c.news.slice(-6).map(x => x.text).join(' / ');
+    return { ok, inGame: !!p, faction: p?.factionId, name: fac?.name, title: fac?.title, rank: c.court.rankOf(p?.factionId), ruler: c.rulerOf(p?.factionId)?.name, jinName0, news: /謀叛/.test(news), cities: c.cities.filter(k => D.scenario.cityOwners[k.id] === p?.factionId).length }; });
+  check('10 史実で皇帝に即位した人物(劉裕など)は、史実の年に、その時代の王朝(晋)に謀叛して位を奪い、国号を改めて皇帝に即位する(国の都市はそのまま)',
+    r10b.ok && r10b.inGame && r10b.faction === 'jin' && r10b.name === '宋' && r10b.title === '皇帝' && r10b.rank === 'emperor' && r10b.ruler === '劉裕' && r10b.news && r10b.cities > 0, r10b);
+  await p.context().close();
+
   console.log('errors:', errs.slice(0, 3));
   await b.close();
   if (problems.length || errs.length) { console.log('失敗:', problems.join(' / ')); process.exit(1); }
