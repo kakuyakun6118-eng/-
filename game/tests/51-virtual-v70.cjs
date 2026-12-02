@@ -145,11 +145,18 @@ const { chromium } = require('playwright');
 
   // ---------- 10. 事件の一枚絵:絵の無い事件は「未制作」と出す(ほかの絵で代用しない) ----------
   p = await open('s=s304v&observe=1&seed=t51f');
-  const r10 = await p.evaluate(() => { const c = window.__goko.campaign, h = c.history; const d = h.defs.find(x => x.id === 'yongjia311');
-    h.queue.push({ id: d.id, mode: 'news' }); h.onPrompt?.();
-    const box = document.querySelector('#history-event'); const t = box?.querySelector('.hist-inner')?.textContent ?? ''; const img = box?.querySelector('.hist-art');
-    return { shown: !!box && !box.hidden, none: /一枚絵:未制作/.test(t), img: !!img }; });
-  check('10 事件の一枚絵の登録:絵の無い事件は「一枚絵:未制作」と出し、ほかの絵で代用しない', r10.shown && r10.none && !r10.img, r10);
+  // Version 72 で前提を変更:永嘉の乱(yongjia311)の一枚絵を受け取って取り込んだので、「絵の無い事件」の例を、まだ絵の無い
+  // 隋による陳の攻略(sui589)に替えた(前の前提:永嘉の乱は絵が無い)。確かめる中身(絵の無い事件は「未制作」と出し、ほかの絵で代用しない)は同じ。
+  // あわせて、絵のある永嘉の乱では、その絵が出ることを確かめる
+  const r10 = await p.evaluate(() => { const c = window.__goko.campaign, h = c.history;
+    const show = (id) => { const d = h.defs.find(x => x.id === id); if (!d) return { missing: id };
+      const box = document.querySelector('#history-event'); if (box && !box.hidden) { box.hidden = true; }
+      h.queue.unshift({ id: d.id, mode: 'news' }); h.onPrompt?.();
+      const t = box?.querySelector('.hist-inner')?.textContent ?? ''; const img = box?.querySelector('.hist-art');
+      const out = { shown: !!box && !box.hidden, none: /一枚絵:未制作/.test(t), img: !!img, alt: img?.alt ?? '' }; h.queue.shift(); return out; };
+    return { noArt: show('sui589'), withArt: show('yongjia311') }; });
+  check('10 事件の一枚絵の登録:絵の無い事件は「一枚絵:未制作」と出し、ほかの絵で代用しない。絵のある事件は、その事件の絵を出す',
+    r10.noArt.shown && r10.noArt.none && !r10.noArt.img && r10.withArt.shown && r10.withArt.img && !r10.withArt.none && /永嘉の乱/.test(r10.withArt.alt), r10);
   await p.context().close();
 
   // ---------- 12. 長期試験で見つけた不具合の修正(Version 70 の第8工程) ----------
