@@ -31,6 +31,7 @@ import { HistoryEventScreen, TimelineScreen } from "../ui/HistoryScreen";
 import { autoResolve, estimateWinRate } from "../sim/autoBattle";
 import { governorIdOf } from "../sim/battle";
 import { PersonScreen } from "../ui/PersonScreen";
+import { fillPortrait } from "../ui/portrait";
 import { FinanceScreen } from "../ui/FinanceScreen";
 import type { DevKind } from "../sim/economy";
 import { SpoilsScreen } from "../ui/SpoilsScreen";
@@ -291,6 +292,7 @@ export class Game {
         this.spoilsScreen?.showCapture(pc);
         this.syncSpeedButton();
       },
+      onUprising: (info) => this.showUprising(info),
       onNews: (text) => {
         // 会戦の知らせ(「会戦準備へ」のボタンつき)を出している間は、上書きしない
         if ((this.root.querySelector("#event-open") as HTMLElement).hidden) this.showNotice(text);
@@ -486,6 +488,8 @@ export class Game {
       },
     });
     this.spoilsScreen.bindCapture((text) => this.showNotice(text));
+    // Version 72:謀叛・建国の知らせを閉じる(時間は止まったまま。再開は日付の帯の「再開」で)
+    root.querySelector(".uprising-close")?.addEventListener("click", () => { (root.querySelector("#uprising") as HTMLElement).hidden = true; });
     (root.querySelector("#spoils-open") as HTMLElement).addEventListener("click", () => this.spoilsScreen?.open());
     // 皇室(家系・妃・子女・後継者・即位)
     const court = new CourtScreen(root.querySelector("#court") as HTMLElement, {
@@ -1506,6 +1510,32 @@ export class Game {
       (m as THREE.Mesh).geometry.dispose();
     }
     this.histMarks.visible = false;
+    this.dirty = true;
+  }
+
+  /**
+   * Version 72:謀叛・自立による即位や建国を、画面に大きく知らせる(肖像・旧国名と新しい国名・称号)。
+   * 時間を止め、地図をその国の都へ寄せて光らせる。観戦のモード(試験)では止めない
+   */
+  private showUprising(info: { kind: "coup" | "found" | "rename"; personId: string; oldName: string; newName: string; title: string; factionId: string; cityId?: string; year: number }): void {
+    const box = this.root.querySelector<HTMLElement>("#uprising");
+    if (!box) return;
+    const p = personById(info.personId);
+    const badge = info.kind === "coup" ? "謀叛" : info.kind === "found" ? "自立・建国" : "国号を改める";
+    const text = info.kind === "coup"
+      ? `${info.year}年、${p?.name ?? ""}は${info.oldName}に謀叛して位を奪い、国号を「${info.newName}」と改めて${info.title}に即位した。`
+      : info.kind === "found"
+        ? `${info.year}年、${p?.name ?? ""}は${info.oldName ? `${info.oldName}から自立し、` : ""}「${info.newName}」を建てて${info.title}を称した。`
+        : `${info.year}年、${p?.name ?? ""}は国号を「${info.newName}」と改め、${info.title}を称した。`;
+    (box.querySelector(".uprising-badge") as HTMLElement).textContent = badge;
+    (box.querySelector(".uprising-title") as HTMLElement).textContent = `${p?.name ?? ""} ― ${info.newName}の${info.title}`;
+    (box.querySelector(".uprising-text") as HTMLElement).textContent = text + "(史実の英雄の即位・建国)";
+    fillPortrait(box.querySelector(".uprising-face") as HTMLImageElement, p, "court");
+    box.dataset.kind = info.kind;
+    box.hidden = false;
+    const city = info.cityId ? this.campaign.cities.find((k) => k.id === info.cityId) : undefined;
+    if (city) { this.focus(city.lon, city.lat, 16); this.highlights.add(city.lon, city.lat, "#e8c25a", 40, 2.6); }
+    if (!this.observe) { this.campaign.speed = 0; this.syncSpeedButton(); }
     this.dirty = true;
   }
 

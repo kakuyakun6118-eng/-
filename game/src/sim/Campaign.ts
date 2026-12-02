@@ -98,6 +98,8 @@ export interface CampaignListener {
   onCityCaptured(cityId: string, factionId: string): void;
   /** 出来事の知らせ(AIの行動や、自動で決着した戦い) */
   onNews?(text: string): void;
+  /** Version 72:謀叛・自立による即位や建国(史実の英雄)。画面に大きく知らせる */
+  onUprising?(info: { kind: "coup" | "found" | "rename"; personId: string; oldName: string; newName: string; title: string; factionId: string; cityId?: string; year: number }): void;
   /** 国が滅びた(successors は独立した後継国家) */
   onFactionFallen?(info: { factionId: string; successors: string[]; captor: string | null }): void;
   /** プレイヤーの勢力が都市を落とし、処置(略奪・保全)を選ぶのを待っている */

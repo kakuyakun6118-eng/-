@@ -148,7 +148,8 @@ export class HistoryAgents {
     if (p && p.role === "ruler") {
       const fac = scenario.factions.find((x) => x.id === p!.factionId);
       if (!fac) return false;
-      if (fac.name !== fd.state) { fac.name = fd.state; fac.title = fd.title; this.c.court.ranks[fac.id] = /皇帝|天王/.test(fd.title) ? "emperor" : /王/.test(fd.title) ? "king" : "lord"; this.c.addNews(`${p.name}が国号を「${fd.state}」と改め、${fd.title}を称しました(史実の建国)`); }
+      if (fac.name !== fd.state) { const old0 = fac.name; fac.name = fd.state; fac.title = fd.title; this.c.court.ranks[fac.id] = /皇帝|天王/.test(fd.title) ? "emperor" : /王/.test(fd.title) ? "king" : "lord"; this.c.addNews(`${p.name}が国号を「${fd.state}」と改め、${fd.title}を称しました(史実の建国)`);
+        this.c.listener.onUprising?.({ kind: "rename", personId: p.id, oldName: old0, newName: fd.state, title: fd.title, factionId: fac.id, cityId: this.c.capitalCityOf(fac.id)?.id, year }); }
       st.state = "founded"; st.founded = fac.id; st.faction = fac.id; st.why = `「${fac.name}」の君主(史実の建国の年 ${fd.after}年)`;
       return true;
     }
@@ -165,6 +166,7 @@ export class HistoryAgents {
       this.c.court.ranks[fac.id] = /皇帝|天王/.test(fd.title) ? "emperor" : /王/.test(fd.title) ? "king" : "lord";
       st.state = "founded"; st.founded = fac.id; st.faction = fac.id; st.why = `「${fac.name}」の君主の位を継いだ(史実の即位 ${fd.after}年)`;
       this.c.addNews(`${p.name}が謀叛して${old0}の位を奪い、国号を「${fac.name}」と改めて${fd.title}を称しました(史実の即位)`);
+      this.c.listener.onUprising?.({ kind: "coup", personId: p.id, oldName: old0, newName: fac.name, title: fd.title, factionId: fac.id, cityId: this.c.capitalCityOf(fac.id)?.id, year: this.c.calendar().year });
       this.c.history?.log("state", `${p.name}が${fac.name}の君主の位を継いだ(歴史の目標:${d.goal})`);
       return true;
     }
@@ -195,6 +197,7 @@ export class HistoryAgents {
     const cs = this.c.cityState(base);
     this.c.cityStates[base.id] = { ...cs, garrison: Math.max(cs.garrison, 12000) };
     st.state = "founded"; st.founded = nid; st.faction = nid; st.why = `「${fd.state}」を${base.name}で建てた(史実の建国の年 ${fd.after}年)`;
+    this.c.listener.onUprising?.({ kind: "found", personId: p.id, oldName: scenario.factions.find((g) => g.id === scenario.factions.find((x) => x.id === nid)?.founded?.from)?.name ?? "", newName: fd.state, title: fd.title, factionId: nid, cityId: base.id, year });
     this.c.history?.log("state", `${p.name}が史実どおり${base.name}で「${fd.state}」を建てた(歴史の目標:${d.goal})`);
     return true;
   }
