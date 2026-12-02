@@ -41,9 +41,13 @@ const ok = (cond: boolean, why: string): true | string => (cond ? true : why);
  */
 export function westJinAlive(c: Campaign): boolean {
   const g = scenario.factions.find((y) => y.id === "jin");
-  if (!g || g.fallen || !live(c, "jin")) return false;
   const r = c.rulerOf("jin");
-  return !!r && r.name.startsWith("司馬");
+  if (g && !g.fallen && live(c, "jin") && !!r && r.name.startsWith("司馬")) return true;
+  // Version 72:司馬鄴(のちの愍帝)が長安の晋の朝廷に移ったあとも、西晋は続いている(史実では316年に降るまで)
+  const ye = persons.find((p) => p.id === "sima_ye");
+  if (!ye || c.personStatus(ye.id) !== "active" || c.spoils.custodyOf(ye.id) || !live(c, ye.factionId)) return false;
+  const yf = ye.factionId;
+  return /晋|司馬/.test(scenario.factions.find((y) => y.id === yf)?.name ?? "") && (ye.role === "ruler" || yf === "jin" || scenario.cityOwners.changan === yf);
 }
 /** 西晋の滅び方(記録用) */
 export function westJinEnd(c: Campaign): string {

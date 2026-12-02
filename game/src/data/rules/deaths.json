@@ -1079,6 +1079,12 @@
    "cause": "execution",
    "basis": "史実確認済み",
    "note": "447年、北魏に殺された"
+  },
+  "sima_mo": {
+   "cause": "execution",
+   "basis": "史実確認済み",
+   "by": "liu_can",
+   "note": "311年8月、長安で漢に降り、劉粲に殺された(『晋書』宣五王伝)"
   }
  }
 }

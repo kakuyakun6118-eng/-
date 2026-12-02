@@ -1099,6 +1099,11 @@
   "jushi_wang": {
    "factionId": "jushi",
    "role": "ruler"
+  },
+  "sima_ye": {
+   "factionId": "jin",
+   "title": "秦王",
+   "note": "懐帝の甥。洛陽の陥落ののち、荀藩らに奉じられて密・許昌にいた(史実では312年に長安へ入り、313年に即位して愍帝となる)"
   }
  }
 }

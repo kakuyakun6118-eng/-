@@ -36,6 +36,22 @@ const gold = (x: Ctx, f: string, d: number): void => {
 const nearestCity = (x: Ctx, f: string, pl: Place): string | undefined =>
   x.c.cities.filter((k) => k.kind !== "pass" && owner(k.id) === f).sort((a, b) => Math.hypot(a.lon - pl.lon, a.lat - pl.lat) - Math.hypot(b.lon - pl.lon, b.lat - pl.lat))[0]?.id;
 
+/**
+ * Version 72:人物をほかの国へ移す。君主だったなら、もとの国では継承順位の1位(いなければ、ほかの武将)が位を継ぐ
+ * (前は君主のまま移したため、s311v で「晋の諸州」の君主がいなくなった)
+ */
+const moveRoyal = (x: Ctx, id: string, to: string): void => {
+  const p = P(id);
+  if (!p || p.factionId === to) return;
+  const from = p.factionId;
+  if (p.role === "ruler" && from) {
+    const next = x.c.court.successionOrder(from, id)[0]?.p;
+    if (!next) return; // 継ぐ人がいなければ移さない(国を空にしない)
+    x.c.replaceRuler(from, p, next);
+  }
+  x.c.spoils.setFaction(id, to);
+};
+
 // ---------------- 雛形:政変(簒奪) ----------------
 function coup(o: Base & { usurper: string; victims: string[]; rulerIds: string[]; title?: string; stateName?: string; keepVictimAlive?: boolean; labels: [string, string, string]; descs: [string, string, string] }): HistEventDef {
   return {
@@ -491,13 +507,146 @@ export const EXTRA_EVENTS: HistEventDef[] = [
       return "石勒は漢から自立し、王を称した";
     },
   },
+  // ===== Version 72:関中の晋(司馬模の最期・長安の奪回・司馬鄴の長安入り) =====
+  {
+    id: "changan311", name: "長安の陥落(南陽王 司馬模の最期)", year: 311, month: 8, importance: "major", place: { name: "長安", lon: 108.87, lat: 34.31 },
+    persons: ["sima_mo", "liu_can", "liu_yao", "sima_bao"],
+    background: "洛陽を落とした漢の劉聡は、劉粲・劉曜を関中へ送った。長安を守る南陽王 司馬模は、部将の淳于定を出して迎え撃たせたが敗れた。関中は飢饉で、城には食糧が乏しい。",
+    history: "311年8月、司馬模は長安で漢軍に降り、劉粲のもとへ送られて殺された。子の司馬保は上邽(秦州)に拠った。", sources: ["『晋書』宣五王伝(南陽王模)", "『晋書』劉聡載記", "『資治通鑑』巻87"],
+    cond: "南陽王 司馬模が君主で長安を持ち、漢(劉氏の国)に劉粲か劉曜がいて、両国が同盟していない",
+    roles: (x) => ({ guan: ruled(x.c, ["sima_mo"]), han: hanOf(x.c) }),
+    done: (x) => !!hanOf(x.c) && owner("changan") === hanOf(x.c),
+    ready: (x, r) => {
+      if (!r.guan) return absent(x.c, "sima_mo");
+      if (owner("changan") !== r.guan) return "長安が司馬模の国のものではない";
+      if (!r.han) return "漢(劉氏の国)がない";
+      if (!inF(x.c, "liu_can", r.han) && !inF(x.c, "liu_yao", r.han)) return "漢に劉粲・劉曜がいない";
+      if (x.c.relationOf(r.guan, r.han) === "alliance") return "関中の晋と漢が同盟している";
+      return true;
+    },
+    choices: {
+      guan: [
+        { id: "yield", label: "飢えた長安を守れず、漢に降る", kind: "historic", desc: "淳于定が敗れ、城に食糧もない。", preview: "長安は漢のものになる。司馬模は劉粲に殺され、子の司馬保が上邽で国を継ぐ(国号「南陽王 司馬保(秦州)」)" },
+        { id: "hold", label: "長安に籠もって守る", kind: "alt", desc: "城を固め、漢軍の攻撃を待ち受ける。", preview: "長安の守備兵+3,000。漢の主力が長安を攻め、攻城戦で勝敗が決まる" },
+        { id: "flee", label: "長安を捨て、上邽の司馬保のもとへ退く", kind: "bold", desc: "命を保ち、秦州で再起を図る。", preview: "長安は漢のものになる。司馬模は無事で、都を上邽へ移す。兵の1割を失う" },
+      ],
+      han: [
+        { id: "send", label: "劉粲・劉曜を長安へ進める", kind: "historic", desc: "洛陽に続いて関中を取る。", preview: "関中の晋の選択で結果が決まる" },
+        { id: "skip", label: "関中へは兵を出さない", kind: "alt", desc: "洛陽の守りを先にする。", preview: "長安は落ちない" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const h = H(x);
+      const g = r.guan!;
+      const han = r.han!;
+      if (p.han === "skip") return "漢は関中へ兵を出さず、長安は司馬模の手に残った";
+      if (!x.c.atWar(g, han)) x.c.setRelation(g, han, "war");
+      const toShanggui = (): void => { if (owner("shanggui") === g) x.c.moveCapital(g, "shanggui", "長安を失ったため"); };
+      if (p.guan === "hold") {
+        addGarrison(x, "changan", 3000);
+        const att = h.largestArmy(han, { lon: 108.87, lat: 34.31 }, 700);
+        return `司馬模は長安に籠もった。${h.siege(att, "changan", "changan311")}`;
+      }
+      if (p.guan === "flee") {
+        toShanggui();
+        const mo = P("sima_mo");
+        if (mo && owner("shanggui") === g) mo.residence = "shanggui";
+        h.give("changan", han);
+        h.troops(g, 0.9);
+        x.c.court.addStability(g, -10);
+        return "司馬模は長安を捨てて上邽へ退いた。長安は漢のものとなった";
+      }
+      // 史実:降って殺される。子の司馬保が上邽で継ぐ
+      toShanggui();
+      x.c.court.kill("sima_mo", "execution", "長安で漢に降り、劉粲に殺される");
+      x.c.checkRulers();
+      h.give("changan", han);
+      if (live(x.c, g)) x.c.renameState(g, "南陽王 司馬保(秦州)");
+      x.c.court.addStability(g, -15);
+      const next = x.c.rulerOf(g);
+      return `長安は漢に落ち、司馬模は劉粲に殺された${next ? `。${next.name}が上邽で国を継いだ` : ""}`;
+    },
+    fallRule: { capture: "ifPresent", survive: true },
+  },
+  {
+    id: "changan312", name: "賈疋らの長安奪回", year: 312, month: 4, importance: "major", place: { name: "長安", lon: 108.87, lat: 34.31 },
+    persons: ["jia_pi", "qu_yun", "suo_chen", "liu_yao"],
+    background: "長安は漢の劉曜が守っている。安定太守の賈疋は、麴允・索綝・梁綜らと兵を合わせ、長安を取り戻そうとしている。",
+    history: "312年4月、賈疋らは劉曜を破って長安を取り戻した。劉曜は平陽へ退いた。", sources: ["『晋書』賈疋伝・麴允伝", "『資治通鑑』巻88"],
+    cond: "長安が漢のもので、賈疋・麴允・索綝の誰かが漢と戦っている晋の国にいる",
+    roles: (x) => {
+      const f = factionOfPersons(x.c, ["jia_pi", "qu_yun", "suo_chen"]);
+      return { jin: f && /晋|司馬/.test(name(f)) ? f : undefined, han: hanOf(x.c) };
+    },
+    done: (_x, r) => !!r.jin && owner("changan") === r.jin,
+    ready: (x, r) => {
+      if (!r.han || owner("changan") !== r.han) return "長安が漢のものではない";
+      if (!r.jin) return "賈疋・麴允・索綝のいる晋の国がない";
+      if (!x.c.atWar(r.jin, r.han)) return "晋と漢が戦っていない";
+      return true;
+    },
+    choices: {
+      jin: [
+        { id: "retake", label: "諸将の兵を合わせて長安を奪い返す", kind: "historic", desc: "賈疋・麴允・索綝が劉曜を攻める。", preview: "長安が晋のものになる(守備兵6,000)。関中の漢の軍団の兵が2割減る" },
+        { id: "guard", label: "上邽・安定を固めて時を待つ", kind: "alt", desc: "兵を損なわない。", preview: "長安は漢のまま。安定+5" },
+        { id: "storm", label: "全軍で長安を攻める(攻城戦)", kind: "bold", desc: "決戦で一気に関中を取り戻す。", preview: "晋の主力が長安を攻め、攻城戦で勝敗が決まる" },
+      ],
+    },
+    apply: (x, r, p) => {
+      const h = H(x);
+      const g = r.jin!;
+      const han = r.han!;
+      if (p.jin === "guard") { x.c.court.addStability(g, 5); return "晋は上邽・安定を固め、長安は漢のままとなった"; }
+      if (p.jin === "storm") {
+        const att = h.largestArmy(g, { lon: 108.87, lat: 34.31 }, 700);
+        return `晋の諸将が長安に迫った。${h.siege(att, "changan", "changan312")}`;
+      }
+      h.give("changan", g);
+      const k = city(x, "changan");
+      if (k) x.c.cityStates.changan = { ...x.c.cityState(k), garrison: Math.max(6000, x.c.cityState(k).garrison) };
+      for (const s of x.c.armies) if (s.army.factionId === han && Math.hypot(s.army.lon - 108.87, s.army.lat - 34.31) < 3) for (const t of ["infantry", "cavalry", "archer"] as const) s.army.troops[t] = Math.round(s.army.troops[t] * 0.8);
+      x.c.court.addStability(g, 5);
+      return "賈疋らが劉曜を破り、長安を取り戻した";
+    },
+  },
+  {
+    id: "changan312b", name: "秦王 司馬鄴の長安入り", year: 312, month: 9, importance: "major", place: { name: "長安", lon: 108.87, lat: 34.31 },
+    persons: ["sima_ye", "jia_pi", "qu_yun", "xun_fan"],
+    background: "懐帝が平陽に捕らわれ、晋には皇帝がいない。長安を取り戻した関中の諸将は、懐帝の甥の秦王 司馬鄴を迎えようとしている。",
+    history: "312年9月、司馬鄴は長安に入り、皇太子に立てられた(翌313年4月に即位して愍帝)。", sources: ["『晋書』孝愍帝紀", "『資治通鑑』巻88"],
+    cond: "長安が晋の国のもので、司馬鄴がほかの(戦っていない)国にいる",
+    // 江東の司馬睿(東晋の前身)が長安を持っていても、長安の晋の朝廷とはしない(316年の長安の陥落の事件と同じ)
+    roles: (x) => ({ f: owner("changan") && owner("changan") !== "jin_rui" && /晋|司馬/.test(name(owner("changan"))) && live(x.c, owner("changan")) ? owner("changan") : undefined }),
+    done: (_x, r) => !!r.f && P("sima_ye")?.factionId === r.f,
+    ready: (x, r) => {
+      if (!r.f) return "長安に晋の国がない";
+      if (!alive(x.c, "sima_ye")) return absent(x.c, "sima_ye");
+      const from = P("sima_ye")!.factionId;
+      if (from !== r.f && live(x.c, from) && x.c.atWar(from, r.f)) return "司馬鄴のいる国と、長安の国が戦っている";
+      return true;
+    },
+    choices: {
+      f: [
+        { id: "welcome", label: "司馬鄴を長安に迎え、皇太子に立てる", kind: "historic", desc: "晋の皇統を関中で守る。", preview: "司馬鄴が長安の国に移る(君主だった国では、次の人が位を継ぐ)。安定+5" },
+        { id: "decline", label: "迎えず、関中の諸将で長安を守る", kind: "alt", desc: "皇族を戴かない。", preview: "司馬鄴は移らない" },
+      ],
+    },
+    apply: (x, r, p) => {
+      if (p.f !== "welcome") return "長安の諸将は、司馬鄴を迎えなかった";
+      const f = r.f!;
+      moveRoyal(x, "sima_ye", f);
+      x.c.court.addStability(f, 5);
+      return "秦王 司馬鄴が長安に入り、皇太子に立てられた";
+    },
+  },
   {
     id: "changan313", name: "長安の晋朝廷(愍帝の即位)", year: 313, month: 4, importance: "major", place: { name: "長安", lon: 108.87, lat: 34.31 },
     persons: ["sima_ye", "qu_yun", "suo_chen", "sima_bao"],
     background: "洛陽が落ち、懐帝は平陽で殺された。関中の麴允・索綝らは、長安で若い司馬鄴を皇帝に立てようとしている。",
     history: "313年4月、司馬鄴が長安で即位した(愍帝)。しかし関中は荒れ果て、朝廷の力は乏しかった。", sources: ["『晋書』孝愍帝紀"],
     cond: "長安を持つ晋の国があり、司馬鄴がいる",
-    roles: (x) => ({ f: owner("changan") && /晋|司馬/.test(name(owner("changan")) + (x.c.rulerOf(owner("changan")!)?.name ?? "")) ? owner("changan") : factionOfPersons(x.c, ["sima_ye"]) }),
+    // Version 72:江東の司馬睿の国が長安を持っていても、長安の晋の朝廷とはしない(司馬鄴を司馬睿の国の皇帝にしない)
+    roles: (x) => ({ f: owner("changan") && owner("changan") !== "jin_rui" && /晋|司馬/.test(name(owner("changan")) + (x.c.rulerOf(owner("changan")!)?.name ?? "")) ? owner("changan") : factionOfPersons(x.c, ["sima_ye"]) }),
     ready: (x, r) => (!r.f ? "長安に晋の国がない" : !alive(x.c, "sima_ye") ? absent(x.c, "sima_ye") : true),
     choices: {
       f: [
@@ -511,11 +660,14 @@ export const EXTRA_EVENTS: HistEventDef[] = [
       const f = r.f!;
       if (p.f === "crown") {
         const ye = P("sima_ye")!;
-        if (ye.factionId !== f) x.c.spoils.setFaction(ye.id, f);
+        // Version 72:ほかの国の君主だった司馬鄴を移すとき、その国の君主が空にならないようにする
+        if (ye.factionId !== f) moveRoyal(x, ye.id, f);
         const ru = x.c.rulerOf(f);
         if (ru && ru.id !== ye.id) x.c.replaceRuler(f, ru, ye);
         x.c.court.ranks[f] = "emperor";
         scenario.factions.find((y) => y.id === f)!.title = "皇帝";
+        // Version 72:関中の国(南陽王 司馬保など)が長安の晋の朝廷になる
+        if (!/^晋/.test(name(f))) x.c.renameState(f, "晋(長安)");
         addGarrison(x, "changan", 4000);
         x.c.court.addStability(f, 5);
         return "司馬鄴が長安で皇帝に即位した(愍帝)";

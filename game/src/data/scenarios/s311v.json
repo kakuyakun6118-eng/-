@@ -1282,6 +1282,12 @@
    "factionId": "jushi",
    "role": "ruler"
   },
+  "sima_ye": {
+   "factionId": "jin",
+   "role": "ruler",
+   "title": "秦王",
+   "note": "11歳の幼い君主。晋の諸州の臣(荀藩・閻鼎ら)が奉じる(史実では312年に長安へ入り、313年に即位して愍帝となる)。ゲームでは、西晋の皇統が続いていることを表すため、311年から晋の諸州の君主とする(仮想シナリオの設定)"
+  },
   "vh_liu_hao": {
    "factionId": "chu",
    "cityId": "xiangyang",
@@ -1378,12 +1384,6 @@
   "vh_xie_rong": {
    "factionId": "chu",
    "cityId": "xiangyang"
-  },
-  "sima_ye": {
-   "factionId": "jin",
-   "role": "ruler",
-   "title": "秦王",
-   "note": "11歳の幼い君主。晋の諸州の臣(荀藩・閻鼎ら)が奉じる(史実では312年に長安へ入り、313年に即位して愍帝となる)。ゲームでは、西晋の皇統が続いていることを表すため、311年から晋の諸州の君主とする(仮想シナリオの設定)"
   }
  },
  "virtual": true,
