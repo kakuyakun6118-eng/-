@@ -4485,3 +4485,13 @@ select:focus-visible {
 .ev-dev-cancelled td.ev-state { color: #d08a8a; }
 .ev-dev-altered td.ev-state, .ev-dev-changed td.ev-state { color: #e0c070; }
 .ev-dev-historic td.ev-state { color: #9fd08a; }
+
+/* ===== Version 72:地図を広く見せる =====
+   題字(五胡乱華 天下統一録)とシナリオ名は出さない(要素は残す:セーブの点検などで使う)。
+   日付と時間の帯は画面のいちばん上へ(位置は Game.layoutTopBar が決める)。下の操作の案内は、空なら出さない(読み込みの失敗の知らせだけ出す) */
+.title { display: none; }
+#hint:empty { display: none; }
+@media (max-width: 560px) {
+  #clock { top: calc(12px + env(safe-area-inset-top, 0px)); }
+  #event { top: calc(56px + env(safe-area-inset-top, 0px)); }
+}

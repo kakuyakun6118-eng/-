@@ -67,7 +67,8 @@ Game.create(root)
     (window as unknown as { __gokoBlood: unknown }).__gokoBlood = { inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS };
     (window as unknown as { __gokoArmyOps: unknown }).__gokoArmyOps = armyOpsRules;
     (window as unknown as { __gokoPalace2D: unknown }).__gokoPalace2D = { registerForTest, registered, portraitUrl, CAST };
-    hint.textContent = "ドラッグで移動・ピンチで拡大縮小・都市や軍団をタップ";
+    // Version 72:操作の案内は出さない(地図を広く見せる)。読み込みに失敗したときだけ、理由を出す
+    hint.textContent = "";
   })
   .catch((err) => {
     // 3D表示に対応していない端末などで失敗したとき、理由を画面に出す

@@ -1656,8 +1656,10 @@ export class Game {
       clockBottom = 12 + safeTop + clock.offsetHeight;
     } else {
       // 収まらない:題字の下へ。釦の列にかかるなら、文字を縮め、それでも足りなければ2段に折り返す
+      // Version 72:題字は出さない(地図を広く見せる)。そのときは、日付の帯を画面のいちばん上に置く
+      const clockTop = Math.max(titleBottom + 6, 12 + safeTop);
       clock.style.left = `${safeLeft}px`;
-      clock.style.top = `${titleBottom + 6}px`;
+      clock.style.top = `${clockTop}px`;
       const room = railLeft - gap - safeLeft;
       if (cw > room) {
         clock.classList.add("narrow");
@@ -1667,7 +1669,7 @@ export class Game {
           clock.style.flexWrap = "wrap";
         }
       }
-      clockBottom = titleBottom + 6 + clock.offsetHeight;
+      clockBottom = clockTop + clock.offsetHeight;
     }
     // 知らせ:題字の右に十分な空きがあればそこへ、なければ題字と日付の帯の下へ。どちらも釦の列の手前まで(最大560px)
     const besideTitle = railLeft - gap - (titleRight + gap) >= 320;
