@@ -27,6 +27,7 @@ import s383 from "./scenarios/s383.json";
 import s409 from "./scenarios/s409.json";
 import s416 from "./scenarios/s416.json";
 import s304v from "./scenarios/s304v.json";
+import s311v from "./scenarios/s311v.json";
 import s317Armies from "./scenarios/s317.armies.json";
 import s317Persons from "./scenarios/s317.persons.json";
 import unitTypeList from "./rules/unitTypes.json";
@@ -85,6 +86,7 @@ const scenarioFiles: Record<string, ScenarioFile> = {
   s409: s409 as unknown as ScenarioFile,
   s416: s416 as unknown as ScenarioFile,
   s304v: s304v as unknown as ScenarioFile,
+  s311v: s311v as unknown as ScenarioFile,
 };
 /** 人物の台帳:317年の人物と、ほかの年代だけに出る人物 */
 const personLedger = new Map<string, Person>();

@@ -2101,7 +2101,7 @@ export class Campaign {
    * 建鄴は、313年に愍帝 司馬鄴の諱を避けて建康と改められた(『晋書』地理志)。仮想シナリオ「炎漢再興」(304年に建鄴の名で始まる)だけ
    */
   eraCityNames(): void {
-    if (scenario.id !== "s304v") return;
+    if (scenario.id !== "s304v" && scenario.id !== "s311v") return;
     const k = this.cities.find((c) => c.id === "jiankang");
     if (!k) return;
     const y = this.calendar().year;

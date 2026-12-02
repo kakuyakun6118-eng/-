@@ -425,6 +425,14 @@ export class HistorySystem {
       this.records[d.id] = { status: past ? "past" : "pending", picks: {} };
       if (past) this.timeline.push({ day: -1, date: `${d.year}年${d.month}月`, kind: "past", text: `${d.name}(開始前の史実):${d.history}`, eventId: d.id });
     }
+    // Version 72:途中の年から始まる仮想シナリオ(s311v)で、開始の前にすでに起きたことにする事件(劉氏三代の集結・楚王の挙兵など)
+    for (const [id, flag] of Object.entries(scenario.pastEvents ?? {})) {
+      const d = this.defs.find((x) => x.id === id);
+      if (!d) continue;
+      this.records[id] = { status: "occurred", picks: {}, result: "シナリオの開始の前に起きた(仮想シナリオの設定)" };
+      this.flags[id] = flag;
+      this.timeline.push({ day: -1, date: `${d.year}年${d.month}月`, kind: "past", text: `${d.name}(開始前の出来事):${d.history}`, eventId: id });
+    }
   }
 
   get awaiting(): HistEventDef | undefined {

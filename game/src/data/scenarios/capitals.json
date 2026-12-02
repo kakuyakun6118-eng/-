@@ -1227,6 +1227,148 @@
     "certainty": "架空",
     "note": "襄陽(仮想シナリオの楚の都)"
    }
+  },
+  "s311v": {
+   "shanshan": {
+    "city": "shanshan",
+    "certainty": "確認",
+    "note": "扜泥城(『漢書』西域伝)"
+   },
+   "yutian": {
+    "city": "yutian",
+    "certainty": "確認",
+    "note": "西城"
+   },
+   "shule": {
+    "city": "shule",
+    "certainty": "確認",
+    "note": "疏勒城"
+   },
+   "qiuci": {
+    "city": "qiuci",
+    "certainty": "確認",
+    "note": "延城"
+   },
+   "yanqi": {
+    "city": "yanqi",
+    "certainty": "確認",
+    "note": "員渠城"
+   },
+   "jushi": {
+    "city": "jiaohe",
+    "certainty": "確認",
+    "note": "交河城"
+   },
+   "silla": {
+    "city": "geumseong",
+    "certainty": "確認",
+    "note": "金城(慶州)"
+   },
+   "baekje": {
+    "city": "hanseong",
+    "certainty": "推定",
+    "note": "漢城(慰礼城)"
+   },
+   "chouchi": {
+    "city": "chouchi",
+    "certainty": "確認",
+    "note": "仇池山"
+   },
+   "yuwen": {
+    "city": "zimeng",
+    "certainty": "推定",
+    "note": "紫蒙川"
+   },
+   "tuyuhun": {
+    "city": "tuyuhunting",
+    "certainty": "推定",
+    "note": "吐谷渾の王帳(暫定の首都)"
+   },
+   "tiefu": {
+    "city": "shuofang",
+    "certainty": "推定",
+    "note": "朔方(暫定の首都)"
+   },
+   "han_zhao": {
+    "city": "pingyang",
+    "certainty": "確認",
+    "note": "平陽(310年から)"
+   },
+   "shile": {
+    "city": "xuchang",
+    "certainty": "推定",
+    "note": "石勒にはまだ定まった都がない(暫定の首都)"
+   },
+   "wangmi": {
+    "city": "junyi",
+    "certainty": "推定",
+    "note": "暫定の首都"
+   },
+   "jin_rui": {
+    "city": "jiankang",
+    "certainty": "確認",
+    "note": "建鄴"
+   },
+   "jin": {
+    "city": "xiangyang",
+    "certainty": "推定",
+    "note": "皇帝不在の晋の諸州(暫定の首都)"
+   },
+   "wang_jun": {
+    "city": "ji",
+    "certainty": "確認",
+    "note": "薊"
+   },
+   "liu_kun": {
+    "city": "jinyang",
+    "certainty": "確認",
+    "note": "晋陽(并州)"
+   },
+   "sima_bao": {
+    "city": "changan",
+    "certainty": "確認",
+    "note": "南陽王 司馬模は長安に鎮した"
+   },
+   "qianliang": {
+    "city": "guzang",
+    "certainty": "確認",
+    "note": "姑臧"
+   },
+   "chenghan": {
+    "city": "chengdu",
+    "certainty": "確認",
+    "note": "成都"
+   },
+   "du_tao": {
+    "city": "changsha",
+    "certainty": "確認",
+    "note": "長沙"
+   },
+   "dai": {
+    "city": "shengle",
+    "certainty": "推定",
+    "note": "盛楽"
+   },
+   "duan": {
+    "city": "lingzhi",
+    "certainty": "推定",
+    "note": "令支"
+   },
+   "murong": {
+    "city": "jicheng",
+    "certainty": "確認",
+    "note": "大棘城"
+   },
+   "goguryeo": {
+    "city": "wandu",
+    "certainty": "推定",
+    "note": "丸都"
+   },
+   "chu": {
+    "city": "xiangyang",
+    "certainty": "架空",
+    "note": "襄陽(仮想シナリオの楚の都)"
+   }
   }
  }
 }

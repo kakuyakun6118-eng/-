@@ -501,6 +501,8 @@ export interface Scenario {
   startTreasury?: Record<string, { gold: number; grain: number }>;
   /** Version 72:開始時の都市の守備兵(下限)。都市ID → 人数 */
   startGarrison?: Record<string, number>;
+  /** Version 72:開始の前にすでに起きたことにする事件(事件ID → 残す印の値) */
+  pastEvents?: Record<string, string>;
   /** このシナリオの説明(簡略化した点、推定で置いた点) */
   scenarioNote?: string;
   factions: Faction[];

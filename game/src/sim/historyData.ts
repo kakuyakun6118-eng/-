@@ -188,7 +188,7 @@ export const DATA_EVENTS: HistEventDef[] = LIST.map((e) => {
     },
     cond: e.requires ? Object.keys(e.requires).join("・") : undefined,
     // 仮想シナリオ「炎漢再興」だけ(史実のシナリオの歴史事件は変えない)
-    scenarios: ["s304v"],
+    scenarios: ["s304v", "s311v"],
   };
   return def;
 });

@@ -5,7 +5,7 @@ import { persons, scenario } from "../data";
 import type { Campaign } from "./Campaign";
 import { alive, factionOfPersons, H, hanOf, jinOf, live, name, owner, P, pick, pw, roll, type Ctx, type HistEventDef } from "./history";
 
-const SC = ["s304v"];
+const SC = ["s304v", "s311v"];
 const XIANGYANG = { name: "襄陽", lon: 112.14, lat: 32.04 };
 const LUOYANG = { name: "洛陽", lon: 112.6, lat: 34.72 };
 const CHANGAN = { name: "長安", lon: 108.87, lat: 34.31 };

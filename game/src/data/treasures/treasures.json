@@ -41,7 +41,8 @@
     "s383": "jiankang",
     "s409": "jiankang",
     "s416": "jiankang",
-    "s304v": "changan"
+    "s304v": "changan",
+    "s311v": "pingyang"
    }
   },
   {
@@ -86,7 +87,8 @@
     "s317": "jiankang",
     "s319": "jiankang",
     "s329": "jiankang",
-    "s304v": "xiapi"
+    "s304v": "xiapi",
+    "s311v": "jiankang"
    }
   },
   {
@@ -188,7 +190,8 @@
     "s317": "luoyang",
     "s319": "luoyang",
     "s329": "luoyang",
-    "s357": "ye"
+    "s357": "ye",
+    "s311v": "luoyang"
    }
   },
   {
@@ -237,7 +240,8 @@
     "s383": "ji",
     "s409": "ji",
     "s416": "ji",
-    "s304v": "jicheng"
+    "s304v": "jicheng",
+    "s311v": "jicheng"
    }
   },
   {
@@ -265,7 +269,8 @@
     "s383": "chengdu",
     "s409": "chengdu",
     "s416": "chengdu",
-    "s304v": "chengdu"
+    "s304v": "chengdu",
+    "s311v": "chengdu"
    }
   },
   {
@@ -293,7 +298,8 @@
     "s383": "dunhuang",
     "s409": "dunhuang",
     "s416": "dunhuang",
-    "s304v": "guzang"
+    "s304v": "guzang",
+    "s311v": "guzang"
    }
   },
   {
@@ -321,7 +327,8 @@
     "s383": "dunhuang",
     "s409": "dunhuang",
     "s416": "dunhuang",
-    "s304v": "dunhuang"
+    "s304v": "dunhuang",
+    "s311v": "dunhuang"
    }
   },
   {
@@ -350,7 +357,8 @@
     "s383": "ye",
     "s409": "ye",
     "s416": "ye",
-    "s304v": "ye"
+    "s304v": "ye",
+    "s311v": "ye"
    }
   },
   {
@@ -412,7 +420,8 @@
     "s311": "pingyang",
     "s317": "changan",
     "s319": "changan",
-    "s329": "shanggui"
+    "s329": "shanggui",
+    "s311v": "pingyang"
    }
   },
   {
@@ -452,7 +461,8 @@
     "s311": "chengdu",
     "s317": "chengdu",
     "s319": "chengdu",
-    "s329": "chengdu"
+    "s329": "chengdu",
+    "s311v": "chengdu"
    }
   },
   {
@@ -497,7 +507,8 @@
     "s311": "jiankang",
     "s317": "jiankang",
     "s319": "jiankang",
-    "s329": "jiankang"
+    "s329": "jiankang",
+    "s311v": "jiankang"
    }
   },
   {
@@ -608,7 +619,8 @@
     "s357": "changan",
     "s383": "changan",
     "s409": "changan",
-    "s416": "changan"
+    "s416": "changan",
+    "s311v": "changan"
    }
   },
   {
@@ -717,7 +729,8 @@
     "s319": "guzang",
     "s329": "guzang",
     "s357": "guzang",
-    "s304v": "guzang"
+    "s304v": "guzang",
+    "s311v": "guzang"
    }
   },
   {
@@ -746,7 +759,8 @@
     "s383": "wandu",
     "s409": "wandu",
     "s416": "wandu",
-    "s304v": "wandu"
+    "s304v": "wandu",
+    "s311v": "wandu"
    }
   },
   {
@@ -774,7 +788,8 @@
     "s383": "hanseong",
     "s409": "hanseong",
     "s416": "hanseong",
-    "s304v": "hanseong"
+    "s304v": "hanseong",
+    "s311v": "hanseong"
    }
   },
   {
@@ -802,7 +817,8 @@
     "s383": "geumseong",
     "s409": "geumseong",
     "s416": "geumseong",
-    "s304v": "geumseong"
+    "s304v": "geumseong",
+    "s311v": "geumseong"
    }
   },
   {
@@ -828,7 +844,8 @@
     "s319": "shengle",
     "s329": "shengle",
     "s357": "shengle",
-    "s304v": "shengle"
+    "s304v": "shengle",
+    "s311v": "shengle"
    }
   },
   {
@@ -846,7 +863,8 @@
    "equip": false,
    "holdings": {
     "s311": "pingyang",
-    "s317": "pingyang"
+    "s317": "pingyang",
+    "s311v": "pingyang"
    }
   }
  ]

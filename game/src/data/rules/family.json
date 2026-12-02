@@ -732,7 +732,10 @@
    "xiliang": "li_xin",
    "beiliang": "juqu_mujian"
   },
-  "s304v": {}
+  "s304v": {},
+  "s311v": {
+   "han_zhao": "liu_can"
+  }
  },
  "heirNotes": {
   "s317|chenghan": "李雄は甥の李班を太子とした(史実)",
@@ -984,6 +987,36 @@
    "goguryeo": "king",
    "baekje": "king",
    "silla": "king",
+   "chouchi": "duke",
+   "shanshan": "king",
+   "yutian": "king",
+   "shule": "king",
+   "qiuci": "king",
+   "yanqi": "king",
+   "jushi": "king",
+   "chu": "king"
+  },
+  "s311v": {
+   "han_zhao": "emperor",
+   "shile": "lord",
+   "wangmi": "lord",
+   "jin_rui": "king",
+   "jin": "lord",
+   "wang_jun": "lord",
+   "liu_kun": "lord",
+   "sima_bao": "king",
+   "qianliang": "duke",
+   "chenghan": "emperor",
+   "du_tao": "lord",
+   "dai": "duke",
+   "duan": "duke",
+   "murong": "chief",
+   "yuwen": "chief",
+   "goguryeo": "king",
+   "baekje": "king",
+   "silla": "king",
+   "tiefu": "chief",
+   "tuyuhun": "chief",
    "chouchi": "duke",
    "shanshan": "king",
    "yutian": "king",
@@ -1813,7 +1846,8 @@
    "window": 3,
    "note": "冉瞻は石勒に捕らえられ、石虎の養子となった(『晋書』石季龍載記附冉閔)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ]
   },
   {
@@ -1827,7 +1861,8 @@
    "window": 6,
    "note": "319年、蒲洪は劉曜に帰順した(『晋書』苻洪載記)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "nearCity": "changan"
   },
@@ -1842,7 +1877,8 @@
    "window": 6,
    "note": "姚弋仲は劉曜・石勒に仕えた(『晋書』姚弋仲載記)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "nearCity": "changan"
   },
@@ -1855,7 +1891,8 @@
    "window": 4,
    "note": "苻雄は苻洪の子(『晋書』苻洪載記)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ]
   },
   {
@@ -1867,7 +1904,8 @@
    "window": 4,
    "note": "慕容恪は慕容皝の子。15歳で軍を率いた(『晋書』慕容恪載記)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ]
   },
   {
@@ -1880,7 +1918,8 @@
    "window": 4,
    "note": "冉閔は石虎の養孫(『晋書』石季龍載記附冉閔)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ]
   },
   {
@@ -1895,7 +1934,8 @@
    "window": 4,
    "note": "354年、桓温に会い、のち苻堅に仕えた(『晋書』王猛載記)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "nearCity": "changan"
   },
@@ -1910,7 +1950,8 @@
    "window": 5,
    "note": "拓跋寔は拓跋什翼犍の子(『魏書』序紀)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ]
   },
   {
@@ -1925,7 +1966,8 @@
    "window": 3,
    "note": "386年、拓跋珪は牛川で代王に即いた(『魏書』太祖紀)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "nearCity": "shengle"
   },
@@ -1939,7 +1981,8 @@
    "window": 3,
    "note": "423年、拓跋燾は北魏の皇帝に即位した(『魏書』世祖紀)",
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "nearCity": "pingcheng"
   },
@@ -1955,7 +1998,8 @@
    "title": "駙馬都尉",
    "window": 6,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "桓温は桓彝の子。明帝の娘を娶り、のち荊州刺史(『晋書』桓温伝)"
   },
@@ -1970,7 +2014,8 @@
    "nearCity": "changan",
    "window": 8,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "姚萇は姚弋仲の子。兄の姚襄に従い、のち前秦に降った(『晋書』姚萇載記)"
   },
@@ -1984,7 +2029,8 @@
    "nearCity": "shuofang",
    "window": 5,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "赫連勃勃は劉衛辰の子。後秦の姚興に仕え、朔方に鎮した(『晋書』赫連勃勃載記)"
   },
@@ -1995,7 +2041,8 @@
    "nearCity": "zhangye",
    "window": 5,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "沮渠蒙遜は盧水胡の豪族。397年に挙兵した(『晋書』沮渠蒙遜載記)"
   },
@@ -2005,7 +2052,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "402年、社崙は丘豆伐可汗を称した(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2015,7 +2063,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "社崙の弟(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2025,7 +2074,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "社崙の従弟(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2035,7 +2085,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "大檀の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2045,7 +2096,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "呉提の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2055,7 +2107,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "吐賀真の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2065,7 +2118,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "予成の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2075,7 +2129,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "予成の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2085,7 +2140,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "那蓋の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2095,7 +2151,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "伏図の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   },
@@ -2105,7 +2162,8 @@
    "faction": "rouran",
    "window": 4,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "伏図の子(『魏書』蠕蠕伝・『北史』蠕蠕伝)"
   }
@@ -2119,7 +2177,8 @@
    "kind": "primary",
    "minAge": 16,
    "scenarios": [
-    "s304v"
+    "s304v",
+    "s311v"
    ],
    "note": "仮想シナリオ:劉承と韓瑤は、ともに16歳になり生きていれば夫婦になる(劉弘の両親)"
   }
