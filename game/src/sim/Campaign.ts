@@ -324,14 +324,15 @@ export class Campaign {
     // 捕虜:90%で滅亡、10%で存続(後継者と残る都市があるときだけ)
     // 存続か滅亡か:事件の決まりがあればそれに従い、なければ 10% で存続
     const stay = entry.hist ? entry.hist.survive : chance(`${battleId}|capital|survive`) >= capitalRules.fallRate;
-    const heir = ruler && remaining.length ? this.successionCandidates(def, ruler).map((x) => x.p).find((p) => this.personStatus(p.id) === "active" && !this.spoils.custodyOf(p.id) && !this.court.isMinor(p)) : undefined;
-    if (!stay || !heir || !ruler) {
+    const heir0 = ruler && remaining.length ? this.successionCandidates(def, ruler).map((x) => x.p).find((p) => this.personStatus(p.id) === "active" && !this.spoils.custodyOf(p.id) && !this.court.isMinor(p)) : undefined;
+    if (!stay || !heir0 || !ruler) {
       entry.fell = true;
       return; // 滅亡は、すぐあとの checkRulers(君主の捕縛 → fallFaction)が一度だけ行う
     }
     entry.survived = true;
+    this.replaceRuler(def, ruler, heir0);
+    const heir = this.rulerOf(def) ?? heir0;
     entry.newRuler = heir.id;
-    this.replaceRuler(def, ruler, heir);
     const next = pickCapital();
     if (next) {
       this.moveCapital(def, next.id, `${lost.name}の陥落と君主${ruler.name}の捕縛`);
@@ -761,10 +762,23 @@ export class Campaign {
     const p = personById(personId);
     const old = this.rulerOf(f);
     if (!p || p.factionId !== f || p.role === "ruler" || this.personStatus(personId) !== "active" || this.spoils.custodyOf(personId)) return false;
+    // Version 72:劉皓の皇統の国では、皇族がいる限り、血統でない人に位を譲らない(退位・禅譲も同じ)
+    if (this.royalInstead(f, old, p).id !== p.id) return false;
     if (old) this.setRole(old.id, "general");
     this.setRole(personId, "ruler");
     this.loyalty.noteRulerChange(f);
     return true;
+  }
+
+  /**
+   * Version 72:劉皓の皇統の国(仮想シナリオの楚・漢)で、血統でない人が位につきそうなとき、代わりに継ぐ皇族を返す。
+   * 皇統の順位(dynasticOrder)の宣帝の血統の皇族(国にいて、捕らわれていない男子)が先。いなければ next のまま。
+   * テスト47で、首都の陥落・退位の道筋から、皇族でない劉猛・慕容垂が漢の皇帝になったため加えた。
+   */
+  royalInstead(f: string, old: Person | undefined, next: Person): Person {
+    if (!scenario.virtual || next.bloodline === "xuandi" || !old || !this.history?.hanFaction(f)) return next;
+    const roy = this.court.dynasticOrder(f, old).find((o) => o.p.bloodline === "xuandi" && o.p.id !== old.id);
+    return roy?.p ?? next;
   }
 
   /** 国号と旗の色を改める(禅譲・建国。セーブに残す) */
@@ -2408,8 +2422,9 @@ export class Campaign {
   }
 
   /** 廃立:君主 old を退け(生きたまま臣下に)、ほかの人物 next を君主にする */
-  replaceRuler(factionId: string, old: Person, next: Person): void {
+  replaceRuler(factionId: string, old: Person, next0: Person): void {
     const f = scenario.factions.find((x) => x.id === factionId)!;
+    const next = this.royalInstead(factionId, old, next0);
     this.setRole(old.id, "general");
     this.setRole(next.id, "ruler");
     f.ruler = next.name;

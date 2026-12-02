@@ -551,6 +551,9 @@ export class HistorySystem {
   /** 楚・漢の国(劉皓の皇統の君主の国)か(仮想シナリオ) */
   hanFaction(f: string | undefined): boolean {
     if (!f || !scenario.virtual) return false;
+    // Version 72:劉皓の建てた国(楚。id は chu)は、君主がいま血統でなくても楚・漢の国として扱う
+    // (前は君主だけを見ていたため、血統でない人が位についたとき、史実の建国の仕組みが国号を「燕(後燕)」などに改めてしまった)
+    if (f === "chu") return true;
     const r = this.c.rulerOf(f);
     return !!r && r.bloodline === "xuandi";
   }
