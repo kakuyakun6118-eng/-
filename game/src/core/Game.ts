@@ -418,6 +418,10 @@ export class Game {
     for (const b of root.querySelectorAll<HTMLElement>(".menu-open")) {
       b.addEventListener("click", () => void this.menu.open());
     }
+    // Version 72:人物・外交・領土などの釦はメニューの中にまとめた。押せば、メニューを閉じてその画面(地図の表示)に移る
+    for (const b of root.querySelectorAll<HTMLElement>(".menu-tabs button")) {
+      b.addEventListener("click", () => this.menu.close());
+    }
     // 人物の一覧と任命
     this.personScreen = new PersonScreen(root.querySelector("#persons") as HTMLElement, {
       campaign: () => this.campaign,

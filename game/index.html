@@ -28,18 +28,7 @@
         <button id="event-close" type="button">閉じる</button>
       </div>
       <p id="hint"></p>
-      <button id="credits-open" type="button">出典</button>
-      <button id="territory-toggle" type="button" aria-pressed="true">領土</button>
       <button id="menu-open" class="menu-open" type="button">メニュー</button>
-      <button id="persons-open" type="button">人物</button>
-      <button id="diplomacy-open" type="button">外交</button>
-      <button id="spoils-open" type="button">名品</button>
-      <button id="finance-open" type="button">財政</button>
-      <button id="court-open" type="button">皇室</button>
-      <button id="timeline-open" type="button">年表</button>
-      <button id="events-open" type="button">歴史イベント</button>
-      <button id="trade-open" type="button" aria-pressed="false">交易路</button>
-      <button id="supply-open" type="button" aria-pressed="false">補給</button>
       <section id="overlay-panel" hidden></section>
       <p id="fps-meter" hidden></p>
       <section id="info" hidden>
@@ -481,6 +470,19 @@
             <button id="scenarios-open" type="button">シナリオを選ぶ</button>
             <button id="menu-close" type="button">閉じる</button>
           </div>
+          <nav class="menu-tabs" aria-label="画面">
+            <button id="persons-open" type="button">人物</button>
+            <button id="diplomacy-open" type="button">外交</button>
+            <button id="finance-open" type="button">財政</button>
+            <button id="court-open" type="button">皇室</button>
+            <button id="spoils-open" type="button">名品</button>
+            <button id="timeline-open" type="button">年表</button>
+            <button id="events-open" type="button">歴史イベント</button>
+            <button id="territory-toggle" type="button" aria-pressed="true">領土</button>
+            <button id="trade-open" type="button" aria-pressed="false">交易路</button>
+            <button id="supply-open" type="button" aria-pressed="false">補給</button>
+            <button id="credits-open" type="button">出典</button>
+          </nav>
           <p id="menu-message" role="status"></p>
           <div class="menu-columns">
             <div class="menu-block">

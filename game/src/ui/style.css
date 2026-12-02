@@ -4495,3 +4495,46 @@ select:focus-visible {
   #clock { top: calc(12px + env(safe-area-inset-top, 0px)); }
   #event { top: calc(56px + env(safe-area-inset-top, 0px)); }
 }
+
+/* ===== Version 72:画面の釦をメニューにまとめる =====
+   人物・外交・財政・皇室・名品・年表・歴史イベント・領土・交易路・補給・出典は、メニューの中の釦の並びに置く(地図の上には「メニュー」だけ) */
+#menu .menu-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+#menu .menu-tabs button {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+#menu .menu-tabs button[hidden] { display: none; }
+#menu .menu-tabs button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--kinari);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+/* Version 72:地図の上の釦は「メニュー」だけなので、右上のいちばん上に置く */
+#menu-open { top: calc(12px + env(safe-area-inset-top, 0px)) !important; }
+/* Version 72:縦向きのスマートフォンでは、日付と時間の帯を2段にする(上:日付・停止・速度/下:金・糧)。右上の「メニュー」と重ならない */
+@media (max-width: 560px) {
+  #clock {
+    display: grid !important;
+    grid-template-columns: auto auto auto;
+    grid-template-areas: "date pause speed" "tre tre tre";
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 2px;
+    max-width: none !important;
+  }
+  #clock-date { grid-area: date; }
+  #clock-treasury { grid-area: tre; }
+  #clock-pause { grid-area: pause; }
+  #clock-speed { grid-area: speed; }
+}
