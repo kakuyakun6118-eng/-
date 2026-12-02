@@ -61,22 +61,23 @@ for e in v["extraCities"]:
         s["cityOwners"][e["id"]] = v["cityOwners"][e["id"]]
 s["ownerNote"] = base.get("ownerNote", "") + " 仮想シナリオ:楚が荊州の襄陽・江陵・宛・武昌・新野・上庸を持つ(架空)。漠北・漠南の牧地は柔然と諸部族。"
 
-# 太守:楚の都市は楚の家臣(s304v の配置。上庸は霍烈)。晋の太守だった人は、太守の任を解く(人物は晋に残る)
+# 太守:楚の都市は楚の家臣(s304v の配置。上庸は馬玄)。晋の太守だった人は、太守の任を解く(人物は晋に残る)
 for c in CHU:
     s["governors"].pop(c, None)
 for c, pid in v["governors"].items():
     if v["cityOwners"].get(c) == "chu":
         s["governors"][c] = pid
-s["governors"]["shangyong"] = "vh_huo_lie"
+s["governors"]["shangyong"] = "vh_ma_xuan"  # 軍団長でない家臣(指揮官は太守を兼ねない決まり)
 
 # 人物:楚の家臣・皇族(劉承・劉威・劉睿・劉瑛・韓瑤)を加える。晋の君主は秦王 司馬鄴(荀藩は臣下に)
 for pid, r in v["roster"].items():
     if r.get("factionId") == "chu":
         s["roster"][pid] = copy.deepcopy(r)
+# 皇族の子(劉承・劉威・劉睿・劉瑛・韓瑤)は名簿に書かない(12歳未満は名簿に載せない決まり)。開始のときに、父母のもとに生まれていることになる(Court の開始の処理)
 for pid in ["vh_liu_cheng", "vh_liu_wei", "vh_liu_rui", "vh_liu_ying", "vh_han_yao"]:
-    s["roster"][pid] = OD([("factionId", "chu"), ("title", "楚の王子" if pid != "vh_han_yao" else "韓玄策の娘")])
+    s["roster"].pop(pid, None)
 s["roster"]["xun_fan"] = OD([("factionId", "jin"), ("title", "司空")])
-s["roster"]["sima_ye"] = OD([("factionId", "jin"), ("role", "ruler"), ("title", "秦王")])
+s["roster"]["sima_ye"] = OD([("factionId", "jin"), ("role", "ruler"), ("title", "秦王"), ("note", "11歳の幼い君主。晋の諸州の臣(荀藩・閻鼎ら)が奉じる(史実では312年に長安へ入り、313年に即位して愍帝となる)。ゲームでは、西晋の皇統が続いていることを表すため、311年から晋の諸州の君主とする(仮想シナリオの設定)")])
 
 # 軍団:楚の軍団(s304v と同じ顔ぶれ。7年で兵は2割増し)
 for a in v["armies"]:

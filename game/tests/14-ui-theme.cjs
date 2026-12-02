@@ -29,9 +29,10 @@ const path = require('path');
   await p.screenshot({ path: out + '/ui-2-menu.png' });
   await p.evaluate(() => document.querySelector('#scenarios-open').click()); await p.waitForTimeout(400); await p.screenshot({ path: out + '/ui-3-scenarios.png' });
   const cards = await p.evaluate(() => [...document.querySelectorAll('.scenario-card')].map(c => ({ id: c.dataset.id, year: c.querySelector('.scenario-year').textContent, facts: c.querySelectorAll('dd').length, seal: c.querySelector('.seal').textContent, virtual: c.dataset.category === 'virtual' })));
+  // Version 72 で仕様を変更:311年の仮想シナリオ「炎漢再興 ― 洛陽炎上」を足して12枚・仮想シナリオは2枚(前の仕様:11枚・仮想1枚)。並びの確かめは同じ
   // 仮想シナリオ(炎漢再興)を足して11枚。年の順に並ぶかは、史実のシナリオだけで調べる(仮想シナリオは「仮想シナリオ」の区分にまとめて後ろに置く)
   const hist = cards.filter(c => !c.virtual); const groups = await p.evaluate(() => [...document.querySelectorAll('.scenario-group')].map(h => h.textContent));
-  if (cards.length !== 11 || cards.filter(c => c.virtual).length !== 1 || !groups.some(t => t.startsWith('仮想シナリオ')) || cards.some(c => c.facts !== 2) || hist.map(c => parseInt(c.year)).join() !== [...hist].map(c => parseInt(c.year)).sort((a, b) => a - b).join() || !cards[cards.length - 1].virtual) problems.push('シナリオの札: ' + JSON.stringify({ cards, groups }));
+  if (cards.length !== 12 || cards.filter(c => c.virtual).length !== 2 || !groups.some(t => t.startsWith('仮想シナリオ')) || cards.some(c => c.facts !== 2) || hist.map(c => parseInt(c.year)).join() !== [...hist].map(c => parseInt(c.year)).sort((a, b) => a - b).join() || !cards[cards.length - 1].virtual) problems.push('シナリオの札: ' + JSON.stringify({ cards, groups }));
   await p.evaluate(() => { document.querySelector('.scenarios-close').click(); document.querySelector('#persons-open').click(); document.querySelector('.person-row[data-id="shi_le"]').click(); }); await p.waitForTimeout(400); await p.screenshot({ path: out + '/ui-4-persons.png' });
   await p.evaluate(() => { document.querySelector('.persons-close').click(); document.querySelector('#diplomacy-open').click(); }); await p.waitForTimeout(400); await p.screenshot({ path: out + '/ui-5-diplomacy.png' });
   const faces = await p.evaluate(() => ({ diplomacy: document.querySelectorAll('.diplomacy-face').length, rows: document.querySelectorAll('.diplomacy-row').length }));

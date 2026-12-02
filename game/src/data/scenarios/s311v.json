@@ -422,7 +422,7 @@
   "wan": "vh_han_xuance",
   "wuchang": "vh_lu_cheng",
   "xinye": "vh_wang_mingde",
-  "shangyong": "vh_huo_lie"
+  "shangyong": "vh_ma_xuan"
  },
  "governorNote": "荀藩は、決まった城を持たない仮の朝廷(行台)にいたので、太守には置いていない。劉演が鄴に入るのは翌年で、ここでは先に置いた(推定)。",
  "armies": [
@@ -1379,30 +1379,11 @@
    "factionId": "chu",
    "cityId": "xiangyang"
   },
-  "vh_liu_cheng": {
-   "factionId": "chu",
-   "title": "楚の王子"
-  },
-  "vh_liu_wei": {
-   "factionId": "chu",
-   "title": "楚の王子"
-  },
-  "vh_liu_rui": {
-   "factionId": "chu",
-   "title": "楚の王子"
-  },
-  "vh_liu_ying": {
-   "factionId": "chu",
-   "title": "楚の王子"
-  },
-  "vh_han_yao": {
-   "factionId": "chu",
-   "title": "韓玄策の娘"
-  },
   "sima_ye": {
    "factionId": "jin",
    "role": "ruler",
-   "title": "秦王"
+   "title": "秦王",
+   "note": "11歳の幼い君主。晋の諸州の臣(荀藩・閻鼎ら)が奉じる(史実では312年に長安へ入り、313年に即位して愍帝となる)。ゲームでは、西晋の皇統が続いていることを表すため、311年から晋の諸州の君主とする(仮想シナリオの設定)"
   }
  },
  "virtual": true,

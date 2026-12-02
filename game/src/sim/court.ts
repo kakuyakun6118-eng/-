@@ -458,9 +458,11 @@ export class Court {
       }
     }
     for (const [child, fam] of Object.entries(FAMILY.parents)) {
-      if (fam.conditional || persons.some((p) => p.id === child)) continue;
+      if (persons.some((p) => p.id === child)) continue;
       const base = ledgerPerson(child);
       if (!base || base.born === null || base.born > scenario.year || scenario.year - base.born > 20 || (base.died !== null && base.died < scenario.year)) continue;
+      // 条件つきの子(仮想シナリオの皇族):開始の年より前に生まれる子は、父母がともに開始のときにいれば、すでに生まれている(Version 72 の311年の仮想シナリオ)
+      if (fam.conditional && !(base.born < scenario.year && [fam.father, fam.mother].every((id) => !!id && persons.some((p) => p.id === id)))) continue;
       const parent = [fam.father, fam.mother].map((id) => persons.find((p) => p.id === id)).find((p) => !!p);
       if (!parent) continue;
       const p: Person = { ...base, factionId: parent.factionId, role: base.role === "ruler" ? "general" : base.role, residence: parent.residence, title: base.title };
