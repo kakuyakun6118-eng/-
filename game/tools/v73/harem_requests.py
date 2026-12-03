@@ -264,7 +264,8 @@ def build():
         for tid, tlabel, pri, light in TIMES:
             n += 1
             rows.append((n, f"bg_{aid}_{tid}", alabel, tlabel, "A" if pri == "必須" else "B", desc, light,
-                         f"{STYLE_BG} 場所:{alabel}。{desc}。時刻:{tlabel}。{light}。", "未制作"))
+                         f"{STYLE_BG} 場所:{alabel}。{desc}。時刻:{tlabel}。{light}。",
+                         "取り込み済み" if os.path.exists(os.path.join(os.path.dirname(__file__), f"../../public/palace2d/bg/{aid}_{tid}-l.webp")) else "未制作"))
     sheet("背景", ["番号", "ID", "場所", "時刻", "優先", "描くもの", "光", "ChatGPTへの指示文", "状態"], rows, [6, 26, 14, 6, 6, 50, 34, 90, 8])
     nbg = len(rows)
 

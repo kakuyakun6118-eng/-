@@ -22,6 +22,11 @@ export function registerForTest(kind: "portraits" | "bg" | "ev", id: string, sub
   else (M[kind][id] ??= {})[sub ?? "normal"] = 1;
 }
 
+/** 確かめ用:画像を目録から外す(絵が無いときの代わりの動き=朝・夕が無ければ昼の絵に色を重ねる、を試験で確かめるため) */
+export function unregisterForTest(kind: "bg", id: string, sub: string): void {
+  if (M[kind][id]) delete M[kind][id][sub];
+}
+
 /** 画面の大きさで、大きい版・小さい版を選ぶ */
 export function sizeTag(): "l" | "s" {
   // スマートフォン(画面の短い辺が 500 未満)は小さい版。画素の細かさではなく、画面の大きさで決める(メモリを抑える)

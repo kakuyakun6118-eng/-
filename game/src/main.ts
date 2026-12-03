@@ -1,7 +1,7 @@
 // ゲームの起動。
 import { EDU_LABEL, inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS } from "./sim/court";
 import * as tribute from "./sim/tribute";
-import { registerForTest, registered, portraitUrl } from "./palace2d/assets";
+import { registerForTest, unregisterForTest, registered, portraitUrl } from "./palace2d/assets";
 import { CAST } from "./palace2d/cast";
 import { armyOpsRules } from "./sim/strategy";
 import "./ui/style.css";
@@ -66,7 +66,7 @@ Game.create(root)
     // 点検用(Version 65):宣帝の血統の能力の受け継ぎ
     (window as unknown as { __gokoBlood: unknown }).__gokoBlood = { inheritXuandi, LIU_HAO_TRAITS, TYPE_TRAITS };
     (window as unknown as { __gokoArmyOps: unknown }).__gokoArmyOps = armyOpsRules;
-    (window as unknown as { __gokoPalace2D: unknown }).__gokoPalace2D = { registerForTest, registered, portraitUrl, CAST };
+    (window as unknown as { __gokoPalace2D: unknown }).__gokoPalace2D = { registerForTest, unregisterForTest, registered, portraitUrl, CAST };
     // Version 72:操作の案内は出さない(地図を広く見せる)。読み込みに失敗したときだけ、理由を出す
     hint.textContent = "";
   })

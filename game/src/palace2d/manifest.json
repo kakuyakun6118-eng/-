@@ -25,8 +25,57 @@
    "smile": 1
   }
  },
- "bg": {},
+ "bg": {
+  "banquet": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "bath": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "consortQuarters": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "corridor": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "emperorHall": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "empressPalace": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "garden": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  },
+  "ladiesStation": {
+   "day": 1,
+   "evening": 1,
+   "morning": 1,
+   "night": 1
+  }
+ },
  "ev": {},
- "count": 12,
- "bytes": 2574838
+ "count": 44,
+ "bytes": 12014632
 }

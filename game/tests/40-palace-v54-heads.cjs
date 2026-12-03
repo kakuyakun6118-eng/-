@@ -33,11 +33,19 @@ const fs = require('fs'); const path = require('path');
     return out; });
   check('T1 8区画すべてへ移れる。区画ごとに背景が替わる(画像の無い区画は、区画ごとの仮の背景)', t1.every(x => x.cur === x.a && x.stage === x.a && x.bg.length > 10) && new Set(t1.map(x => x.bg)).size === 8, t1.map(x => [x.a, x.bg.slice(5, 40)]));
 
-  // T2. 時刻が背景に出る:昼と夜で絵が替わる(夜の絵があれば夜の絵)。朝・夕の絵が無ければ昼の絵に色を重ねる
-  const t2 = await p.evaluate(async () => { const g = window.__goko, s = g.palace.screen, P = g.campaign.palace; const w = ms => new Promise(r => setTimeout(r, ms)); s.moveTo('garden'); const out = {};
+  // T2. 時刻が背景に出る:昼と夜で絵が替わる(夜の絵があれば夜の絵)。朝・夕の絵があれば朝・夕の絵、無ければ昼の絵に色を重ねる
+  // 試験を変えた理由(Version 73):本物の背景32枚(8区画×朝・昼・夕・夜)が届き、garden_morning・garden_evening の絵ができた。
+  //   前の試験:「朝・夕の絵は無い」前提で、朝は昼の絵(native=0)になることを確かめていた。
+  //   いまの試験:(a) 朝・夕の絵がある今は、朝は garden_morning・夕は garden_evening(native=1)が出る。
+  //              (b) 朝・夕の絵を目録から外すと、前と同じく昼の絵に色を重ねる(native=0)。前の確かめは (b) で残している(基準は緩めていない)。
+  const t2run = async () => p.evaluate(async () => { const g = window.__goko, s = g.palace.screen, P = g.campaign.palace; const w = ms => new Promise(r => setTimeout(r, ms)); s.moveTo('garden'); const out = {};
     for (const slot of [0, 1, 2, 3]) { P.slot = slot; s.onSlotChanged(); await w(1200); const t = document.querySelector('.p2-tint'); out[slot] = { bg: document.querySelector('.p2-bg.on').style.backgroundImage.replace(/^url\("?/, '').slice(0, 40), time: t.dataset.time, native: t.dataset.native }; }
     P.slot = 1; s.onSlotChanged(); return out; });
-  check('T2 時刻が背景に出る:昼は昼の絵、夜は夜の絵。朝・夕は(絵が無いので)昼の絵に朝もや・夕焼けの色を重ねる', /garden_day/.test(t2[1].bg) && /garden_night/.test(t2[3].bg) && /garden_day/.test(t2[0].bg) && t2[0].native === '0' && t2[3].native === '1' && t2[2].time === 'evening', t2);
+  const t2 = await t2run();
+  check('T2a 時刻が背景に出る:朝は朝の絵、昼は昼の絵、夕は夕の絵、夜は夜の絵(本物の背景が届いたので、4つの時刻とも専用の絵)', /garden_morning/.test(t2[0].bg) && /garden_day/.test(t2[1].bg) && /garden_evening/.test(t2[2].bg) && /garden_night/.test(t2[3].bg) && ['0', '1', '2', '3'].every(k => t2[k].native === '1') && t2[2].time === 'evening', t2);
+  await p.evaluate(() => { const U = window.__gokoPalace2D.unregisterForTest; U('bg', 'garden', 'morning'); U('bg', 'garden', 'evening'); });
+  const t2b = await t2run();
+  check('T2b 朝・夕の絵が無い区画では、昼の絵に朝もや・夕焼けの色を重ねる(前の T2 と同じ基準)', /garden_day/.test(t2b[1].bg) && /garden_night/.test(t2b[3].bg) && /garden_day/.test(t2b[0].bg) && t2b[0].native === '0' && t2b[3].native === '1' && t2b[2].time === 'evening', t2b);
 
   // T3. その区画にいる人の肖像が出る(画像が無い人は、必要な ID を書いた仮の絵)
   const t3 = await p.evaluate(async () => { const g = window.__goko, s = g.palace.screen; const w = ms => new Promise(r => setTimeout(r, ms)); let a = 'ladiesStation'; for (const x of ['ladiesStation', 'garden', 'consortQuarters', 'empressPalace']) { s.moveTo(x); if (s.here().length >= 2) { a = x; break; } } await w(300);
