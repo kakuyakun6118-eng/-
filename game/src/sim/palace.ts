@@ -17,6 +17,7 @@ import { ART_GIFT, ART_LABEL, confessLine, GIFT_COST, GIFT_LABEL, giftLine, HOPE
 import { assignPortraits } from "../palace2d/cast";
 import { PalaceAffairs, TIE_LABEL, type AffairsSave } from "./palaceAffairs";
 import { ARC_TITLE, ARCS, ENDING_LABEL, type Arc, type StoryCtx, type StoryScene, type StoryState } from "./palaceStories";
+import { HAN_RANKS, HaremSystem, type HaremSave } from "./harem";
 
 export type Area = "emperorHall" | "empressPalace" | "consortQuarters" | "ladiesStation" | "garden" | "bath" | "banquet" | "corridor";
 export const AREA_LABEL: Record<Area, string> = {
@@ -78,8 +79,12 @@ export interface PalaceNpc {
   awayUntil?: number;
   /** 3Dの顔の形(Version 54。なければ人ごとの種から決める) */
   shape?: Record<string, number>;
-  /** 2Dの肖像画の配役の ID(Version 54 の2D化。A1〜A6・N01〜D01) */
+  /** 2Dの肖像画の配役の ID(Version 54 の2D化。A1〜A6・N01〜D01。Version 73 の後宮の6人は H0〜H5) */
   portrait?: string;
+  /** Version 73:劉皓の後宮の6人のうちの誰か(H0〜H5) */
+  hero?: string;
+  /** Version 73:好みの表示(芸の名前を、その人に合わせて書くとき) */
+  artText?: string;
 }
 
 /** Version 53 までの3Dの宮殿の区画の範囲(旧セーブの位置を2Dの区画に移すため) */
@@ -120,6 +125,8 @@ export interface PalaceSave {
   affairs?: AffairsSave;
   /** 王朝の記録から知らせを移した最後の日(Version 69) */
   annalDay?: number;
+  /** Version 73:劉皓の漢の後宮(6人・寝所・懐妊・出産) */
+  harem?: HaremSave;
 }
 
 /** 交流の種類 */
@@ -158,9 +165,12 @@ export class PalaceSystem {
 
   /** 人間関係の種類・寵愛への反応・皇后と妃の立場・宮廷の事件・皇后の廃立 */
   readonly affairs: PalaceAffairs;
+  /** Version 73:劉皓の漢の後宮(6人の物語・寝所・懐妊・出産) */
+  readonly harem: HaremSystem;
 
   constructor(private readonly c: Campaign) {
     this.affairs = new PalaceAffairs(this, c);
+    this.harem = new HaremSystem(this, c);
   }
 
   private get day(): number {
@@ -240,6 +250,8 @@ export class PalaceSystem {
 
   private titleOf(p: Person, rank: PalaceRank): string {
     if (rank === "empress") return "皇后";
+    // Version 73:劉皓の漢の後宮は、漢の位(美人・容華・貴人・婕妤・昭儀)。ほかの妃も、はじめは美人
+    if (rank === "consort" && this.harem?.on()) return HAN_RANKS.includes(p.title) ? p.title : "美人";
     if (rank === "consort") return p.title && /妃|夫人|貴|嬪|側室/.test(p.title) ? p.title.replace("側室", "妃") : "妃";
     return p.title || RANK_NAME[rank];
   }
@@ -295,6 +307,8 @@ export class PalaceSystem {
   /** 宮殿に入るとき:名簿を合わせ、人どうしの気持ちのはじめの値を決める */
   begin(): void {
     this.sync();
+    // Version 73:劉皓の漢なら、後宮の6人(謝蓉など)を先に決める(個別の物語・肖像の割り当ての前に)
+    this.harem.begin();
     this.initRelations();
     this.assignStories();
     assignPortraits(this.npcs.filter((n) => !n.left), (n) => this.ageOf(n));
@@ -349,7 +363,7 @@ export class PalaceSystem {
       bath: "湯殿の支度を整えている", banquet: n.art === "music" ? "琴を弾いている" : n.art === "dance" ? "舞の稽古をしている" : "宴の支度を手伝っている",
       corridor: n.art === "poetry" ? "回廊で詩を口ずさんでいる" : n.art === "painting" ? "柱の影で筆を動かしている" : "回廊を歩いている",
     } as Record<Area, string>)[area];
-    return { area, doing: `${ART_LABEL[n.art]}が好き・${doing}` };
+    return { area, doing: `${n.artText ?? ART_LABEL[n.art]}が好き・${doing}` };
   }
 
   // ===================== 交流 =====================
@@ -390,7 +404,7 @@ export class PalaceSystem {
   }
 
   /** 寵愛のしるし:ほかの、皇帝に想いを寄せる人の嫉妬が少し増える */
-  private favor(n: PalaceNpc, amount: number): void {
+  favor(n: PalaceNpc, amount: number): void {
     // 周りの反応は、性格と関係で違う(一族・仕える人は喜び、誇り高い人は妬み、内気な人は寂しがる。Version 53)
     this.affairs.reactToFavor(n, amount);
     // 外戚:寵愛を受ける妃の一族(同じ姓・同じ民族の臣下)の忠誠が少し上がる
@@ -788,6 +802,7 @@ export class PalaceSystem {
     this.tickPromises();
     assignPortraits(this.npcs.filter((n) => !n.left), (n) => this.ageOf(n));
     this.affairs.daily();
+    this.harem.daily();
     for (const n of this.npcs) {
       // 結末のあと、宮を出た人からの便り(60日ほどのち。一度だけ)
       if (n.left && n.story?.ending && !n.story.letter && this.day - n.story.last >= 60) {
@@ -905,7 +920,7 @@ export class PalaceSystem {
     const nm = (id: string): string => this.npc(id)!.name;
     return {
       名前: n.name, 年齢: `${this.ageOf(n)}歳`, 出身: n.origin, 身分: `${RANK_NAME[n.rank]}(${n.title})`, 性格: TEMPER_LABEL[n.temper],
-      好み: `${ART_LABEL[n.art]}・${n.likes.map((g) => GIFT_LABEL[g]).join("・")}`, 苦手: n.dislikes.map((g) => GIFT_LABEL[g]).join("・"),
+      好み: `${n.artText ?? ART_LABEL[n.art]}・${n.likes.map((g) => GIFT_LABEL[g]).join("・")}`, 苦手: n.dislikes.map((g) => GIFT_LABEL[g]).join("・"),
       将来の希望: n.trust >= 35 ? HOPE_LABEL[n.hope] : "(まだ打ち明けていない)",
       親しい人: rel.filter(([, v]) => v >= 30).slice(0, 2).map(([id]) => nm(id)).join("・") || "—",
       合わない人: rel.filter(([, v]) => v <= -25).slice(-2).map(([id]) => nm(id)).join("・") || "—",
@@ -958,7 +973,8 @@ export class PalaceSystem {
       n.story = { arc: a, stage: 0, flags, last: -999 };
     }
     if (!has("consort")) {
-      const w = this.present().find((n) => n.bond === "spouse" && !n.story) ?? this.present().find((n) => n.rank === "empress" && !n.story);
+      // Version 73:後宮の6人(専用の物語がある)でない妃を先に選ぶ。いなければ、これまでどおり
+      const w = this.present().find((n) => n.bond === "spouse" && !n.story && !n.hero) ?? this.present().find((n) => n.bond === "spouse" && !n.story) ?? this.present().find((n) => n.rank === "empress" && !n.story);
       if (w) w.story = { arc: "consort", stage: 0, flags: {}, last: -999 };
     }
     // 主に仕える女官の主:皇后、いなければ最も位の高い妃
@@ -1405,7 +1421,7 @@ export class PalaceSystem {
   // ===================== セーブ =====================
 
   serialize(): PalaceSave {
-    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize() })) as PalaceSave;
+    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize(), harem: this.harem.serialize() })) as PalaceSave;
   }
 
   restore(save: PalaceSave | undefined): void {
@@ -1427,6 +1443,7 @@ export class PalaceSystem {
     this.promises = s?.promises ?? [];
     this.talkLog = s?.talkLog ?? [];
     this.affairs.restore(s?.affairs);
+    this.harem.restore(s?.harem);
     this.v = 54;
   }
 }

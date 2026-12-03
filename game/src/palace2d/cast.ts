@@ -11,7 +11,7 @@ export const EXPR_JA: Record<Expr, string> = { normal: "通常", smile: "微笑�
 
 export interface CastEntry {
   id: string;
-  kind: "story" | "noble" | "lady" | "senior" | "dowager";
+  kind: "story" | "noble" | "lady" | "senior" | "dowager" | "heroine";
   arc?: Arc;
   age: number;
   /** 画像の指示(ChatGPT に渡す人物の説明) */
@@ -40,6 +40,13 @@ export const CAST: CastEntry[] = [
   { id: "L09", kind: "lady", age: 27, look: "女官。理知的で落ち着いた顔。藍色の衣。簡素なまげ" },
   { id: "L10", kind: "lady", age: 29, look: "女官。頼もしい姉のような顔立ち。紅褐色の衣。きちんと結ったまげ" },
   { id: "S01", kind: "senior", age: 42, look: "女官長。厳格で品のある顔、目尻に小じわ。焦げ茶と金の衣。端正なまげに金の簪" },
+  // Version 73:劉皓の後宮の6人(架空の人物。専用の肖像。表情8種と、寝所の場面の夜着の版 night_*)
+  { id: "H0", kind: "heroine", age: 25, look: "謝蓉(皇后)。聡明で控えめ、気品。切れ長の涼しい目、細い柳眉。深紅と金の皇后の衣。高く結ったまげに金の歩揺と真珠" },
+  { id: "H1", kind: "heroine", age: 19, look: "衛蘭(婕妤)。快活で率直、負けず嫌い。日に焼けた健やかな肌、きりっとした眉、よく笑う口元。朱と黒の動きやすい衣、袖を紐でたくし上げる。高い一つまげを赤い紐で結ぶ" },
+  { id: "H2", kind: "heroine", age: 22, look: "庾雪(貴人)。物静かで誇り高い才媛。色白、伏し目がちの切れ長の目、薄い唇。白と淡い銀青の衣、薄絹の披帛。うねるように結ったまげに銀の簪" },
+  { id: "H3", kind: "heroine", age: 20, look: "段阿那(昭儀)。鮮卑の姫。情熱的でまっすぐな目、少し彫りの深い顔、頬に赤み。赤と紺の鮮卑の衣(毛皮の縁取り・帯に金具)。編んだ長い髪に玉と銀の飾り" },
+  { id: "H4", kind: "heroine", age: 21, look: "孫若(美人)。江陵の商家の娘。明るく機転がきく、丸い目とえくぼ。若草色と桃色の素朴な衣、前掛け。双丫髻に小さな花の簪" },
+  { id: "H5", kind: "heroine", age: 20, look: "秦瑠璃(容華)。大秦の玻璃職人の父と漢人の母を持つ娘。栗色の波打つ髪、灰緑の瞳、少し彫りの深い顔。葡萄色と金の衣。髪は半分だけ結い、青いガラスの髪飾り" },
   { id: "D01", kind: "dowager", age: 55, look: "皇太后。威厳と慈愛。黒と金の衣。白髪まじりのまげに冠" },
 ];
 
@@ -47,6 +54,15 @@ export const CAST: CastEntry[] = [
 export function assignPortraits(list: PalaceNpc[], ageOf: (n: PalaceNpc) => number): void {
   const used = new Set(list.map((n) => n.portrait).filter(Boolean) as string[]);
   for (const n of list) {
+    // Version 73:劉皓の後宮の6人は、いつも専用の肖像(H0〜H5)
+    if (n.hero && CAST.some((c) => c.id === n.hero)) {
+      if (n.portrait !== n.hero) {
+        if (n.portrait) used.delete(n.portrait);
+        n.portrait = n.hero;
+        used.add(n.hero);
+      }
+      continue;
+    }
     const arcCast = n.story ? CAST.find((c) => c.arc === n.story!.arc) : undefined;
     if (arcCast) {
       // 物語の役の専用の肖像(前に別の肖像だった人も、物語の役が付いたら専用に替える)
@@ -60,7 +76,7 @@ export function assignPortraits(list: PalaceNpc[], ageOf: (n: PalaceNpc) => numb
     if (n.portrait && CAST.some((c) => c.id === n.portrait)) continue;
     const age = ageOf(n);
     const kind: CastEntry["kind"] = n.rank === "dowager" ? "dowager" : n.rank === "empress" || n.rank === "consort" || n.rank === "royal" ? "noble" : age >= 38 ? "senior" : "lady";
-    const pool = CAST.filter((c) => c.kind !== "story" && !used.has(c.id));
+    const pool = CAST.filter((c) => c.kind !== "story" && c.kind !== "heroine" && !used.has(c.id));
     const score = (c: CastEntry): number => (c.kind === kind ? 0 : c.kind === "lady" || c.kind === "noble" ? 30 : 60) + Math.abs(c.age - age);
     const best = pool.sort((a, b) => score(a) - score(b))[0];
     if (best) {

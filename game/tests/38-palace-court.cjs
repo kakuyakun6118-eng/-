@@ -1,4 +1,7 @@
 // Version 53 第4工程:後宮の人間関係の種類・寵愛への反応・皇后と妃の立場・宮廷の事件・皇后の廃立・戦略AIとの連動
+// Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢だけで遊べるようになった(遊ぶ人の決めたこと)。
+// この試験は西晋など劉皓の漢でない国の後宮を確かめるので、設定を「どの国でも」(palaceScope: 'all')にして入る。
+// 前の仕様:どの国でも入れた。新しい仕様:設定が 'han'(はじめ)なら劉皓の漢だけ、'all' ならどの国でも。確かめる中身・基準は変えていない。
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -8,7 +11,7 @@ const { chromium } = require('playwright');
 
   const p = await open('s317');
   // 準備:皇后と、もう一人の妃(どちらも本人の同意による)。成り行きで起きる事件を止めるため、事件の間隔を空けておく
-  const setup = await p.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin' }); g.enterPalace(); const P = g.campaign.palace, A = P.affairs;
+  const setup = await p.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' }); g.enterPalace(); const P = g.campaign.palace, A = P.affairs;
     g.campaign.factionStates.jin.gold = 50000; for (const k of ['ladyConflict', 'empressConsort', 'rumor', 'gift', 'inlaw', 'heirEdu', 'inform', 'remonstrance', 'deposition']) A.lastInc[k] = 1e9;
     const E = P.present().find(n => n.rank === 'consort'); Object.assign(E, { romance: 85, trust: 75, regard: 80, jealousy: 0 }); E.coolUntil = 0; const r1 = P.propose(E, 'empress');
     const C = P.present().find(n => n.rank === 'lady' && n.temper === 'shy') ?? P.present().find(n => n.rank === 'lady'); Object.assign(C, { romance: 85, trust: 75, intimacy: 70, regard: 80, jealousy: 0, hope: 'favor' }); C.coolUntil = 0; const r0 = P.propose(C, 'confess'); C.coolUntil = 0; C.last = {}; const r2 = P.propose(C, 'consort');

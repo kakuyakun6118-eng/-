@@ -1,4 +1,7 @@
 // Version 53:3D後宮の深化(性能・操作・画質・資源の片づけ・旧セーブ互換・個別の物語・表情と動き・宮廷事件・長期の進行)
+// Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢だけで遊べるようになった(遊ぶ人の決めたこと)。
+// この試験は西晋など劉皓の漢でない国の後宮を確かめるので、設定を「どの国でも」(palaceScope: 'all')にして入る。
+// 前の仕様:どの国でも入れた。新しい仕様:設定が 'han'(はじめ)なら劉皓の漢だけ、'all' ならどの国でも。確かめる中身・基準は変えていない。
 const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
@@ -6,7 +9,7 @@ const { chromium, devices } = require('playwright');
   const open = async (sc, ctx = { viewport: { width: 1280, height: 800 } }) => { const p = await (await b.newContext(ctx)).newPage(); p.on('pageerror', e => errs.push(String(e).slice(0, 300))); await p.goto('file://' + process.argv[2] + '#s=' + sc); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 }); return p; };
   const check = (label, ok, info) => { console.log((ok ? 'OK ' : 'NG ') + label, info === undefined ? '' : JSON.stringify(info).slice(0, 1500)); if (!ok) problems.push(label); };
   const out = (n) => path.join(__dirname, 'out', n);
-  const enter = () => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin' }); return g.enterPalace(); };
+  const enter = () => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' }); return g.enterPalace(); };
 
   let p = await open('s317');
   // ===== 第1工程:性能・基盤 =====

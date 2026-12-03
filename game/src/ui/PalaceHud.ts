@@ -10,6 +10,7 @@ import { GIFT_COST, GIFT_LABEL, type Gift } from "../sim/palaceText";
 import { fillPortrait } from "./portrait";
 import { CAST, EXPR_JA, EXPRS } from "../palace2d/cast";
 import { registered, portraitUrl } from "../palace2d/assets";
+import { HaremHud } from "./HaremHud";
 
 export interface PalaceHudDeps {
   palace: PalaceSystem;
@@ -67,6 +68,8 @@ export class PalaceHud {
   autoSeconds = 120;
   auto = true;
   private autoLeft = 120;
+  /** Version 73:劉皓の漢の後宮(6人の物語・寝所) */
+  readonly harem: HaremHud;
 
   constructor(root: HTMLElement, private readonly d: PalaceHudDeps) {
     this.q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector(sel) as T;
@@ -74,7 +77,7 @@ export class PalaceHud {
       <div class="ph-top"><div class="ph-where"><b class="ph-area"></b><span class="ph-slot"></span><span class="ph-date"></span></div>
         <div class="ph-time"><button type="button" data-t="1">時を進める</button><button type="button" data-t="day">一日を終える</button><button type="button" data-t="10">十日を過ごす</button><button type="button" data-t="30">一月を過ごす</button>
         <label class="ph-auto"><input type="checkbox" checked /> 時の流れ(<span class="ph-auto-left"></span>)</label></div></div>
-      <div class="ph-side"><button type="button" data-s="reports">上奏<i class="ph-badge" hidden></i></button><button type="button" data-s="ministers">重臣</button><button type="button" data-s="roster">後宮の人々</button><button type="button" data-s="incidents">宮廷の事件<i class="ph-badge ph-inc-badge" hidden></i></button>
+      <div class="ph-side"><button type="button" data-s="harem" class="ph-harem-btn" hidden>後宮の物語<i class="ph-badge ph-harem-badge" hidden></i></button><button type="button" data-s="reports">上奏<i class="ph-badge" hidden></i></button><button type="button" data-s="ministers">重臣</button><button type="button" data-s="roster">後宮の人々</button><button type="button" data-s="incidents">宮廷の事件<i class="ph-badge ph-inc-badge" hidden></i></button>
         <button type="button" data-s="children">子女</button><button type="button" data-s="banquet">宴を開く</button><button type="button" data-s="portraits">絵の登録</button><button type="button" class="menu-open ph-menu">メニュー</button><button type="button" data-s="exit" class="ph-exit">政務に戻る</button></div>
       <button type="button" class="ph-near" hidden></button>
       <p class="ph-hint">左の地図で場所を選ぶと移ります。人物を押す(タップする)と話しかけます</p>
@@ -86,6 +89,7 @@ export class PalaceHud {
     this.q<HTMLInputElement>(".ph-auto input").addEventListener("change", (e) => (this.auto = (e.target as HTMLInputElement).checked));
     this.q(".ph-near").addEventListener("click", () => this.nearId && this.openNpc(this.nearId));
     this.q(".ph-side .menu-open").addEventListener("click", () => this.d.openMenu());
+    this.harem = new HaremHud(root, d, (tag, cls, text) => this.el(tag, cls, text), () => this.refresh());
   }
 
   private el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] {
@@ -109,7 +113,7 @@ export class PalaceHud {
 
   /** 毎フレーム(時の流れ・表示の更新) */
   tick(dt: number): void {
-    if (this.auto && this.q(".ph-sheet").hidden && this.q(".ph-panel").hidden) {
+    if (this.auto && this.q(".ph-sheet").hidden && this.q(".ph-panel").hidden && this.q(".ph-night").hidden) {
       this.autoLeft -= dt;
       if (this.autoLeft <= 0) {
         this.autoLeft = this.autoSeconds;
@@ -132,6 +136,13 @@ export class PalaceHud {
     const ib = this.q(".ph-inc-badge");
     ib.hidden = inc <= 0;
     ib.textContent = String(inc);
+    // Version 73:後宮の物語(劉皓の漢だけ)。決めることを待っている場面の数
+    const on = P.harem.on();
+    this.q(".ph-harem-btn").hidden = !on;
+    const hp = on ? P.harem.pending().length : 0;
+    const hb = this.q(".ph-harem-badge");
+    hb.hidden = hp <= 0;
+    hb.textContent = String(hp);
   }
 
   setArea(label: string): void {
@@ -203,6 +214,9 @@ export class PalaceHud {
       } else sb.append(this.el("span", "ph-note", `次へ:${st.hint}`));
       box.append(sb);
     }
+    // Version 73:恋愛の段階(劉皓の漢の後宮)
+    const stage = this.harem.stageBox(n);
+    if (stage) box.append(stage);
     // 約束
     const ps = P.openPromises(n);
     if (ps.length) {
@@ -269,6 +283,8 @@ export class PalaceHud {
       });
       acts.append(b);
     }
+    // Version 73:寝所に召す・見舞う・後宮の物語の場面
+    this.harem.actions(n, acts, (l, e) => this.say(l, e), redo);
     const why = acts.querySelector<HTMLButtonElement>("button:disabled");
     if (why) acts.append(this.el("p", "ph-why", "灰色の項目は、押せない理由を、指を置く(マウスを重ねる)と示します"));
     if (n.concern) say([n.concern.text], "相談したいことがあるようです");
@@ -389,7 +405,10 @@ export class PalaceHud {
     close.addEventListener("click", () => (box.hidden = true));
     const body = this.el("div", "ph-sheet-body");
     box.append(head, body);
-    if (kind === "reports") {
+    if (kind === "harem") {
+      head.append(this.el("h3", "", "後宮の物語(劉皓の漢の後宮)"), close);
+      this.harem.sheet(body, () => this.sheet("harem"));
+    } else if (kind === "reports") {
       head.append(this.el("h3", "", "上奏(重臣からの報告。自国に関わる重要なことだけ)"), close);
       this.seenReports = P.reports.length;
       this.refresh();

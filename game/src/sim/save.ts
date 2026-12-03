@@ -105,6 +105,8 @@ export interface GameSettings {
   onFall?: "gameover" | "continue";
   /** 歴史の流れ:史実重視(AIは史実の行動を選びやすい)か、自由歴史か(古いセーブには無い。無ければ史実重視) */
   historyMode?: "normal" | "historic" | "free" | "virtual";
+  /** Version 73:皇帝生活(後宮)に入れる国。"han" は劉皓の漢(宣帝の血統の漢)だけ(はじめの設定)。"all" はどの国でも(古いセーブには無い。無ければ "han") */
+  palaceScope?: "han" | "all";
 }
 
 /** 都市1つ分の保存内容(所属と、いまの状態をまとめたもの) */

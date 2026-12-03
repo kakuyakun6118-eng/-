@@ -4579,3 +4579,33 @@ select:focus-visible {
   #uprising .uprising-face { width: 84px; height: 84px; }
   #uprising .uprising-title { font-size: 17px; }
 }
+
+/* ===== Version 73:劉皓の漢の後宮(恋愛の段階・寝所の演出・後宮の物語) ===== */
+.ph-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; padding: 6px 10px; border: 1px solid rgba(232, 160, 170, 0.45); border-radius: 6px; background: rgba(80, 24, 36, 0.35); }
+.ph-lamps { display: inline-flex; gap: 4px; }
+.ph-lamps i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 210, 160, 0.5); }
+.ph-lamps i.on { background: radial-gradient(circle, #ffe2a0, #e07a50); box-shadow: 0 0 6px rgba(255, 170, 90, 0.8); }
+.ph-hscene { border-color: rgba(240, 160, 180, 0.8) !important; }
+.ph-summon { background: rgba(110, 30, 50, 0.6) !important; }
+.ph-hero { align-items: center; }
+.ph-hero span { flex: 1 1 200px; }
+.ph-gallery { display: flex; flex-wrap: wrap; gap: 6px; }
+.ph-cg { font-size: 0.9em; }
+.ph-night { position: absolute; inset: 0; z-index: 30; background: #0a0608; color: #f4e6d8; overflow: hidden; cursor: pointer; }
+.ph-night .pn-img { position: absolute; inset: 0; background: center / contain no-repeat; transition: opacity 1.2s ease, filter 1.2s ease; }
+.ph-night .pn-veil { position: absolute; left: 0; right: 0; top: 0; height: 0; background: linear-gradient(180deg, rgba(120, 30, 40, 0.92), rgba(70, 14, 24, 0.96)); transition: height 1.2s ease-in; pointer-events: none; }
+.ph-night.veil .pn-veil { height: 100%; }
+.ph-night.dark .pn-img { opacity: 0; }
+.ph-night.dark .pn-veil { background: #000; height: 100%; transition: background 1s ease; }
+.ph-night .pn-text { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 32px)); text-align: center; line-height: 1.9; }
+.ph-night .pn-reply { background: rgba(0, 0, 0, 0.55); padding: 10px 14px; border-radius: 8px; position: relative; top: 34vh; }
+.ph-night .pn-line { opacity: 0; color: #fff; animation: pn-in 0.9s ease forwards; margin: 10px 0; }
+@keyframes pn-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ph-night.dawn { background: #fffaf0; animation: pn-dawn 1.4s ease; }
+@keyframes pn-dawn { 0% { background: #000; } 40% { background: #fff; } 100% { background: #f6ecdc; } }
+.ph-night .pn-morning { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(640px, calc(100% - 32px)); background: rgba(30, 18, 12, 0.82); padding: 10px 14px; border-radius: 8px; cursor: default; }
+.ph-night .pn-eff { color: #ffd890; font-size: 0.92em; }
+.ph-night .pn-skip { position: absolute; right: 12px; top: 8px; font-size: 0.8em; opacity: 0.6; margin: 0; }
+.ph-night.dawn .pn-skip { display: none; }
+#palace-hud .ph-night { pointer-events: auto; }
+#palace-hud .ph-night[hidden] { display: none; }

@@ -125,6 +125,8 @@ export class Game {
   observe = /[#&]observe=1/.test(typeof location === "undefined" ? "" : location.hash);
   /** 自分の国が滅びたとき、どうするか */
   private onFall: "gameover" | "continue" = "gameover";
+  /** Version 73:皇帝生活に入れる国(はじめは劉皓の漢だけ。設定で「どの国でも」に変えられる) */
+  private palaceScope: "han" | "all" = "han";
   private personScreen!: PersonScreen;
   private eventsScreen!: EventsScreen;
   private readonly histRoutes: RouteLine[] = [];
@@ -1034,6 +1036,7 @@ export class Game {
       speed: this.rate,
       onFall: this.onFall,
       historyMode: this.campaign.historyMode,
+      palaceScope: this.palaceScope,
     };
   }
 
@@ -1047,6 +1050,7 @@ export class Game {
   private changeSettings(change: Partial<GameSettings>): void {
     if (change.playerFactionId !== undefined) this.playerFactionId = change.playerFactionId;
     if (change.onFall) this.onFall = change.onFall;
+    if (change.palaceScope) this.palaceScope = change.palaceScope;
     if (change.historyMode) this.campaign.historyMode = change.historyMode;
     // 画面で選べるのは4段階。古いセーブの「非常に易しい」は「易しい」として扱う
     if (change.difficulty) this.difficulty = change.difficulty === "veryEasy" ? "easy" : change.difficulty;
@@ -1737,6 +1741,8 @@ export class Game {
     if (this.campaign.gameOver) return "国が滅びています";
     const ruler = this.campaign.rulerOf(f);
     if (!ruler) return "君主がいません";
+    // Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢(仮想シナリオの、宣帝の血統の君主の国)だけで遊べる
+    if (this.palaceScope === "han" && !(scenario.virtual && ruler.bloodline === "xuandi")) return "後宮は劉皓の漢だけで遊べます(設定の「後宮に入れる国」で変えられます)";
     // 仮想シナリオ(炎漢再興):劉皓の国(宣帝の血統の君主)は、漢の皇帝に即位してから皇帝生活に入れる
     if (scenario.virtual && ruler.bloodline === "xuandi" && this.campaign.court.rankOf(f) !== "emperor") return "漢の皇帝に即位すると、皇帝生活に入れます(西晋の滅亡ののち「漢室再興の詔」と「漢皇帝即位」の事件を選ぶ)";
     const P = this.campaign.palace;

@@ -57,6 +57,14 @@ export function bgUrl(area: Area, time: TimeKey): { url: string; time: TimeKey }
   return null;
 }
 
+/** Version 73:寝所の場面の夜着の肖像(night_<表情>)。無ければ null(画面は、ふだんの肖像で代わりにする) */
+export function nightPortraitUrl(castId: string | undefined, expr: Expr): string | null {
+  const has = castId ? M.portraits[castId] : undefined;
+  if (!has) return null;
+  for (const e of [expr, "shy", "smile", "normal"]) if (has[`night_${e}`]) return `palace2d/p/${castId}_night_${e}-${sizeTag()}.webp`;
+  return null;
+}
+
 export function eventUrl(key: string): string | null {
   return M.ev[key] ? `palace2d/ev/ev_${key}-${sizeTag()}.webp` : null;
 }

@@ -4,7 +4,7 @@ const root = path.join(__dirname, '../../public/palace2d');
 const out = { portraits: {}, bg: {}, ev: {}, count: 0, bytes: 0 };
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
 for (const f of walk(path.join(root, 'p'))) {
-  const m = /^([A-Z]\d{2}|A\d)_([a-z]+)-l\.webp$/.exec(f); if (!m) continue;
+  const m = /^([A-Z]\d{2}|[AH]\d)_((?:night_)?[a-z]+)-l\.webp$/.exec(f); if (!m) continue;
   (out.portraits[m[1]] ??= {})[m[2]] = 1; out.count++; out.bytes += fs.statSync(path.join(root, 'p', f)).size;
 }
 for (const f of walk(path.join(root, 'bg'))) {
@@ -12,7 +12,7 @@ for (const f of walk(path.join(root, 'bg'))) {
   (out.bg[m[1]] ??= {})[m[2]] = 1; out.count++; out.bytes += fs.statSync(path.join(root, 'bg', f)).size;
 }
 for (const f of walk(path.join(root, 'ev'))) {
-  const m = /^ev_([a-z]+)-l\.webp$/.exec(f); if (!m) continue;
+  const m = /^ev_([A-Za-z0-9_]+)-l\.webp$/.exec(f); if (!m) continue;
   out.ev[m[1]] = 1; out.count++; out.bytes += fs.statSync(path.join(root, 'ev', f)).size;
 }
 fs.writeFileSync(path.join(__dirname, '../../src/palace2d/manifest.json'), JSON.stringify(out, null, 1) + '\n');

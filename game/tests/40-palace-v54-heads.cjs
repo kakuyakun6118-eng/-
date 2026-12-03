@@ -1,6 +1,9 @@
 // Version 54:皇帝生活モードの2D化(背景画・肖像画・表情差分・一枚絵・画像の手元の控え・PC と iPhone の画面)
 // この試験は、もとは「写実寄りの3Dの頭」(Version 54 の途中の試作)の試験だった。皇帝生活モードを完全2Dにする仕様変更で3Dの頭を使わなくなったため、
 // 同じ番号のまま、2Dの肖像画と背景画の試験に置き換えた(3Dの頭の試験の目的=顔の読み込み・表情・人ごとの違い・資源の片づけ・旧セーブ は、2Dで確かめる)。
+// Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢だけで遊べるようになった(遊ぶ人の決めたこと)。
+// この試験は西晋など劉皓の漢でない国の後宮を確かめるので、設定を「どの国でも」(palaceScope: 'all')にして入る。
+// 前の仕様:どの国でも入れた。新しい仕様:設定が 'han'(はじめ)なら劉皓の漢だけ、'all' ならどの国でも。確かめる中身・基準は変えていない。
 const { chromium, devices } = require('playwright');
 const fs = require('fs'); const path = require('path');
 (async () => {
@@ -25,7 +28,7 @@ const fs = require('fs'); const path = require('path');
   await writeImg('bg/garden_night', 800, 533, '#102040', 'garden night');
   await writeImg('ev/ev_scholar', 800, 533, '#806020', 'event scholar');
   await p.evaluate(() => { const R = window.__gokoPalace2D.registerForTest; R('portraits', 'A1', 'normal'); R('portraits', 'A1', 'smile'); R('portraits', 'L01', 'normal'); R('bg', 'garden', 'day'); R('bg', 'garden', 'night'); R('ev', 'scholar'); });
-  await p.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin' }); g.enterPalace(); });
+  await p.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' }); g.enterPalace(); });
 
   // T1. 8区画すべてへ移れ、区画ごとに背景が替わる
   const t1 = await p.evaluate(async () => { const g = window.__goko, s = g.palace.screen; const w = ms => new Promise(r => setTimeout(r, ms)); const out = [];
@@ -102,7 +105,7 @@ const fs = require('fs'); const path = require('path');
     return { label, map: mapIdle, panel: inside('.ph-panel'), side: sideIdle, panelOverSide: sideShown && over('.ph-panel', '.ph-side'), hscroll: document.documentElement.scrollWidth > innerWidth + 1, w: innerWidth, h: innerHeight }; }, label);
   const pc = await ui(p, 'PC');
   const q = await open({ ...devices['iPhone 13 landscape'] });
-  await q.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin' }); g.enterPalace(); });
+  await q.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' }); g.enterPalace(); });
   const ip = await ui(q, 'iPhone');
   await q.screenshot({ path: path.join(__dirname, 'out', '40-2d-iphone.png') });
   check('T10 PC(1280×800)と iPhone(横向き)の画面で、地図・会話の欄・右の列が画面に収まり、会話の欄が右の列に重ならない(iPhone では会話中だけ右の列を隠す)。横にはみ出さない', [pc, ip].every(x => x.map && x.panel && x.side && !x.panelOverSide && !x.hscroll), { pc, ip });

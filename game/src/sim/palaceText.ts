@@ -2,13 +2,13 @@
 // 会話はゲームのための創作で、史料の言葉ではない。
 export type Temper = "gentle" | "cheerful" | "shy" | "clever" | "proud" | "devoted";
 export type Art = "poetry" | "music" | "painting" | "dance" | "embroidery" | "herbs" | "go";
-export type Gift = "silk" | "jade" | "incense" | "books" | "score" | "flowers" | "sweets" | "brush";
+export type Gift = "silk" | "jade" | "incense" | "books" | "score" | "flowers" | "sweets" | "brush" | "bow" | "glass" | "wine";
 export type Hope = "family" | "study" | "quiet" | "chief" | "leave" | "serve" | "favor";
 
 export const TEMPER_LABEL: Record<Temper, string> = { gentle: "温和", cheerful: "快活", shy: "内気", clever: "聡明", proud: "気位が高い", devoted: "情が深い" };
 export const ART_LABEL: Record<Art, string> = { poetry: "詩歌", music: "琴と笛", painting: "書画", dance: "舞", embroidery: "刺繍", herbs: "薬草と花", go: "囲碁" };
-export const GIFT_LABEL: Record<Gift, string> = { silk: "絹の反物", jade: "玉の簪", incense: "香", books: "書物", score: "琴の譜", flowers: "季節の花", sweets: "菓子", brush: "筆と硯" };
-export const GIFT_COST: Record<Gift, number> = { silk: 40, jade: 60, incense: 25, books: 30, score: 20, flowers: 5, sweets: 8, brush: 25 };
+export const GIFT_LABEL: Record<Gift, string> = { silk: "絹の反物", jade: "玉の簪", incense: "香", books: "書物", score: "琴の譜", flowers: "季節の花", sweets: "菓子", brush: "筆と硯", bow: "良い弓", glass: "玻璃(ガラス)の器", wine: "葡萄酒" };
+export const GIFT_COST: Record<Gift, number> = { silk: 40, jade: 60, incense: 25, books: 30, score: 20, flowers: 5, sweets: 8, brush: 25, bow: 45, glass: 70, wine: 30 };
 export const HOPE_LABEL: Record<Hope, string> = {
   family: "故郷の家族を助けたい", study: "学問を深めたい", quiet: "後宮で穏やかに暮らしたい", chief: "女官の長(尚宮)になりたい",
   leave: "いつか宮を出て、自分で道を選びたい", serve: "陛下のお役に立ちたい", favor: "陛下に想われ、妃として仕えたい",

@@ -1,5 +1,8 @@
 // 皇帝生活モード(Version 41 の仕様変更):3Dの後宮・自由な移動・人物ごとの性格と会話・交流・恋愛(本人の同意)・
 // 後宮の人間関係・皇室との連動・政治の委任(AIが自動で進める)・セーブ・ロード・iPhone の操作
+// Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢だけで遊べるようになった(遊ぶ人の決めたこと)。
+// この試験は西晋など劉皓の漢でない国の後宮を確かめるので、設定を「どの国でも」(palaceScope: 'all')にして入る。
+// 前の仕様:どの国でも入れた。新しい仕様:設定が 'han'(はじめ)なら劉皓の漢だけ、'all' ならどの国でも。確かめる中身・基準は変えていない。
 const { chromium, devices } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -10,7 +13,7 @@ const { chromium, devices } = require('playwright');
 
   let p = await open('s317');
   // ---- 1. 宮殿に入る:人物の人数・性格・会話 ----
-  const r1 = await p.evaluate(() => { const g = window.__goko, c = g.campaign; c.speed = 0; g.changeSettings({ playerFactionId: 'jin' });
+  const r1 = await p.evaluate(() => { const g = window.__goko, c = g.campaign; c.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' });
     const err = g.enterPalace(); const P = c.palace; const list = P.present();
     const tempers = new Set(list.map(n => n.temper)); const arts = new Set(list.map(n => n.art));
     const talks = list.slice(0, 6).map(n => P.talk(n).lines.join('')); const distinct = new Set(talks).size;
@@ -128,7 +131,7 @@ const { chromium, devices } = require('playwright');
 
   // ---- 12. iPhone:地図の場所をタップして移り、人物をタップして話す。欄が画面に収まる(Version 54:3Dのタップで歩く操作を、2Dの操作に置き換え) ----
   const q = await open('s317', { ...devices['iPhone 13 landscape'] });
-  await q.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin' }); g.enterPalace(); });
+  await q.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' }); g.enterPalace(); });
   await q.waitForTimeout(800);
   const a0 = await q.evaluate(() => window.__goko.palace.screen.currentArea);
   const target = await q.evaluate(() => { const s = window.__goko.palace.screen; for (const x of ['garden', 'ladiesStation', 'consortQuarters', 'empressPalace', 'corridor', 'banquet', 'emperorHall', 'bath']) if (x !== s.currentArea && s.here(x).length) return x; return 'garden'; });

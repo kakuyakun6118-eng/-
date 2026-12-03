@@ -1784,6 +1784,8 @@ export class Campaign {
       this.diplo.daily();
       this.history.daily();
       if (this.palace.active) this.palace.dailyTick();
+      // Version 73:後宮の懐妊は、政務に戻っているあいだも進む(出産は名の第一候補で記す)
+      else if (this.palace.harem.s.start >= 0) this.palace.harem.tickPregnancies();
       if (this.playerFactionId !== null) this.strategy.daily(d + 1);
       this.listener.onDayChanged(d + 1);
     }

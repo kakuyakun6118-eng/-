@@ -7,6 +7,8 @@ ID の例:
   A1_normal / A1_通常(肖像。人物の ID と表情)
   bg_garden_day(背景。区画と時刻 morning/day/evening/night)
   ev_scholar(一枚絵)
+  H1_照れ / H1_night_shy / H1_夜着_照れ(Version 73:劉皓の後宮の6人 H0〜H5。night_ は寝所の場面の夜着の版)
+  ev_H1_meet / ev_bed_veil(Version 73:後宮の6人の一枚絵と、寝所の場面の共通の絵)
 別人の絵が出ないよう、人物の ID・表情・区画が一覧にないときは取り込まない。
 """
 import os, re, sys
@@ -19,7 +21,10 @@ EXPR = {'normal': 'normal', 'smile': 'smile', 'joy': 'joy', 'sad': 'sad', 'angry
         '通常': 'normal', '微笑み': 'smile', '微笑': 'smile', '喜び': 'joy', '悲しみ': 'sad', '怒り': 'angry', '困惑': 'puzzled', '驚き': 'surprised', '照れ': 'shy'}
 AREAS = ['emperorHall', 'empressPalace', 'consortQuarters', 'ladiesStation', 'garden', 'bath', 'banquet', 'corridor']
 TIMES = ['morning', 'day', 'evening', 'night']
-EVENTS = ['scholar', 'ambitious', 'provincial', 'attendant', 'consort', 'free', 'banquet']
+EVENTS = ['scholar', 'ambitious', 'provincial', 'attendant', 'consort', 'free', 'banquet',
+          # Version 73:劉皓の後宮(6人ごとの場面と、寝所・後宮の共通の場面)
+          *[f'H{i}_{k}' for i in range(6) for k in ['meet', 'hands', 'kiss', 'morning', 'news', 'child']],
+          'bed_summon', 'bed_veil', 'bed_dawn', 'jealousy', 'empress']
 
 
 def sheet():
@@ -61,9 +66,16 @@ def main():
         m = re.fullmatch(r'([A-Z]\d{1,2})_(.+)', key)
         if not m or m.group(1) not in CAST:
             sys.exit(f'人物の ID が一覧にありません: {key}(一覧: {", ".join(CAST)})')
-        if m.group(2) not in EXPR:
+        ex = m.group(2)
+        night = ex.startswith('night_') or ex.startswith('夜着_')
+        if night:
+            # 夜着の版(寝所の場面)は、後宮の6人だけ
+            ex = ex.split('_', 1)[1]
+            if not m.group(1).startswith('H'):
+                sys.exit(f'夜着の版は、後宮の6人(H0〜H5)だけです: {key}')
+        if ex not in EXPR:
             sys.exit(f'表情の名前が正しくありません: {m.group(2)}({", ".join(k for k in EXPR if not k.isascii())})')
-        sub, name = 'p', f'{m.group(1)}_{EXPR[m.group(2)]}'
+        sub, name = 'p', f'{m.group(1)}_{"night_" if night else ""}{EXPR[ex]}'
     os.makedirs(os.path.join(ROOT, sub), exist_ok=True)
     if sub == 'p':
         im = im.convert('RGBA')

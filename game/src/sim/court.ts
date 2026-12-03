@@ -970,13 +970,14 @@ export class Court {
    * 後宮から妃(側室)を迎える(皇帝生活モード)。本人の同意は後宮の側で確かめてから呼ぶ。
    * 側室の数は、いまの威信と国力の上限まで。正室がいなくても、妃として迎えられる(皇后の冊立は別に行う)。
    */
-  palaceConsort(f: string, wifeId: string): string | null {
+  palaceConsort(f: string, wifeId: string, opt: { harem?: boolean } = {}): string | null {
     const h = this.c.rulerOf(f);
     const w = persons.find((x) => x.id === wifeId);
     if (!h || !w) return "人物が見つかりません";
     if (this.spousesOf(h.id).some((x) => x.id === w.id)) return "すでに妃です";
     if (this.isCloseKin(h, w)) return "近親どうしの婚姻はできません";
-    if (this.concubinesOf(h.id).length >= this.maxConcubines(f)) return `妃は、いまの威信と国力では${this.maxConcubines(f)}人までです`;
+    // 劉皓の後宮の妃(Version 73):後宮に入る事件で迎える専用の5人は、側室の数の上限に数えない(後宮の物語の人物のため)
+    if (!opt.harem && this.concubinesOf(h.id).length >= this.maxConcubines(f)) return `妃は、いまの威信と国力では${this.maxConcubines(f)}人までです`;
     this.c.diplo.marriages.push({ husband: h.id, wife: w.id, kind: "secondary", historic: false, day: Math.floor(this.c.day) });
     this.afterMarriage(h, w, "secondary");
     return null;
@@ -1528,6 +1529,8 @@ export class Court {
       const w = persons.find((p) => p.id === m.wife);
       if (!h || !w || this.c.personStatus(h.id) !== "active" || this.c.personStatus(w.id) !== "active" || this.c.spoils.custodyOf(h.id) || this.c.spoils.custodyOf(w.id)) continue;
       if (!(h.role === "ruler" || this.isRoyal(h))) continue;
+      // 劉皓の後宮(Version 73):後宮で遊んでいるあいだ、皇帝と妃の子は「寝所に召す → 懐妊 → 出産」の流れだけで生まれる(二重に生まれないように)
+      if (this.c.palace.harem.owns(h.id, w.id)) continue;
       if (w.born === null && this.assumedBorn[w.id] === undefined) this.assumedBorn[w.id] = (m.day > 0 ? year : scenario.year) - 20;
       const wa = this.age(w) ?? 25;
       const ha = this.age(h) ?? 35;
@@ -1542,45 +1545,74 @@ export class Court {
       const histSon = this.childrenOf(h.id).some((k) => !k.fictional && k.gender !== "female" && this.alive(k.id));
       const pr = 0.03 * fert * married / (1 + all * 0.25) * (histSon ? 0.35 : 1);
       if (chance(`${day}|${m.husband}|${m.wife}|birth`) >= pr) continue;
-      const male = chance(`${day}|${m.wife}|sex`) < 0.5;
-      const sur = surnameOf(h);
-      const pool = male ? BOY : GIRL;
-      const used = new Set(persons.map((p) => p.name));
-      let name = "";
-      for (let i = 0; i < pool.length && !name; i++) {
-        const n = sur + pool[(Math.floor(chance(`${day}|${h.id}|nm`) * pool.length) + i) % pool.length];
-        if (!used.has(n)) name = n;
-      }
-      // 仮想シナリオの長い王朝:1字の名を使い切ったら、2字の名(弘昭など)にする(番号の付いた名にしない)
-      if (!name && scenario.virtual) {
-        const o = Math.floor(chance(`${day}|${h.id}|nm2`) * pool.length);
-        for (let i = 0; i < pool.length && !name; i++) for (let j = 0; j < pool.length && !name; j++) {
-          const a = pool[(o + i) % pool.length], b = pool[(o + i + j + 1) % pool.length];
-          if (a !== b && !used.has(sur + a + b)) name = sur + a + b;
-        }
-      }
-      if (!name) name = `${sur}${pool[0]}${this.nextId}`;
-      const avg = (k: (typeof STAT_KEYS)[number]): number => Math.round(Math.max(20, Math.min(95, (h[k] + (this.base[w.id]?.[k] ?? w[k])) / 2 + (chance(`${day}|${name}|${k}`) - 0.5) * 30)));
-      let stats = { leadership: avg("leadership"), war: avg("war"), intelligence: avg("intelligence"), politics: avg("politics"), charisma: avg("charisma") };
-      // 宣帝の血統(仮想シナリオ):父がこの血統なら、子も受け継ぐ。能力と特殊能力を父母から受け継ぐ(成人時の目標の値)
-      const blood = scenario.virtual && h.bloodline === "xuandi" ? inheritXuandi(h, w, (k) => this.base[w.id]?.[k] ?? w[k], `${day}|${name}`) : null;
-      if (blood) stats = blood.stats;
-      const child = this.newPerson({
-        name, gender: male ? "male" : "female", born: year, factionId: h.factionId, role: male ? "general" : "minister", people: h.people, seed: `${day}|${name}`,
-        bio: `${h.name}と${w.name}の${male ? "子" : "娘"}。${blood ? `宣帝の血統(${blood.type}型・${blood.tier})。` : ""}${FICTION_NOTE}`, title: "", stats, father: h.id, mother: w.id, residence: h.residence,
-      });
-      if (blood) {
-        child.bloodline = "xuandi";
-        child.traits = blood.traits;
-        child.virtual = true;
-        this.lifespan[child.id] = 55 + Math.floor(chance(`${day}|${name}|blife`) * 26);
-        if (blood.prodigy) this.c.addNews(`${h.name}の${male ? "子" : "娘"} ${name}は、劉皓に匹敵する天賦の才を持って生まれました(宣帝の血統)`);
-      }
-      this.counts.births++;
-      this.note(h.factionId, `${h.name}と${w.name}に${male ? "男子" : "女子"} ${child.name}が生まれる(架空)`);
-      if (scenario.virtual && child.bloodline === "xuandi") this.chronicle(h.factionId, "皇族の誕生", `${h.name}に${male ? "男子" : "女子"} ${child.name}が生まれる${child.bio?.includes("天賦の才") ? "(天賦の才)" : ""}`, h.role === "ruler" ? 2 : 1);
-      if (h.role === "ruler") this.c.addNews(`${scenario.factions.find((x) => x.id === h.factionId)?.name}の${h.name}に、${male ? "男子" : "女子"}${child.name}が生まれました(架空の人物)`);
+      this.bearChild(h, w, day, year);
     }
+  }
+
+  /** 子の名の候補(父の姓 + 1字。使われていない名。仮想シナリオで1字を使い切ったら2字) */
+  nameCandidates(h: Person, male: boolean, seed: string, n = 1): string[] {
+    const sur = surnameOf(h);
+    const pool = male ? BOY : GIRL;
+    const used = new Set(persons.map((p) => p.name));
+    const out: string[] = [];
+    for (let i = 0; i < pool.length && out.length < n; i++) {
+      const nm = sur + pool[(Math.floor(chance(`${seed}|nm`) * pool.length) + i) % pool.length];
+      if (!used.has(nm) && !out.includes(nm)) out.push(nm);
+    }
+    if (out.length < n && scenario.virtual) {
+      const o = Math.floor(chance(`${seed}|nm2`) * pool.length);
+      for (let i = 0; i < pool.length && out.length < n; i++) for (let j = 0; j < pool.length && out.length < n; j++) {
+        const a = pool[(o + i) % pool.length], b = pool[(o + i + j + 1) % pool.length];
+        if (a !== b && !used.has(sur + a + b) && !out.includes(sur + a + b)) out.push(sur + a + b);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * 子が生まれる(架空の子女)。毎月の確率の出産と、後宮の出産(Version 73)で使う。
+   * opt.male・opt.name を渡すと、その性別・名にする(後宮の出産)。渡さなければ、これまでどおり種から決める
+   */
+  bearChild(h: Person, w: Person, day: number, year: number, opt: { male?: boolean; name?: string } = {}): Person {
+    const male = opt.male ?? chance(`${day}|${w.id}|sex`) < 0.5;
+    const sur = surnameOf(h);
+    const pool = male ? BOY : GIRL;
+    const used = new Set(persons.map((p) => p.name));
+    let name = opt.name ?? "";
+    for (let i = 0; i < pool.length && !name; i++) {
+      const n = sur + pool[(Math.floor(chance(`${day}|${h.id}|nm`) * pool.length) + i) % pool.length];
+      if (!used.has(n)) name = n;
+    }
+    // 仮想シナリオの長い王朝:1字の名を使い切ったら、2字の名(弘昭など)にする(番号の付いた名にしない)
+    if (!name && scenario.virtual) {
+      const o = Math.floor(chance(`${day}|${h.id}|nm2`) * pool.length);
+      for (let i = 0; i < pool.length && !name; i++) for (let j = 0; j < pool.length && !name; j++) {
+        const a = pool[(o + i) % pool.length], b = pool[(o + i + j + 1) % pool.length];
+        if (a !== b && !used.has(sur + a + b)) name = sur + a + b;
+      }
+    }
+    if (!name) name = `${sur}${pool[0]}${this.nextId}`;
+    const avg = (k: (typeof STAT_KEYS)[number]): number => Math.round(Math.max(20, Math.min(95, (h[k] + (this.base[w.id]?.[k] ?? w[k])) / 2 + (chance(`${day}|${name}|${k}`) - 0.5) * 30)));
+    let stats = { leadership: avg("leadership"), war: avg("war"), intelligence: avg("intelligence"), politics: avg("politics"), charisma: avg("charisma") };
+    // 宣帝の血統(仮想シナリオ):父がこの血統なら、子も受け継ぐ。能力と特殊能力を父母から受け継ぐ(成人時の目標の値)
+    const blood = scenario.virtual && h.bloodline === "xuandi" ? inheritXuandi(h, w, (k) => this.base[w.id]?.[k] ?? w[k], `${day}|${name}`) : null;
+    if (blood) stats = blood.stats;
+    const child = this.newPerson({
+      name, gender: male ? "male" : "female", born: year, factionId: h.factionId, role: male ? "general" : "minister", people: h.people, seed: `${day}|${name}`,
+      bio: `${h.name}と${w.name}の${male ? "子" : "娘"}。${blood ? `宣帝の血統(${blood.type}型・${blood.tier})。` : ""}${FICTION_NOTE}`, title: "", stats, father: h.id, mother: w.id, residence: h.residence,
+    });
+    if (blood) {
+      child.bloodline = "xuandi";
+      child.traits = blood.traits;
+      child.virtual = true;
+      this.lifespan[child.id] = 55 + Math.floor(chance(`${day}|${name}|blife`) * 26);
+      if (blood.prodigy) this.c.addNews(`${h.name}の${male ? "子" : "娘"} ${name}は、劉皓に匹敵する天賦の才を持って生まれました(宣帝の血統)`);
+    }
+    this.counts.births++;
+    this.note(h.factionId, `${h.name}と${w.name}に${male ? "男子" : "女子"} ${child.name}が生まれる(架空)`);
+    if (scenario.virtual && child.bloodline === "xuandi") this.chronicle(h.factionId, "皇族の誕生", `${h.name}に${male ? "男子" : "女子"} ${child.name}が生まれる${child.bio?.includes("天賦の才") ? "(天賦の才)" : ""}`, h.role === "ruler" ? 2 : 1);
+    if (h.role === "ruler") this.c.addNews(`${scenario.factions.find((x) => x.id === h.factionId)?.name}の${h.name}に、${male ? "男子" : "女子"}${child.name}が生まれました(架空の人物)`);
+    return child;
   }
 
   /**

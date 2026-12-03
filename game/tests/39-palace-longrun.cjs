@@ -1,5 +1,8 @@
 // Version 53 第4工程:皇帝生活モードの長期の進行(30日・1年・5年・10年・20年)。
 // 加齢・死去・婚姻・出生・継承・人物の居場所・物語・事件・戦略AI・戦争・反乱・セーブの大きさを、節目ごとに確かめる。
+// Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢だけで遊べるようになった(遊ぶ人の決めたこと)。
+// この試験は西晋など劉皓の漢でない国の後宮を確かめるので、設定を「どの国でも」(palaceScope: 'all')にして入る。
+// 前の仕様:どの国でも入れた。新しい仕様:設定が 'han'(はじめ)なら劉皓の漢だけ、'all' ならどの国でも。確かめる中身・基準は変えていない。
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
@@ -8,7 +11,7 @@ const { chromium } = require('playwright');
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   await p.goto('file://' + process.argv[2] + '#s=s317'); await p.waitForFunction(() => window.__goko, null, { timeout: 120000 });
-  await p.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin' }); g.enterPalace();
+  await p.evaluate(() => { const g = window.__goko; g.campaign.speed = 0; g.changeSettings({ playerFactionId: 'jin', palaceScope: 'all' }); g.enterPalace();
     window.__snap = () => { const c = g.campaign, P = c.palace, A = P.affairs, s = g.palace.screen; const ruler = P.ruler(); const list = P.present();
       const areas = ['emperorHall', 'empressPalace', 'consortQuarters', 'ladiesStation', 'garden', 'bath', 'banquet', 'corridor'];
       const badArea = list.filter(n => !areas.includes(P.whereAt(n).area)).length;

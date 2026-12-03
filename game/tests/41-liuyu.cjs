@@ -1,5 +1,8 @@
 // 劉裕の北伐・劉宋の建国:409年・416年のシナリオ、人物の途中登場、13件の事件、却月陣、劉裕の特性、特殊会戦、
 // 劉宋の建国(禅譲)と引き継ぎ、皇帝生活モードとの連動、分岐の道筋、史実重視でも強制しないこと、古いセーブ、瞬間移動しないこと。
+// Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢だけで遊べるようになった(遊ぶ人の決めたこと)。
+// この試験は劉裕の宋など劉皓の漢でない国の後宮も確かめるので、設定を「どの国でも」(palaceScope: 'all')にして入る。
+// 前の仕様:どの国でも入れた。新しい仕様:設定が 'han'(はじめ)なら劉皓の漢だけ、'all' ならどの国でも。確かめる中身・基準は変えていない。
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -149,7 +152,7 @@ const { chromium } = require('playwright');
     JSON.stringify(r8.before) === JSON.stringify(r8.after) && r8.dewen !== 'dead' && r8.reload[0] === '宋(劉宋)' && r8.reload[1] === '#b8442f' && r8.reload[2] === '劉裕', { before: r8.before, after: r8.after, dewen: r8.dewen, reload: r8.reload });
 
   // ---------- 6. 皇帝生活モード:劉裕が皇帝になれば、劉裕の家族で後宮が動く。政治をAIに任せても北伐は止まらない ----------
-  const r9 = await s416.evaluate(() => { const g = window.__goko, c = g.campaign, P = c.palace; g.enterPalace(); const ruler = P.ruler();
+  const r9 = await s416.evaluate(() => { const g = window.__goko, c = g.campaign, P = c.palace; g.changeSettings({ palaceScope: 'all' }); g.enterPalace(); const ruler = P.ruler();
     const wives = c.court.spousesOf(ruler.id).map(x => x.name); const kids = c.court.childrenOf(ruler.id).map(x => x.name);
     const ops0 = c.strategy.ops.filter(o => o.factionId === 'jin').length;
     g.palaceAdvance(4 * 30 * 3);
