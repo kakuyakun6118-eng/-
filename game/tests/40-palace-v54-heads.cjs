@@ -90,8 +90,11 @@ const fs = require('fs'); const path = require('path');
   check('T8 Version 53 のセーブ(3Dの宮殿の中の位置)を読み込むと、その位置の区画(庭園)の2Dの画面に戻る。肖像も割り当てられる', t8.screen && t8.area === 'garden' && t8.label === '後宮の庭園' && t8.portraits, t8);
 
   // T9. 絵の登録の欄:配役ごとの登録の数と、使っている人が出る
-  const t9 = await p.evaluate(async () => { const g = window.__goko; g.palace.hud.sheet('portraits'); await new Promise(r => setTimeout(r, 200)); const rows = [...document.querySelectorAll('.ph-sheet .ph-reg')].map(r => r.textContent); const head = document.querySelector('.ph-sheet h3').textContent; document.querySelector('.ph-sheet .ph-close').click(); return { n: rows.length, head, a1: rows.find(r => r.startsWith('A1')) }; });
-  check('T9 「絵の登録」の欄に、22人の配役それぞれの表情の登録の数と、使っている人が出る', t9.n === 22 && /肖像 \d+枚/.test(t9.head) && /表情 2\/8/.test(t9.a1 ?? ''), t9);
+  const t9 = await p.evaluate(async () => { const g = window.__goko; g.palace.hud.sheet('portraits'); await new Promise(r => setTimeout(r, 200)); const rows = [...document.querySelectorAll('.ph-sheet .ph-reg')].map(r => r.textContent); const head = document.querySelector('.ph-sheet h3').textContent; document.querySelector('.ph-sheet .ph-close').click(); return { n: rows.length, head, a1: rows.find(r => r.startsWith('A1')), old: rows.filter(r => !/^H\d/.test(r)).length, heroes: rows.filter(r => /^H\d/.test(r)).length }; });
+  // Version 73 で変えた:劉皓の後宮の6人の配役(H0〜H5)を足したので、欄の行は 22 → 28 になった。
+  //   前の仕様:行は22(A1〜A6・N・L・S・D)。新しい仕様:その22行はそのまま残し、後宮の6人の6行を足す(登録の様子を見られるように)。
+  //   前からの22行が全部あることは、そのまま確かめる(基準は緩めていない)。
+  check('T9 「絵の登録」の欄に、22人の配役それぞれの表情の登録の数と、使っている人が出る(Version 73 の後宮の6人の6行も出る)', t9.old === 22 && t9.heroes === 6 && t9.n === 28 && /肖像 \d+枚/.test(t9.head) && /表情 2\/8/.test(t9.a1 ?? ''), t9);
   await p.screenshot({ path: path.join(__dirname, 'out', '40-2d-pc.png') });
 
   // T10. PC と iPhone 相当の画面で、地図・人物・会話の欄が画面からはみ出さない
