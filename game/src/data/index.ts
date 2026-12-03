@@ -164,6 +164,23 @@ const portraitFiles = new Map<string, { year: number; file: string }[]>();
 const portraitData = inlinePortraits;
 const portraitUrl = new Map<string, string>();
 for (const [path, url] of Object.entries(portraitData)) portraitUrl.set(path.slice(path.lastIndexOf("/") + 1), url);
+/**
+ * 公開用の版(Version 73):埋め込んでいない肖像を、1つのまとめファイル portraits/pack.json(ファイル名 → data URL)から読む。
+ * 公開ページに置けるファイルの数に上限(1版あたり511)があり、肖像を1枚ずつ置くと、新しい絵を置く場所が無くなるため。
+ * 全部の肖像がもう埋め込まれている版(ふだんの版)では、何もしない。読めなかったときは、これまでどおり portraits/<ファイル名> を使う。
+ */
+export async function loadPortraitPack(): Promise<void> {
+  const missing = (portraitManifest.files as string[]).some((f) => !portraitUrl.has(f));
+  if (!missing) return;
+  try {
+    const r = await fetch("portraits/pack.json");
+    if (!r.ok) return;
+    const pack = (await r.json()) as Record<string, string>;
+    for (const [f, url] of Object.entries(pack)) if (!portraitUrl.has(f)) portraitUrl.set(f, url);
+  } catch {
+    /* まとめファイルが無い・読めない:1枚ずつのファイルを使う */
+  }
+}
 /** 肖像の差分(Version 68):<人物ID>--<年代>-<姿>.webp。年代は youth(18〜34歳)・prime(35〜59歳)・old(60歳〜)、姿は king(即位の前)・emperor(即位のあと・宮廷)・battle(軍団の指揮) */
 const portraitVariants = new Map<string, Map<string, string>>();
 for (const file of portraitManifest.files as string[]) {
