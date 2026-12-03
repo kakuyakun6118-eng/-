@@ -630,7 +630,8 @@ export const EXTRA_EVENTS: HistEventDef[] = [
     ready: (x, r) => {
       if (!r.f) return "長安に晋の国がない";
       // 司馬鄴がまだ登場していない(史実の311年のシナリオ)なら、この事件で登場する。登場していて、亡くなった・捕らわれたなら起きない
-      if (!P("sima_ye")) return true;
+      // ただし、早い発動(自由歴史)で幼い人物を先に出さないよう、登場させるのは史実の年月(312年9月)からに限る
+      if (!P("sima_ye")) { const { year, month } = x.c.calendar(); return year > 312 || (year === 312 && month >= 9) ? true : "司馬鄴はまだ長安へ来られない(史実では312年9月、12歳)"; }
       if (!alive(x.c, "sima_ye")) return absent(x.c, "sima_ye");
       const from = P("sima_ye")!.factionId;
       if (from !== r.f && live(x.c, from) && x.c.atWar(from, r.f)) return "司馬鄴のいる国と、長安の国が戦っている";
