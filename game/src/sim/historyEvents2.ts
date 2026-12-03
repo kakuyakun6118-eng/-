@@ -533,6 +533,7 @@ export const EXTRA_EVENTS: HistEventDef[] = [
       han: [
         { id: "send", label: "劉粲・劉曜を長安へ進める", kind: "historic", desc: "洛陽に続いて関中を取る。", preview: "関中の晋の選択で結果が決まる" },
         { id: "skip", label: "関中へは兵を出さない", kind: "alt", desc: "洛陽の守りを先にする。", preview: "長安は落ちない" },
+        { id: "raid", label: "関中を荒らして引き揚げる", kind: "bold", desc: "長安を囲まず、関中の村々を略奪して兵糧を得る。", preview: "長安は落ちない。長安の守備兵が半分、関中の晋の兵が2割減り、漢の金+3,000" },
       ],
     },
     apply: (x, r, p) => {
@@ -540,6 +541,14 @@ export const EXTRA_EVENTS: HistEventDef[] = [
       const g = r.guan!;
       const han = r.han!;
       if (p.han === "skip") return "漢は関中へ兵を出さず、長安は司馬模の手に残った";
+      if (p.han === "raid") {
+        if (!x.c.atWar(g, han)) x.c.setRelation(g, han, "war");
+        const k = city(x, "changan");
+        if (k) x.c.cityStates.changan = { ...x.c.cityState(k), garrison: Math.max(500, Math.round(x.c.cityState(k).garrison * 0.5)) };
+        h.troops(g, 0.8);
+        gold(x, han, 3000);
+        return "漢軍は関中を荒らして引き揚げた。長安は落ちなかったが、関中は疲れ果てた";
+      }
       if (!x.c.atWar(g, han)) x.c.setRelation(g, han, "war");
       const toShanggui = (): void => { if (owner("shanggui") === g) x.c.moveCapital(g, "shanggui", "長安を失ったため"); };
       if (p.guan === "hold") {
@@ -620,6 +629,8 @@ export const EXTRA_EVENTS: HistEventDef[] = [
     done: (_x, r) => !!r.f && P("sima_ye")?.factionId === r.f,
     ready: (x, r) => {
       if (!r.f) return "長安に晋の国がない";
+      // 司馬鄴がまだ登場していない(史実の311年のシナリオ)なら、この事件で登場する。登場していて、亡くなった・捕らわれたなら起きない
+      if (!P("sima_ye")) return true;
       if (!alive(x.c, "sima_ye")) return absent(x.c, "sima_ye");
       const from = P("sima_ye")!.factionId;
       if (from !== r.f && live(x.c, from) && x.c.atWar(from, r.f)) return "司馬鄴のいる国と、長安の国が戦っている";
@@ -629,12 +640,25 @@ export const EXTRA_EVENTS: HistEventDef[] = [
       f: [
         { id: "welcome", label: "司馬鄴を長安に迎え、皇太子に立てる", kind: "historic", desc: "晋の皇統を関中で守る。", preview: "司馬鄴が長安の国に移る(君主だった国では、次の人が位を継ぐ)。安定+5" },
         { id: "decline", label: "迎えず、関中の諸将で長安を守る", kind: "alt", desc: "皇族を戴かない。", preview: "司馬鄴は移らない" },
+        { id: "crown", label: "司馬鄴を迎え、ただちに皇帝に立てる", kind: "bold", desc: "懐帝の生死を待たず、長安で新しい皇帝を立てる。", preview: "司馬鄴が長安の国の君主・皇帝になる(国号「晋(長安)」)。安定-5" },
       ],
     },
     apply: (x, r, p) => {
-      if (p.f !== "welcome") return "長安の諸将は、司馬鄴を迎えなかった";
+      if (p.f === "decline") return "長安の諸将は、司馬鄴を迎えなかった";
       const f = r.f!;
-      moveRoyal(x, "sima_ye", f);
+      // 史実の311年のシナリオでは、司馬鄴(311年に11歳)は開始のときに登場しない(12歳未満は登場させない決まり)。この事件で長安の国に加わる
+      const ye = P("sima_ye") ?? x.c.court.addHistoricPerson("sima_ye", f, "秦王");
+      if (!ye) return "司馬鄴は長安に来られなかった";
+      moveRoyal(x, ye.id, f);
+      if (p.f === "crown" && ye.factionId === f) {
+        const ru = x.c.rulerOf(f);
+        if (ru && ru.id !== ye.id) x.c.replaceRuler(f, ru, ye);
+        x.c.court.ranks[f] = "emperor";
+        scenario.factions.find((y) => y.id === f)!.title = "皇帝";
+        if (!/^晋/.test(name(f))) x.c.renameState(f, "晋(長安)");
+        x.c.court.addStability(f, -5);
+        return "司馬鄴が長安に入り、ただちに皇帝に立てられた";
+      }
       x.c.court.addStability(f, 5);
       return "秦王 司馬鄴が長安に入り、皇太子に立てられた";
     },

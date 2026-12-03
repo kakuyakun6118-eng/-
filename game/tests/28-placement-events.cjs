@@ -70,7 +70,9 @@ const path = require('path');
     const btn = document.querySelector('#events .ev-fire'); return { rows, counts, conds, disabled: btn.disabled, why: document.querySelector('#events .ev-why')?.textContent }; });
   await p.screenshot({ path: out + '/pc-history-events.png' });
   // 劉裕の北伐で13件を足し、57件から70件になった(数を70に直した)
-  check('7 70件(57件+劉裕の北伐13件)すべてを一覧表示でき、絞り込み(10種)が働く', r7.rows === 70 && r7.counts.all === 70 && Object.keys(r7.counts).length === 10 && r7.counts.military + r7.counts.politics + r7.counts.diplomacy + r7.counts.founding >= 70 && r7.counts.diplomacy >= 3 && r7.counts.mine < 70, r7.counts);
+  // Version 72:関中の晋の史実の事件3件(長安の陥落と司馬模の最期・賈疋らの長安奪回・秦王 司馬鄴の長安入り)を足し、70件から73件になった。
+  // 前の仕様:70件。新しい仕様:73件。確かめる中身(すべてを一覧に出せる・絞り込み10種・分類の合計が全件以上)は同じ
+  check('7 73件(57件+劉裕の北伐13件+関中の晋3件)すべてを一覧表示でき、絞り込み(10種)が働く', r7.rows === 73 && r7.counts.all === 73 && Object.keys(r7.counts).length === 10 && r7.counts.military + r7.counts.politics + r7.counts.diplomacy + r7.counts.founding >= 73 && r7.counts.diplomacy >= 3 && r7.counts.mine < 73, r7.counts);
   check('8 淝水の戦いの発動条件が、満たしているか・理由とともに分かる', r7.conds.length >= 6 && r7.conds.some(t => /前秦/.test(t)) && r7.conds.some(t => /東晋/.test(t)) && r7.conds.some(t => /軍団/.test(t)) && r7.conds.some(t => /まだ発生していない/.test(t)), r7.conds);
   check('9 条件未達のイベントは発動できない(通常・史実重視では史実の年月より前は不可)', r7.disabled && /年月/.test(r7.why ?? ''), { why: r7.why });
   const r10 = await p.evaluate(async () => { const g = window.__goko, c = g.campaign, h = c.history; document.querySelector('#events .events-close').click();

@@ -86,7 +86,10 @@ const { chromium } = require('playwright');
   p = await open('s311');
   const r5 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, h = c.history; g.changeSettings({ playerFactionId: null, historyMode: 'free' });
     const out = []; const save = g.buildSave();
-    for (const d of h.defs) { const st = h.listState(d); if (!st.can) continue; const roles = d.roles(h.ctx()); const role = Object.keys(d.choices).find(r => roles[r]); if (!role) continue;
+    // Version 72:発動できるかは、はじめの状態に戻してから調べる。前は、前の事件の最後の選択を反映したままの状態で調べていたため、
+    // 「長安の陥落」で長安が漢のものになったあとに「賈疋らの長安奪回」が発動できると判定され、戻した状態では発動できず「記録なし」になった。
+    // 確かめる中身と基準(変化の記録・地図の光・瞬間移動や存在しない人物がない)は同じ
+    for (const d of h.defs) { g.applySave(save); g.changeSettings({ playerFactionId: null, historyMode: 'free' }); const st = h.listState(d); if (!st.can) continue; const roles = d.roles(h.ctx()); const role = Object.keys(d.choices).find(r => roles[r]); if (!role) continue;
       for (const ch of d.choices[role]) { g.applySave(save); g.changeSettings({ playerFactionId: null, historyMode: 'free' }); h.fire(d.id); h.choose(d.id, ch.id); const rec = h.records[d.id];
         out.push({ id: d.id, kind: ch.kind, n: rec.changes?.length ?? -1, v: rec.violations ?? ['記録なし'], rings: g.highlights.group.children.length }); } }
     g.applySave(save); return out; });
