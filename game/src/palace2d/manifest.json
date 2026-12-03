@@ -23,6 +23,58 @@
   "A6": {
    "normal": 1,
    "smile": 1
+  },
+  "H0": {
+   "angry": 1,
+   "joy": 1,
+   "night_normal": 1,
+   "night_shy": 1,
+   "night_smile": 1,
+   "normal": 1,
+   "puzzled": 1,
+   "sad": 1,
+   "shy": 1,
+   "smile": 1,
+   "surprised": 1
+  },
+  "H1": {
+   "angry": 1,
+   "joy": 1,
+   "night_normal": 1,
+   "night_shy": 1,
+   "night_smile": 1,
+   "normal": 1,
+   "puzzled": 1,
+   "sad": 1,
+   "shy": 1,
+   "smile": 1,
+   "surprised": 1
+  },
+  "H2": {
+   "angry": 1,
+   "joy": 1,
+   "night_normal": 1,
+   "night_shy": 1,
+   "night_smile": 1,
+   "normal": 1,
+   "puzzled": 1,
+   "sad": 1,
+   "shy": 1,
+   "smile": 1,
+   "surprised": 1
+  },
+  "H3": {
+   "angry": 1,
+   "joy": 1,
+   "night_normal": 1,
+   "night_shy": 1,
+   "night_smile": 1,
+   "normal": 1,
+   "puzzled": 1,
+   "sad": 1,
+   "shy": 1,
+   "smile": 1,
+   "surprised": 1
   }
  },
  "bg": {
@@ -76,6 +128,6 @@
   }
  },
  "ev": {},
- "count": 44,
- "bytes": 12014632
+ "count": 88,
+ "bytes": 23750032
 }

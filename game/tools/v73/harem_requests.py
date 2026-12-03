@@ -15,6 +15,11 @@ from openpyxl.styles import Alignment, Font, PatternFill
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "docs", "v73-harem-requests.xlsx")
 
+
+def _st(pid):
+    """肖像がもう取り込まれていれば「取り込み済み」"""
+    return "取り込み済み" if os.path.exists(os.path.join(ROOT, "public", "palace2d", "p", f"{pid}-l.webp")) else "未制作"
+
 # ---------------- 共通の決まり ----------------
 STYLE_PORTRAIT = (
     "写実的なデジタルペインティング(写真のように自然な肌・目・鼻・唇。アニメ調・漫画調にしない)。腰から上の半身像、体はやや斜め、顔はこちら。"
@@ -277,11 +282,11 @@ def build():
             n += 1
             pri = "A" if eid in ("normal", "smile", "shy") else "B"
             base = f"{STYLE_PORTRAIT} 人物 {h['id']}、{h['name'].split('(')[0]}、{h['age']}歳以上の成人女性、{h['rank']}。{h['look']}。表情は「{ej}({edesc})」。"
-            rows.append((n, f"{h['id']}_{eid}", h["name"], "宮中の衣", ej, pri, base if eid == "normal" else f"(通常の絵を渡したまま)この画像と同じ人物・同じ顔立ち・同じ髪型と髪飾り・同じ衣装・同じ構図と光のまま、表情だけを「{ej}({edesc})」にしてください。背景は透明のまま。", "未制作"))
+            rows.append((n, f"{h['id']}_{eid}", h["name"], "宮中の衣", ej, pri, base if eid == "normal" else f"(通常の絵を渡したまま)この画像と同じ人物・同じ顔立ち・同じ髪型と髪飾り・同じ衣装・同じ構図と光のまま、表情だけを「{ej}({edesc})」にしてください。背景は透明のまま。", _st(f"{h['id']}_{eid}")))
         for eid, ej, edesc in [e for e in EXPRS if e[0] in ("normal", "shy", "smile")]:
             n += 1
             rows.append((n, f"{h['id']}_night_{eid}", h["name"], "夜着(翌朝)", ej, "A" if eid == "shy" else "B",
-                         f"{STYLE_PORTRAIT} 人物 {h['id']}(上の絵と同じ人物・同じ顔立ち)。翌朝の姿:{h['night']}。衣はきちんと着ていて、肌が見えるのは首すじ・鎖骨まで。表情は「{ej}({edesc})」。", "未制作"))
+                         f"{STYLE_PORTRAIT} 人物 {h['id']}(上の絵と同じ人物・同じ顔立ち)。翌朝の姿:{h['night']}。衣はきちんと着ていて、肌が見えるのは首すじ・鎖骨まで。表情は「{ej}({edesc})」。", _st(f"{h['id']}_night_{eid}")))
     sheet("立ち絵", ["番号", "ID", "人物", "衣", "表情", "優先", "ChatGPTへの指示文", "状態"], rows, [6, 18, 16, 12, 8, 6, 110, 8])
     npt = len(rows)
 
