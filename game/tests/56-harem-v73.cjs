@@ -30,10 +30,12 @@ const path = require('path');
     const s0 = g.settings().palaceScope;
     g.changeSettings({ playerFactionId: 'jin' }); const jin = g.enterPalace();
     g.changeSettings({ palaceScope: 'all' }); const jinAll = g.enterPalace(); const jinHarem = c.palace.harem.on(); g.exitPalace();
-    g.changeSettings({ palaceScope: 'han', playerFactionId: 'chu' }); const chuBefore = g.enterPalace();
-    return { s0, jin, jinAll, jinHarem, chuBefore, btn: !!document.querySelector('.palace-choice button[data-scope="han"]') }; });
-  check('1 はじめの設定は「劉皓の漢だけ」。西晋では後宮に入れず理由が出る。設定を「どの国でも」にすると入れる(6人の物語は出ない)。劉皓の国も、即位の前は入れない(これまでどおり)',
-    r1.s0 === 'han' && /劉皓の漢だけ/.test(r1.jin) && r1.jinAll === null && r1.jinHarem === false && /即位/.test(r1.chuBefore) && r1.btn, r1);
+    g.changeSettings({ palaceScope: 'han', playerFactionId: 'chu' }); const chuBefore = g.enterPalace(); const chuTitle = c.palace.npcs.find(n => n.hero === 'H0')?.title; if (chuBefore === null) g.exitPalace();
+    return { chuTitle, s0, jin, jinAll, jinHarem, chuBefore, btn: !!document.querySelector('.palace-choice button[data-scope="han"]') }; });
+  // 試験を変えた理由(Version 73 の追加):遊ぶ人の指示「王でも後宮システムを使えるようにして」。
+  // 前の仕様:劉皓の国も、即位の前(楚王のあいだ)は入れない(理由「即位…」)。新しい仕様:楚王のあいだも入れて、謝蓉は「王后」。
+  check('1 はじめの設定は「劉皓の漢だけ」。西晋では後宮に入れず理由が出る。設定を「どの国でも」にすると入れる(6人の物語は出ない)。劉皓の国は、楚王のあいだも入れる(謝蓉は王后)',
+    r1.s0 === 'han' && /劉皓の漢だけ/.test(r1.jin) && r1.jinAll === null && r1.jinHarem === false && r1.chuBefore === null && r1.chuTitle === '王后' && r1.btn, r1);
 
   // 劉皓を漢皇帝に即位させる(試験 46 と同じ手順)
   await p.evaluate(() => { const g = window.__goko, c = g.campaign, D = window.__gokoData;

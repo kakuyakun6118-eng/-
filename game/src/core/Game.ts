@@ -1743,8 +1743,9 @@ export class Game {
     if (!ruler) return "君主がいません";
     // Version 73:後宮(皇帝生活)は、はじめの設定では劉皓の漢(仮想シナリオの、宣帝の血統の君主の国)だけで遊べる
     if (this.palaceScope === "han" && !(scenario.virtual && ruler.bloodline === "xuandi")) return "後宮は劉皓の漢だけで遊べます(設定の「後宮に入れる国」で変えられます)";
-    // 仮想シナリオ(炎漢再興):劉皓の国(宣帝の血統の君主)は、漢の皇帝に即位してから皇帝生活に入れる
-    if (scenario.virtual && ruler.bloodline === "xuandi" && this.campaign.court.rankOf(f) !== "emperor") return "漢の皇帝に即位すると、皇帝生活に入れます(西晋の滅亡ののち「漢室再興の詔」と「漢皇帝即位」の事件を選ぶ)";
+    // 仮想シナリオ(炎漢再興):劉皓の国(宣帝の血統の君主)は、王(楚王など)か皇帝なら後宮に入れる
+    // (Version 73 の追加:遊ぶ人の指示「王でも後宮システムを使えるようにして」。前は漢の皇帝に即位してからだけだった)
+    if (scenario.virtual && ruler.bloodline === "xuandi" && !["emperor", "king"].includes(this.campaign.court.rankOf(f))) return "王か皇帝になると、後宮に入れます";
     const P = this.campaign.palace;
     if (P.factionId !== f) {
       // 別の国で入るときは、後宮の名簿を作り直す

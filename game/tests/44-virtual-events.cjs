@@ -46,9 +46,17 @@ const { chromium } = require('playwright');
   check('2 劉氏三代の集結(プレイヤーが「大計を定める」)→ 楚王の挙兵(「北上」)。晋と戦争になり、主力が洛陽へ進軍する(1日100km以内、瞬間移動しない)',
     r2.sandai === 'occurred' && r2.picks.f.by === 'player' && r2.chuwang === 'occurred' && r2.cp.f.choice === 'north' && r2.war === 'war' && r2.target === 'luoyang' && /洛陽へ向かった/.test(r2.result) && r2.maxMoved > 50 && r2.maxJump <= 100, r2);
 
-  // ---------- 3. 皇帝生活は即位の前は入れない ----------
-  const r3 = await p.evaluate(() => window.__goko.enterPalace());
-  check('3 即位の前は、劉皓の国は皇帝生活に入れない(理由が出る)', typeof r3 === 'string' && /即位/.test(r3), r3);
+  // ---------- 3. 王(楚王)のあいだも後宮に入れる ----------
+  // 試験を変えた理由(Version 73 の追加):遊ぶ人の指示「王でも後宮システムを使えるようにして」。
+  // 前の仕様:即位の前は、劉皓の国は皇帝生活に入れない(理由「即位…」が出る)。
+  // 新しい仕様:楚王(王の位)なら入れる。正室は「王后」、物語の言葉は「殿下」「王后」に読み替える。王より下の位では、これまでどおり入れない。
+  const r3 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, P = c.palace;
+    const rank = c.court.rankOf('chu'); const err = g.enterPalace(); const H = P.harem;
+    const xie = P.npcs.find(n => n.hero === 'H0');
+    const out = { rank, err, on: H.on(), king: H.isKing(), xie: xie?.title, word: H.word('陛下と皇后、皇子'), ruler: P.ruler()?.name };
+    g.exitPalace(); return out; });
+  check('3 楚王(即位の前)のあいだも、劉皓の国は後宮に入れる。謝蓉は「王后」、言葉は「殿下・王后・王子」に読み替える',
+    r3.rank === 'king' && r3.err === null && r3.on && r3.king && r3.xie === '王后' && r3.word === '殿下と王后、王子' && r3.ruler === '劉皓', r3);
 
   // ---------- 4. 漢室再興の詔 → 漢皇帝即位 ----------
   // Version 65:即位は「西晋の滅亡 → 漢室再興の詔 → 群臣の推戴」の順に変わった。称号は「大漢皇帝」から「漢皇帝」へ、元号は建武、皇太子は劉承(指示)
@@ -81,9 +89,9 @@ const { chromium } = require('playwright');
   // ---------- 5. 皇帝生活の解禁と政治の委任 ----------
   const r5 = await p.evaluate(() => { const g = window.__goko, c = g.campaign, P = c.palace; const err = g.enterPalace(); const ruler = P.ruler();
     g.palaceAdvance(4 * 30 * 2); const s = g.palace?.screen;
-    return { err, ruler: ruler?.name, present: P.present().length, minors: P.present().filter(n => P.ageOf(n) < 18).length, posture: c.strategy.posture.chu?.posture, ops: c.strategy.ops.filter(o => o.factionId === 'chu').length, charm: P.charm(), screen: !!s }; });
+    return { err, ruler: ruler?.name, present: P.present().length, minors: P.present().filter(n => P.ageOf(n) < 18).length, posture: c.strategy.posture.chu?.posture, ops: c.strategy.ops.filter(o => o.factionId === 'chu').length, charm: P.charm(), screen: !!s, xie: P.npcs.find(n => n.hero === 'H0')?.title, word: P.harem.word('陛下と皇后') }; });
   check('5 即位すると皇帝生活2Dモードに入れる(君主は劉皓)。政治を任された戦略AIは動き続ける。絶世の英姿で後宮の好感の上がり方1.5倍。未成年は後宮に出ない',
-    r5.err === null && r5.ruler === '劉皓' && r5.present > 0 && r5.minors === 0 && !!r5.posture && r5.charm === 1.5 && r5.screen, r5);
+    r5.err === null && r5.ruler === '劉皓' && r5.present > 0 && r5.minors === 0 && !!r5.posture && r5.charm === 1.5 && r5.screen && r5.xie === '皇后' && r5.word === '陛下と皇后', r5);
   await p.close();
 
   // ---------- 6. 見送り(楚王のまま)と1年後の再発動 ----------

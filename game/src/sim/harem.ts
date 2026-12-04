@@ -283,6 +283,30 @@ export class HaremSystem {
     return this.P.ruler()?.id === LIU_HAO;
   }
 
+  /** 劉皓が王(皇帝に即位する前)か。王のあいだも後宮に入れる(Version 73 の追加) */
+  isKing(): boolean {
+    return !!this.P.factionId && this.c.court.rankOf(this.P.factionId) === "king";
+  }
+
+  /**
+   * 王のあいだの言葉づかい:物語の文は皇帝・皇后として書いてあるので、王の国では
+   * 陛下→殿下、皇后→王后、皇帝→王、皇子・皇女→王子・王女 に読み替えて出す。皇帝なら、そのまま。
+   */
+  word(text: string): string {
+    if (!text || !this.isKing()) return text;
+    const fn = scenario.factions.find((f) => f.id === this.P.factionId)?.name || "楚";
+    return text
+      .replace("あのころは楚の王后で……いまは、漢の皇后。呼び名が変わるたび、陛下が少し遠くなる気がいたします", `${fn}の王后と呼ばれるようになって……呼び名が変わるたび、殿下が少し遠くなる気がいたします`)
+      .replace(/漢の皇帝/g, `${fn}の王`)
+      .replace(/漢の皇后/g, `${fn}の王后`)
+      .replace(/皇帝/g, "王")
+      .replace(/皇后/g, "王后")
+      .replace(/陛下/g, "殿下")
+      .replace(/皇子/g, "王子")
+      .replace(/皇女/g, "王女")
+      .replace(/皇族/g, "王族");
+  }
+
   /** 毎月の出産を、後宮の流れが受け持つ夫婦か(二重に生まれないように) */
   owns(husband: string, wife: string): boolean {
     if (this.s.preg[this.npcIdOf(wife) ?? ""]) return true;

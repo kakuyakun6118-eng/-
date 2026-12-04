@@ -249,7 +249,8 @@ export class PalaceSystem {
   }
 
   private titleOf(p: Person, rank: PalaceRank): string {
-    if (rank === "empress") return "皇后";
+    // Version 73 の追加:劉皓が王のあいだ(即位の前)は、正室は「王后」
+    if (rank === "empress") return this.harem?.on() && this.harem.isKing() ? "王后" : "皇后";
     // Version 73:劉皓の漢の後宮は、漢の位(美人・容華・貴人・婕妤・昭儀)。ほかの妃も、はじめは美人
     if (rank === "consort" && this.harem?.on()) return HAN_RANKS.includes(p.title) ? p.title : "美人";
     if (rank === "consort") return p.title && /妃|夫人|貴|嬪|側室/.test(p.title) ? p.title.replace("側室", "妃") : "妃";

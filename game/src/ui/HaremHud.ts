@@ -15,8 +15,11 @@ export class HaremHud {
   /** 演出の待ち時間の倍率(確かめ用に短くできる) */
   speed = 1;
   private timer = 0;
+  private readonly el: <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => HTMLElementTagNameMap[K];
 
-  constructor(private readonly root: HTMLElement, private readonly d: PalaceHudDeps, private readonly el: <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => HTMLElementTagNameMap[K], private readonly onChange: () => void) {
+  constructor(private readonly root: HTMLElement, private readonly d: PalaceHudDeps, elRaw: <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => HTMLElementTagNameMap[K], private readonly onChange: () => void) {
+    // 王のあいだは、出す文を王の言葉づかい(殿下・王后など)に読み替える(Version 73 の追加)
+    this.el = (tag, cls, text) => elRaw(tag, cls, text === undefined ? text : this.H.word(text));
     const night = document.createElement("div");
     night.className = "ph-night";
     night.hidden = true;
@@ -59,8 +62,9 @@ export class HaremHud {
   }
 
   /** 人物の欄の行動:寝所に召す・見舞う・物語の場面 */
-  actions(n: PalaceNpc, acts: HTMLElement, say: (lines: string[], effect?: string) => void, redo: () => void): void {
+  actions(n: PalaceNpc, acts: HTMLElement, sayRaw: (lines: string[], effect?: string) => void, redo: () => void): void {
     if (!this.H.on()) return;
+    const say = (lines: string[], effect?: string): void => sayRaw(lines.map((l) => this.H.word(l)), effect === undefined ? effect : this.H.word(effect));
     for (const sc of this.H.pending().filter((x) => x.npc === n.id)) {
       const b = this.el("button", "ph-hscene", `物語:${this.sceneTitle(sc)}`);
       b.type = "button";
@@ -162,8 +166,8 @@ export class HaremHud {
         const cg = r.cg ?? "bed_dawn";
         setImg(cg, nightPortraitUrl(n.portrait, "smile") ?? this.face(n, "smile"));
         text.replaceChildren();
-        (morning.querySelector(".pn-mtext") as HTMLElement).textContent = r.morning ?? "";
-        (morning.querySelector(".pn-eff") as HTMLElement).textContent = (r.effects ?? []).join("・");
+        (morning.querySelector(".pn-mtext") as HTMLElement).textContent = this.H.word(r.morning ?? "");
+        (morning.querySelector(".pn-eff") as HTMLElement).textContent = this.H.word((r.effects ?? []).join("・"));
         morning.hidden = false;
         this.d.advance(1);
         return -1;
