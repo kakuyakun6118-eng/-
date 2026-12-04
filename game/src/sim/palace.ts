@@ -18,7 +18,9 @@ import { assignPortraits } from "../palace2d/cast";
 import { PalaceAffairs, TIE_LABEL, type AffairsSave } from "./palaceAffairs";
 import { ARC_TITLE, ARCS, ENDING_LABEL, type Arc, type StoryCtx, type StoryScene, type StoryState } from "./palaceStories";
 import { HAN_RANKS, HaremSystem, type HaremSave } from "./harem";
-import { TownSystem, type TownSave } from "./town";
+import { TownSystem, type TownSave } from "./town"
+import { Romance } from "./romance";
+import type { RomanceSave } from "./heart";;
 
 export type Area = "emperorHall" | "empressPalace" | "consortQuarters" | "ladiesStation" | "garden" | "bath" | "banquet" | "corridor";
 export const AREA_LABEL: Record<Area, string> = {
@@ -134,6 +136,8 @@ export interface PalaceSave {
   harem?: HaremSave;
   /** Version 88:お忍びで街へ */
   town?: TownSave;
+  /** Version 90:女性ごとの心(12の感情)と記憶 */
+  romance?: RomanceSave;
 }
 
 /** 交流の種類 */
@@ -176,11 +180,14 @@ export class PalaceSystem {
   readonly harem: HaremSystem;
   /** Version 88:お忍びで街へ(街の女性・出来事) */
   readonly town: TownSystem;
+  /** Version 90:心と記憶 */
+  readonly romance: Romance;
 
   constructor(private readonly c: Campaign) {
     this.affairs = new PalaceAffairs(this, c);
     this.harem = new HaremSystem(this, c);
     this.town = new TownSystem(this, c);
+    this.romance = new Romance(this, c);
   }
 
   private get day(): number {
@@ -1386,6 +1393,7 @@ export class PalaceSystem {
         if (n) {
           this.bump(n, { trust: 8, regard: 5 });
           this.remember(n, "promise", `約束「${p.text}」が果たされた`, `kept:${p.kind}`);
+          this.romance.event(this.romance.keyOf(n), "promise_kept", { kind: "long", text: `約束「${p.text}」を果たしてくれた` });
           this.report("palace", `${n.name}との約束「${p.text}」を果たしました`);
         }
       } else if (p.status === "open" && this.day > p.due) {
@@ -1393,6 +1401,7 @@ export class PalaceSystem {
         if (n) {
           this.bump(n, { trust: -10, regard: -5 });
           this.remember(n, "promise", `約束「${p.text}」は果たされなかった`, `broken:${p.kind}`);
+          this.romance.event(this.romance.keyOf(n), "promise_broken", { kind: "emotion", text: `約束「${p.text}」は果たされなかった` });
           this.report("palace", `${n.name}との約束「${p.text}」を果たせませんでした`);
         }
       }
@@ -1432,7 +1441,7 @@ export class PalaceSystem {
   // ===================== セーブ =====================
 
   serialize(): PalaceSave {
-    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize(), harem: this.harem.serialize(), town: this.town.serialize() })) as PalaceSave;
+    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize(), harem: this.harem.serialize(), town: this.town.serialize(), romance: this.romance.serialize() })) as PalaceSave;
   }
 
   restore(save: PalaceSave | undefined): void {
@@ -1456,6 +1465,7 @@ export class PalaceSystem {
     this.affairs.restore(s?.affairs);
     this.harem.restore(s?.harem);
     this.town.restore(s?.town);
+    this.romance.restore(s?.romance);
     this.v = 54;
   }
 }

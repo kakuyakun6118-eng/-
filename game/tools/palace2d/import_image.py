@@ -19,7 +19,9 @@ CAST_TS = os.path.join(os.path.dirname(__file__), '../../src/palace2d/cast.ts')
 CAST = re.findall(r'\{ id: "([A-Z]\d{1,2})"', open(CAST_TS, encoding='utf-8').read())
 EXPR = {'normal': 'normal', 'smile': 'smile', 'joy': 'joy', 'sad': 'sad', 'angry': 'angry', 'puzzled': 'puzzled', 'surprised': 'surprised', 'shy': 'shy',
         '通常': 'normal', '微笑み': 'smile', '微笑': 'smile', '喜び': 'joy', '悲しみ': 'sad', '怒り': 'angry', '困惑': 'puzzled', '驚き': 'surprised', '照れ': 'shy'}
-AREAS = ['emperorHall', 'empressPalace', 'consortQuarters', 'ladiesStation', 'garden', 'bath', 'banquet', 'corridor']
+AREAS = ['emperorHall', 'empressPalace', 'consortQuarters', 'ladiesStation', 'garden', 'bath', 'banquet', 'corridor',
+         # Version 90:街の8つの場所(お忍びの街の画面の背景)
+         'townMarket', 'townTeahouse', 'townBooks', 'townFerry', 'townHerbs', 'townTavern', 'townCaravan', 'townTemple']
 TIMES = ['morning', 'day', 'evening', 'night']
 EVENTS = ['scholar', 'ambitious', 'provincial', 'attendant', 'consort', 'free', 'banquet',
           # Version 73:劉皓の後宮(6人ごとの場面と、寝所・後宮の共通の場面)
@@ -69,10 +71,10 @@ def main():
         ex = m.group(2)
         night = ex.startswith('night_') or ex.startswith('夜着_')
         if night:
-            # 夜着の版(寝所の場面)は、後宮の6人だけ
+            # 夜着の版(寝所の場面)は、後宮の6人(H)と、Version 90 から物語の女官(A1〜A6)・街の女性(T1〜T8)。表情8種+夜着3種=11種類
             ex = ex.split('_', 1)[1]
-            if not m.group(1).startswith('H'):
-                sys.exit(f'夜着の版は、後宮の6人(H0〜H5)だけです: {key}')
+            if m.group(1)[0] not in 'HAT':
+                sys.exit(f'夜着の版は、後宮の6人(H0〜H5)・女官(A1〜A6)・街の女性(T1〜T8)だけです: {key}')
         if ex not in EXPR:
             sys.exit(f'表情の名前が正しくありません: {m.group(2)}({", ".join(k for k in EXPR if not k.isascii())})')
         sub, name = 'p', f'{m.group(1)}_{"night_" if night else ""}{EXPR[ex]}'

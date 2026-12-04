@@ -107,6 +107,8 @@ export interface GameSettings {
   historyMode?: "normal" | "historic" | "free" | "virtual";
   /** Version 73:皇帝生活(後宮)に入れる国。"han" は劉皓の漢(宣帝の血統の漢)だけ(はじめの設定)。"all" はどの国でも(古いセーブには無い。無ければ "han") */
   palaceScope?: "han" | "all";
+  /** Version 90:恋愛の詳しい数値(12の感情)を画面に出すか(古いセーブには無い。無ければ出さない) */
+  romanceNumbers?: boolean;
 }
 
 /** 都市1つ分の保存内容(所属と、いまの状態をまとめたもの) */

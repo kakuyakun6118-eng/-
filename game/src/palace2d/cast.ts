@@ -11,7 +11,7 @@ export const EXPR_JA: Record<Expr, string> = { normal: "通常", smile: "微笑�
 
 export interface CastEntry {
   id: string;
-  kind: "story" | "noble" | "lady" | "senior" | "dowager" | "heroine";
+  kind: "story" | "noble" | "lady" | "senior" | "dowager" | "heroine" | "town";
   arc?: Arc;
   age: number;
   /** 画像の指示(ChatGPT に渡す人物の説明) */
@@ -47,6 +47,15 @@ export const CAST: CastEntry[] = [
   { id: "H3", kind: "heroine", age: 20, look: "段阿那(昭儀)。鮮卑の姫。情熱的でまっすぐな目、少し彫りの深い顔、頬に赤み。赤と紺の鮮卑の衣(毛皮の縁取り・帯に金具)。編んだ長い髪に玉と銀の飾り" },
   { id: "H4", kind: "heroine", age: 21, look: "孫若(美人)。江陵の商家の娘。明るく機転がきく、丸い目とえくぼ。若草色と桃色の素朴な衣、前掛け。双丫髻に小さな花の簪" },
   { id: "H5", kind: "heroine", age: 20, look: "秦瑠璃(容華)。大秦の玻璃職人の父と漢人の母を持つ娘。栗色の波打つ髪、灰緑の瞳、少し彫りの深い顔。葡萄色と金の衣。髪は半分だけ結い、青いガラスの髪飾り" },
+  // Version 90:街の女性8人(架空の人物。専用の肖像。街でも、宮に入ってからも同じ顔。年齢は304年のとき)
+  { id: "T1", kind: "town", age: 22, look: "柳青娥(茶館の看板娘・襄陽)。よく笑う明るい丸い目、えくぼ。朱と生成りの衣に前掛け。まげを赤い紐で結ぶ" },
+  { id: "T2", kind: "town", age: 23, look: "沈月娘(書肆の娘・詩人・建康)。知的で鋭い切れ長の目。藍と白の文人風の衣。簡素なまげに筆の形の簪" },
+  { id: "T3", kind: "town", age: 19, look: "葉小蓮(渡し舟の船頭の娘・江陵)。はにかむ伏し目。浅葱と白の働き着、袖をたくし上げる。三つ編みを一つに垂らす" },
+  { id: "T4", kind: "town", age: 26, look: "顧香蘭(薬舗の女医・会稽)。落ち着いたやさしい目。若竹色の衣に白い前掛け。低いまとめ髪に木の簪" },
+  { id: "T5", kind: "town", age: 21, look: "安娜蜜(ソグドの踊り子・サマルカンド)。彫りの深い顔、琥珀色の瞳、栗色の巻き髪。赤と金の胡旋舞の衣、鈴の飾り" },
+  { id: "T6", kind: "town", age: 23, look: "白蘇芸(亀茲の琵琶弾き・クチャ)。気高い切れ長の目、黒髪を高く結う。白と青緑の西域の衣、銀の額飾り" },
+  { id: "T7", kind: "town", age: 20, look: "尉遅玉(于闐の玉商人の娘・ホータン)。聡い大きな目、黒髪を細く編む。紺と白の衣、玉の耳飾り" },
+  { id: "T8", kind: "town", age: 24, look: "薩薇(波斯の香料商の娘・ペルシア)。黒い長いまつげ、濃い眉、波打つ黒髪。薔薇色と金の波斯の衣、薄いヴェール" },
   { id: "D01", kind: "dowager", age: 55, look: "皇太后。威厳と慈愛。黒と金の衣。白髪まじりのまげに冠" },
 ];
 
@@ -76,7 +85,7 @@ export function assignPortraits(list: PalaceNpc[], ageOf: (n: PalaceNpc) => numb
     if (n.portrait && CAST.some((c) => c.id === n.portrait)) continue;
     const age = ageOf(n);
     const kind: CastEntry["kind"] = n.rank === "dowager" ? "dowager" : n.rank === "empress" || n.rank === "consort" || n.rank === "royal" ? "noble" : age >= 38 ? "senior" : "lady";
-    const pool = CAST.filter((c) => c.kind !== "story" && c.kind !== "heroine" && !used.has(c.id));
+    const pool = CAST.filter((c) => c.kind !== "story" && c.kind !== "heroine" && c.kind !== "town" && !used.has(c.id));
     const score = (c: CastEntry): number => (c.kind === kind ? 0 : c.kind === "lady" || c.kind === "noble" ? 30 : 60) + Math.abs(c.age - age);
     const best = pool.sort((a, b) => score(a) - score(b))[0];
     if (best) {

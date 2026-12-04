@@ -123,7 +123,13 @@ export class SaveMenu {
         this.syncPalace(b.dataset.scope as GameSettings["palaceScope"]);
       });
     }
-    for (const b of this.root.querySelectorAll<HTMLElement>(".fall-choice:not(.history-choice):not(.palace-choice) button")) {
+    for (const b of this.root.querySelectorAll<HTMLElement>(".romance-choice button")) {
+      b.addEventListener("click", () => {
+        actions.changeSettings({ romanceNumbers: b.dataset.num === "1" });
+        this.syncRomance(b.dataset.num === "1");
+      });
+    }
+    for (const b of this.root.querySelectorAll<HTMLElement>(".fall-choice:not(.history-choice):not(.palace-choice):not(.romance-choice) button")) {
       b.addEventListener("click", () => {
         actions.changeSettings({ onFall: b.dataset.value as GameSettings["onFall"] });
         this.syncFall(b.dataset.value as GameSettings["onFall"]);
@@ -187,6 +193,7 @@ export class SaveMenu {
     this.syncFall(s.onFall ?? "gameover");
     this.syncHistory(s.historyMode ?? "historic");
     this.syncPalace(s.palaceScope ?? "han");
+    this.syncRomance(!!s.romanceNumbers);
     this.q<HTMLInputElement>("#menu-opacity").value = String(s.territoryOpacity);
     let dev = false;
     try { dev = localStorage.getItem("goko-dev") === "1"; } catch { /* 読めなければ隠す */ }
@@ -213,12 +220,16 @@ export class SaveMenu {
     }));
   }
 
+  private syncRomance(on: boolean): void {
+    for (const b of this.root.querySelectorAll<HTMLElement>(".romance-choice button")) b.setAttribute("aria-pressed", String((b.dataset.num === "1") === on));
+  }
+
   private syncPalace(value: GameSettings["palaceScope"]): void {
     for (const b of this.root.querySelectorAll<HTMLElement>(".palace-choice button")) b.setAttribute("aria-pressed", String(b.dataset.scope === value));
   }
 
   private syncFall(value: GameSettings["onFall"]): void {
-    for (const b of this.root.querySelectorAll<HTMLElement>(".fall-choice:not(.history-choice):not(.palace-choice) button")) b.setAttribute("aria-pressed", String(b.dataset.value === value));
+    for (const b of this.root.querySelectorAll<HTMLElement>(".fall-choice:not(.history-choice):not(.palace-choice):not(.romance-choice) button")) b.setAttribute("aria-pressed", String(b.dataset.value === value));
   }
 
   private syncHistory(value: GameSettings["historyMode"]): void {

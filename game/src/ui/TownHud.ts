@@ -3,9 +3,11 @@
 import type { PalaceNpc } from "../sim/palace";
 import { SPOT_LABEL, SPOT_TEXT, SPOTS, STAGE_TOWN, TOWN_EVENTS, TOWN_GIRLS, townGirl, type Spot, type TownEvent, type TownGirl, type TownId, type TScene } from "../sim/town";
 import { ART_LABEL, GIFT_LABEL, HOPE_LABEL, TEMPER_LABEL, type Expr } from "../sim/palaceText";
-import { placeholderPortrait, portraitUrl } from "../palace2d/assets";
+import { bgUrl, placeholderPortrait, portraitUrl, TIME_KEYS } from "../palace2d/assets";
+import type { Area } from "../sim/palace";
 import type { PalaceHudDeps } from "./PalaceHud";
-import { chatifyChoices, chatReply, sayBox, type Persona, type Turn } from "./chat";
+import { chatifyChoices, chatReply, sayBox, softEffect, styleOf, type Persona, type Turn } from "./chat";
+import { FEELS, FEEL_LABEL, romanceView } from "../sim/heart";
 
 const SPOT_BG: Record<Spot, string> = {
   market: "linear-gradient(180deg,#d8b070 0%,#a8703a 55%,#5a3a1e 100%)",
@@ -80,7 +82,8 @@ export class TownHud {
     const bond = st.known
       ? `相手が、身分を隠して街に来ていた皇帝(本名は${P.ruler()?.name ?? "皇帝"})だと知っている。間柄は「${STAGE_TOWN[this.T.stage(g.id)]}」。好意${lvl(st.aff)}、信頼${lvl(st.trust)}。`
       : `相手を「${alias}」という、北から来た旅の若旦那(商人)だと思っている。皇帝だとは知らない(少し${st.sus >= 50 ? "怪しんでいる" : "不思議な人だと思っている"})。間柄は「${STAGE_TOWN[this.T.stage(g.id)]}」。好意${lvl(st.aff)}、信頼${lvl(st.trust)}。`;
-    return { name: g.name, age: P.year() - g.born, title: g.job, about, bond, sire: st.known ? P.harem.word("陛下") : `${alias}さま`, ruler: st.known ? (P.ruler()?.name ?? "皇帝") : alias };
+    const sire = st.known ? P.harem.word("陛下") : `${alias}さま`;
+    return { name: g.name, age: P.year() - g.born, title: g.job, about, bond, sire, ruler: st.known ? (P.ruler()?.name ?? "皇帝") : alias, style: styleOf(g.temper, this.T.stage(g.id), sire) };
   }
 
   render(): void {
@@ -88,7 +91,9 @@ export class TownHud {
     const P = this.d.palace;
     const spot = T.s.spot;
     this.box.replaceChildren();
-    this.box.style.background = SPOT_BG[spot];
+    // Version 90:街の背景の絵(townMarket_day など)が届いていれば、それを使う。無ければ前からの色
+    const bg = bgUrl(`town${spot[0].toUpperCase()}${spot.slice(1)}` as Area, TIME_KEYS[P.slot]);
+    this.box.style.background = bg ? `linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.45)), url("${bg.url}") center / cover` : SPOT_BG[spot];
     const head = this.el("div", "tw-head");
     head.append(this.el("b", "tw-city", `${T.cityName()}の街`), this.el("span", "tw-spot", `${SPOT_LABEL[spot]}・${["朝", "昼", "夕", "夜"][P.slot]}`), this.el("span", "tw-alias", `お忍び:旅の若旦那「${T.s.alias}」`));
     const back = this.el("button", "tw-back", "宮へ戻る");
@@ -255,8 +260,15 @@ export class TownHud {
     const head = this.el("div", "ph-head");
     const img = this.el("img", "ph-face");
     img.alt = "";
-    img.src = this.face(g, "smile");
-    head.append(img, this.el("div", "ph-name", g.name), this.el("span", "ph-title", `${g.job}・${g.origin}${g.west ? "(西域)" : ""}`), this.el("span", "ph-doing", `${STAGE_TOWN[T.stage(g.id)]}・好意${Math.round(st.aff)}・信頼${Math.round(st.trust)}${st.known ? "・正体を知っている" : `・疑い${Math.round(st.sus)}`}${st.secret ? "・悟られずに結ばれた" : ""}`));
+    // Version 90:顔と態度は、心(12の感情)から。数値は、設定で「数値も見る」のときだけ
+    const R = this.d.palace.romance;
+    const looks = R.mind(g.id) && st.met ? R.looks(g.id) : null;
+    img.src = this.face(g, looks?.expr ?? "smile");
+    const nums = romanceView.numbers;
+    head.append(img, this.el("div", "ph-name", g.name), this.el("span", "ph-title", `${g.job}・${g.origin}${g.west ? "(西域)" : ""}`), this.el("span", "ph-doing", nums ? `${STAGE_TOWN[T.stage(g.id)]}・好意${Math.round(st.aff)}・信頼${Math.round(st.trust)}${st.known ? "・正体を知っている" : `・疑い${Math.round(st.sus)}`}${st.secret ? "・悟られずに結ばれた" : ""}` : `${STAGE_TOWN[T.stage(g.id)]}${st.known ? "・正体を知っている" : ""}${st.secret ? "・悟られずに結ばれた" : ""}`));
+    if (looks) head.append(this.el("span", "ph-looks", looks.text));
+    const vals = nums ? R.values(g.id) : null;
+    if (vals) head.append(this.el("span", "ph-feels", FEELS.map((f) => `${FEEL_LABEL[f]}${vals[f]}`).join("・")));
     const close = this.el("button", "ph-close", "×");
     close.type = "button";
     close.addEventListener("click", () => {
@@ -309,7 +321,7 @@ export class TownHud {
     const log = this.box.querySelector(".tw-panel .ph-chatlog");
     if (!log) return;
     if (typeof r === "string") log.append(this.el("p", "ph-effect", r));
-    else log.append(this.el("p", "ph-her", r.line), this.el("p", "ph-effect", r.effect));
+    else log.append(this.el("p", "ph-her", r.line), this.el("p", "ph-effect", softEffect(r.effect, romanceView.numbers)));
     if (this.T.scene(g.id)) log.append(this.el("p", "ph-sub tw-next", `${g.name}との間に、何か起きそうです(人物をもう一度押すと、話が進みます)`));
   }
 
@@ -327,12 +339,21 @@ export class TownHud {
     const line = this.el("p", "ph-her", `${g.name}「……」`);
     log?.append(line);
     const extra = r.slip.length ? `(相手は今、「${r.slip.join("」「")}」という言葉を聞いて、この男は宮中の人ではないかと怪しんだ。そのことに触れて返事をする)` : "";
-    const rep = await chatReply(persona, hist.slice(0, -1), said + extra, r.gist, (t) => (line.textContent = `${g.name}「${t}」`));
+    // Version 90:心と記憶の文脈(関わる記憶だけを選んで渡す)
+    const R = this.d.palace.romance;
+    const ctx = R.context(g.id, said);
+    const mind = ctx ? { feel: ctx.feel, memories: ctx.memories, recent: ctx.recent.slice(0, -1), recall: r.recall } : undefined;
+    const rep = await chatReply(persona, hist.slice(0, -1), said + extra, r.gist, (t) => (line.textContent = `${g.name}「${t}」`), mind);
+    R.herTurn(g.id, rep.text);
+    if (rep.remember) R.aiNote(g.id, rep.remember);
+    const face = this.box.querySelector<HTMLImageElement>(".tw-panel .ph-face");
+    const ex = rep.expr ?? R.looks(g.id)?.expr;
+    if (face && ex) face.src = this.face(g, ex);
     hist.push({ who: "her", text: rep.text });
     if (hist.length > 16) hist.splice(0, hist.length - 16);
     line.textContent = `${g.name}「${rep.text}」`;
     if (rep.byClaude) line.dataset.claude = "1";
-    log?.append(this.el("p", "ph-effect", r.effect));
+    log?.append(this.el("p", "ph-effect", softEffect(r.effect, romanceView.numbers)));
     if (T.scene(g.id)) log?.append(this.el("p", "ph-sub tw-next", `${g.name}との間に、何か起きそうです(人物をもう一度押すと、話が進みます)`));
     this.onChange();
   }

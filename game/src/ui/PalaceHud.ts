@@ -12,7 +12,8 @@ import { CAST, EXPR_JA, EXPRS } from "../palace2d/cast";
 import { registered, portraitUrl } from "../palace2d/assets";
 import { HaremHud } from "./HaremHud";
 import { TownHud } from "./TownHud";
-import { chatifyChoices, chatReply, sayBox, type Turn } from "./chat";
+import { chatifyChoices, chatReply, sayBox, softEffect, type Turn } from "./chat";
+import { FEELS, FEEL_LABEL, romanceView } from "../sim/heart";
 import { personaOf } from "./persona";
 
 export interface PalaceHudDeps {
@@ -263,7 +264,14 @@ export class PalaceHud {
     const hist = this.chats.get(n.id) ?? [];
     for (const t of hist.slice(-6)) log.append(this.el("p", t.who === "you" ? "ph-you" : "ph-her", t.who === "you" ? `${P.ruler()?.name ?? "皇帝"}「${t.text}」` : `${n.name}「${t.text}」`));
     // 会話の欄は、人物の名前のすぐ下に(数値や身の上の欄より上。スマホで下までめくらなくてよいように)
-    head.after(talk, log, ...(P.ageOf(n) >= 18 ? [sayBox(`${n.name}に話しかける言葉を打ちこんでください`, (said) => this.chat(n, said))] : []));
+    // Version 90:心(12の感情)から、態度の言葉。数値は、設定で「数値も見る」のときだけ
+    const rkey = P.romance.keyOf(n);
+    const looks = P.romance.mind(rkey) ? P.romance.looks(rkey) : null;
+    const vals = romanceView.numbers ? P.romance.values(rkey) : null;
+    const feelBox = this.el("div", "ph-feelbox");
+    if (looks && P.romance.heart.has(rkey)) feelBox.append(this.el("span", "ph-looks", looks.text));
+    if (vals) feelBox.append(this.el("span", "ph-feels", FEELS.map((f) => `${FEEL_LABEL[f]}${vals[f]}`).join("・")));
+    head.after(feelBox, talk, log, ...(P.ageOf(n) >= 18 ? [sayBox(`${n.name}に話しかける言葉を打ちこんでください`, (said) => this.chat(n, said))] : []));
     const acts = this.el("div", "ph-actions");
     box.append(acts);
     const say = (lines: string[], effect?: string): void => {
@@ -341,17 +349,32 @@ export class PalaceHud {
       effect = why;
     }
     hist.push({ who: "you", text: said });
+    // Version 90:心と記憶(言葉の調子・覚えること・再会・季節の思い出)
+    const R = P.romance;
+    const key = R.keyOf(n);
+    const h = !why ? R.talk(key, said) : null;
+    if (h) {
+      const extra: string[] = [];
+      if (h.reunion >= 10) extra.push(`${h.reunion}日ぶりにゆっくり話せた`);
+      for (const x of h.got.filter((x) => x !== "謝罪")) extra.push(x === "約束" ? `${n.name}は約束を覚えている` : `${n.name}は「${x}」と覚えた`);
+      if (h.quarrel) extra.push(h.quarrel);
+      if (extra.length) effect = `${effect}・${extra.join("・")}`;
+      if (h.recall) gist = `そういえば……${h.recall.replace(/^.*?、/, "")}ね。覚えておりますよ。`;
+    }
     this.openNpc(n.id);
     const log = this.q(".ph-panel .ph-chatlog");
     const line = this.el("p", "ph-her", `${n.name}「……」`);
     log?.append(line);
-    const r = await chatReply(persona, hist.slice(0, -1), said, gist, (t) => (line.textContent = `${n.name}「${word(t)}」`));
+    const ctx = h ? R.context(key, said) : null;
+    const mind = ctx ? { feel: ctx.feel, memories: ctx.memories, recent: ctx.recent.slice(0, -1), recall: h?.recall } : undefined;
+    const r = await chatReply(persona, hist.slice(0, -1), said, gist, (t) => (line.textContent = `${n.name}「${word(t)}」`), mind);
+    if (h) { R.herTurn(key, r.text); if (r.remember) R.aiNote(key, r.remember); }
     const text = word(r.text);
     hist.push({ who: "her", text });
     if (hist.length > 16) hist.splice(0, hist.length - 16);
     line.textContent = `${n.name}「${text}」`;
     if (r.byClaude) line.dataset.claude = "1";
-    const ef = this.el("p", "ph-effect", effect);
+    const ef = this.el("p", "ph-effect", softEffect(effect, romanceView.numbers));
     log?.append(ef);
     if (log) log.scrollTop = log.scrollHeight;
   }

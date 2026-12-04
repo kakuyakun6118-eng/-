@@ -50,6 +50,7 @@ import { Terrain, type TerrainPad } from "../world/Terrain";
 import { HAZE_COLOR } from "../world/terrainMaterial";
 import { TerritoryTexture } from "../world/territoryTexture";
 import { toLonLat, toWorld, UNITS_PER_DEGREE } from "./geo";
+import { romanceView } from "../sim/heart";
 
 /** 指で押しやすいように、都市や軍団の周りこの距離(ピクセル)までをタップ範囲にする */
 const PICK_RADIUS = 34;
@@ -127,6 +128,7 @@ export class Game {
   private onFall: "gameover" | "continue" = "gameover";
   /** Version 73:皇帝生活に入れる国(はじめは劉皓の漢だけ。設定で「どの国でも」に変えられる) */
   private palaceScope: "han" | "all" = "han";
+  private romanceNumbers = false;
   private personScreen!: PersonScreen;
   private eventsScreen!: EventsScreen;
   private readonly histRoutes: RouteLine[] = [];
@@ -1037,6 +1039,7 @@ export class Game {
       onFall: this.onFall,
       historyMode: this.campaign.historyMode,
       palaceScope: this.palaceScope,
+      romanceNumbers: this.romanceNumbers,
     };
   }
 
@@ -1051,6 +1054,7 @@ export class Game {
     if (change.playerFactionId !== undefined) this.playerFactionId = change.playerFactionId;
     if (change.onFall) this.onFall = change.onFall;
     if (change.palaceScope) this.palaceScope = change.palaceScope;
+    if (change.romanceNumbers !== undefined) { this.romanceNumbers = change.romanceNumbers; romanceView.numbers = change.romanceNumbers; }
     if (change.historyMode) this.campaign.historyMode = change.historyMode;
     // 画面で選べるのは4段階。古いセーブの「非常に易しい」は「易しい」として扱う
     if (change.difficulty) this.difficulty = change.difficulty === "veryEasy" ? "easy" : change.difficulty;

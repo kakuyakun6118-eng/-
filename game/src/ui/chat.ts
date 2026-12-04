@@ -27,6 +27,70 @@ export interface Persona {
   sire: string;
   /** 皇帝の名(劉皓 など) */
   ruler: string;
+  /** Version 90:話し方(性格と間柄で変わる。呼び方・敬語の程度) */
+  style?: string;
+}
+
+/**
+ * Version 90:数値を見せない設定のとき、結果の文の数値を言葉にする(「好意+4」→「好意が少し上がった」)。金の増減は数値のまま
+ */
+export function softEffect(text: string, numbers: boolean): string {
+  if (numbers) return text;
+  return text.replace(/([^\s・()()0-9+\-−]{1,8}?)([+\-−])(\d+(?:\.\d+)?)/g, (all, name: string, sign: string, n: string) => {
+    if (name.startsWith("金")) return all;
+    const big = Number(n) >= 8;
+    return `${name}が${big ? "大きく" : "少し"}${sign === "+" ? "上がった" : "下がった"}`;
+  });
+}
+
+/** 性格と間柄による話し方(呼び方・敬語の程度) */
+export function styleOf(temper: string, stage: number, sire: string): string {
+  const T: Record<string, string> = {
+    gentle: "やわらかく穏やかな言葉。相手を気づかう",
+    cheerful: "明るく、よく笑い、冗談も言う。言葉がはずむ",
+    shy: "言葉少なで、照れると言いよどむ(……)。でも芯はある",
+    clever: "理知的で、ときに鋭い問いを返す。皮肉もまじる",
+    proud: "気位が高く、たやすく甘えない。はっきり物を言う",
+    devoted: "情が深く、まっすぐに気持ちを言葉にする",
+  };
+  const near = stage >= 4 ? `恋人として、親しい言葉づかい(敬語はゆるめ)。呼び方は「${sire}」か、二人きりのときは名前で` : stage >= 2 ? `打ちとけた丁寧語。呼び方は「${sire}」` : `よそよそしい丁寧語。呼び方は「${sire}」`;
+  return `${T[temper] ?? ""}。${near}`;
+}
+
+/** Version 90:心と記憶の文脈(ゲームの側が選んで渡す。全部の会話は送らない) */
+export interface MindContext {
+  /** 気持ちの言葉(数値は渡さない) */
+  feel: string;
+  /** いまの会話に関わる記憶 */
+  memories: string[];
+  /** 直近の会話(短期記憶) */
+  recent: string[];
+  /** 季節がめぐって、自分から思い出すこと */
+  recall?: string;
+}
+
+export const EXPRS = ["normal", "smile", "joy", "sad", "angry", "puzzled", "surprised", "shy"] as const;
+export type ChatExpr = (typeof EXPRS)[number];
+
+/**
+ * Claude の返事(構造化データ)を確かめる。許すのは「言葉」「表情」「覚えておくこと(短い文)」だけ。
+ * 数値・関係・金・入宮などの変更は、Claude の返事では決して起きない(ゲームの側が決める)
+ */
+export function validateAi(raw: unknown): { reply: string; expr?: ChatExpr; remember?: string } | null {
+  let v = raw;
+  if (typeof v === "string") {
+    const m = /\{[\s\S]*\}/.exec(v);
+    if (!m) return null;
+    try { v = JSON.parse(m[0]); } catch { return null; }
+  }
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.reply !== "string") return null;
+  const reply = clean(o.reply).slice(0, 220);
+  if (!reply) return null;
+  const expr = typeof o.expr === "string" && (EXPRS as readonly string[]).includes(o.expr) ? (o.expr as ChatExpr) : undefined;
+  const rem = typeof o.remember === "string" ? o.remember.replace(/[\n\r<>{}]/g, "").trim().slice(0, 60) : "";
+  return { reply, expr, remember: rem || undefined };
 }
 
 export interface Turn {
@@ -76,8 +140,19 @@ const RULES = `決まり:
 - 人物の気持ちと意思を大事にする。いやなことは、はっきり断ってよい。`;
 
 function personaText(p: Persona): string {
-  return `あなたは「${p.name}」(${p.age}歳の大人の女性、${p.title})。${p.about}\n${p.ruler}(呼びかけは「${p.sire}」)との間柄:${p.bond}`;
+  return `あなたは「${p.name}」(${p.age}歳の大人の女性、${p.title})。${p.about}\n${p.ruler}(呼びかけは「${p.sire}」)との間柄:${p.bond}${p.style ? `\n話し方:${p.style}` : ""}`;
 }
+
+const RULES_MIND = `決まり:
+- 日本語で、その人物になりきって返事を書く。言葉は1〜3文(90字ほどまで)。
+- はじめに、表情・視線・仕草・声の調子を、短い地の文で丸かっこに入れてよい(例:(目を伏せて))。地の文は20字ほどまで。
+- 相手(男性)の言葉や行動を、勝手に作らない。相手が言っていないことを、言ったことにしない。
+- いつも相手に賛成しない。自分の意見を持ち、反論・質問・冗談・照れ・沈黙(……)も自然にまぜる。説明口調にしない。
+- 下の「覚えていること」は、話の流れに合うときだけ、さりげなく触れる。覚えていないことを作らない。
+- 時代は4世紀の中国(東晋・十六国のころ)。現代の言葉や物、後の時代の行事は出さない。
+- 性的な行為の描写はしない。恋愛の表現は、口づけの直前・抱擁・手を取る・寄りそう、まで。
+- 人物の気持ちと意思を大事にする。いやなことは、はっきり断ってよい。
+- 返すのは次の形の JSON だけ:{"reply":"返事(地の文をふくむ)","expr":"normal|smile|joy|sad|angry|puzzled|surprised|shy のどれか","remember":"相手が話した、覚えておきたいこと(短く。無ければ空)"}`;
 
 function historyText(h: Turn[], p: Persona): string {
   return h.slice(-8).map((t) => `${t.who === "you" ? `${p.ruler}` : p.name}:${t.text}`).join("\n");
@@ -88,9 +163,22 @@ function clean(s: string): string {
 }
 
 /** 自由な会話の返事。gist は台本の返事(気持ちの向き)。Claude が使えないときは gist をそのまま返す */
-export async function chatReply(p: Persona, history: Turn[], said: string, gist: string, onText?: (t: string) => void): Promise<{ text: string; byClaude: boolean }> {
+export async function chatReply(p: Persona, history: Turn[], said: string, gist: string, onText?: (t: string) => void, mind?: MindContext): Promise<{ text: string; byClaude: boolean; expr?: ChatExpr; remember?: string }> {
   const s = await getSample();
   if (!s) return { text: gist, byClaude: false };
+  // Version 90:心と記憶があるときは、構造化データ(JSON)で返してもらい、確かめてから使う
+  if (mind) {
+    const prompt = `${personaText(p)}\nいまの気持ち:${mind.feel}\n\n覚えていること(大事な順):\n${mind.memories.map((m) => `- ${m}`).join("\n") || "- (まだ特に無い)"}\n\n${RULES_MIND}\n\n直近の会話:\n${mind.recent.join("\n") || historyText(history, p) || "(はじめて言葉を交わす)"}\n\n${p.ruler}がいま言った言葉:${said}\n\n(参考:この人物のいまの気持ちの向きは、たとえば「${gist}」のような感じ。そのまま写さない)${mind.recall ? `\n(この会話で、自分から思い出して触れること:${mind.recall})` : ""}`;
+    try {
+      const raw = s.json ? await s.json(prompt, { modelTier: "quick", cache: false }) : (await s(prompt, { modelTier: "quick", cache: false })).text;
+      const v = validateAi(raw);
+      if (v) { onText?.(v.reply); return { text: v.reply, byClaude: true, expr: v.expr, remember: v.remember }; }
+      return { text: gist, byClaude: false };
+    } catch (e) {
+      if ((e as { code?: string }).code === "not_granted") refused = true;
+      return { text: gist, byClaude: false };
+    }
+  }
   const prompt = `${personaText(p)}\n\n${RULES}\n\nこれまでの会話:\n${historyText(history, p) || "(はじめて言葉を交わす)"}\n\n${p.ruler}がいま言った言葉:${said}\n\n(参考:この人物のいまの気持ちの向きは、たとえば「${gist}」のような感じ。そのまま写さず、${p.ruler}の言葉にきちんと応じること)\n\n${p.name}の返事だけを書く:`;
   try {
     const r = await s(prompt, { modelTier: "quick", cache: false, onText: onText ? ({ text }: { text: string }) => onText(clean(text)) : undefined });

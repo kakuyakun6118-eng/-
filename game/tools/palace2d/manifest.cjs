@@ -4,7 +4,7 @@ const root = path.join(__dirname, '../../public/palace2d');
 const out = { portraits: {}, bg: {}, ev: {}, count: 0, bytes: 0 };
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
 for (const f of walk(path.join(root, 'p'))) {
-  const m = /^([A-Z]\d{2}|[AH]\d)_((?:night_)?[a-z]+)-l\.webp$/.exec(f); if (!m) continue;
+  const m = /^([A-Z]\d{2}|[AHT]\d)_((?:night_)?[a-z]+)-l\.webp$/.exec(f); if (!m) continue;
   (out.portraits[m[1]] ??= {})[m[2]] = 1; out.count++; out.bytes += fs.statSync(path.join(root, 'p', f)).size;
 }
 for (const f of walk(path.join(root, 'bg'))) {

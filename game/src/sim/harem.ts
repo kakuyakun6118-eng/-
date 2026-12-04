@@ -487,6 +487,11 @@ export class HaremSystem {
     this.addCg(h.id, "meet");
     this.P.remember(n, "story", `${h.meet.title}:陛下と出会い、後宮に入った`);
     this.P.note(`${h.name}が${h.title}として後宮に入った(本人の同意による)`);
+    // Version 90:心と記憶のはじまり。ほかの近しい人(正体を知る人)は、新しい妃のことを知る
+    const R = this.P.romance;
+    const rm = R.mind(n.id);
+    if (rm) { R.heart.meet(rm, R.link(n.id)!); R.heart.first(rm, "palace", `${h.how}。${h.title}として後宮に入った`); }
+    R.rivalNews(n.id, `${h.name}という新しい妃`);
     this.P.report("palace", `${h.name}が${h.title}として後宮に入りました`);
     // 段部の姫:段部との友好が深まる
     const duan = h.id === "H3" ? this.duanFaction() : undefined;
@@ -533,6 +538,12 @@ export class HaremSystem {
   addCg(hero: string, key: string): void {
     const list = (this.s.cg[hero] ??= []);
     if (!list.includes(key)) list.push(key);
+    // Version 90:はじめての出来事を、その人の関係記憶に残す(消えない)
+    const FIRST: Record<string, string> = { hands: "はじめて手をつないだ", kiss: "はじめて口づけを交わした", morning: "はじめて二人で朝を迎えた", news: "御子を授かったと知った", child: "御子が生まれた" };
+    const n = this.npcOf(hero as HeroId);
+    const R = this.P.romance;
+    const m = n && FIRST[key] ? R.mind(R.keyOf(n)) : null;
+    if (m) R.heart.first(m, key, FIRST[key]);
   }
 
   // ===================== 寝所に召す =====================

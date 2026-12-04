@@ -4687,3 +4687,7 @@ select:focus-visible {
   .tw-nav button { min-height: 32px; padding: 2px 6px; font-size: 12px; }
   .tw-alias { flex-basis: 100%; order: 3; }
 }
+/* Version 90:心(12の感情)の態度と、数値(設定で見るときだけ) */
+.ph-feelbox { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; }
+.ph-looks { color: #e8c8d8; font-size: 12px; }
+.ph-feels { color: #a8a0b8; font-size: 11px; line-height: 1.4; word-break: break-all; }

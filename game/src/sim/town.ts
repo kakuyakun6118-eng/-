@@ -452,11 +452,18 @@ export class TownSystem {
     }
     this.log(`${g.name}:${cur.sc.title}(${ch.label})`);
     if (kind === "meet") this.P.note(`街で${g.name}(${g.job})と出会った`);
+    // Version 90:記憶(出会い・話)。出会いの場所と刻も覚える
+    const R = this.P.romance;
+    const m = R.mind(id);
+    if (m) {
+      if (kind === "meet") { R.heart.meet(m, R.link(id)!); R.heart.remember(m, "relation", `${this.cityName()}の${SPOT_LABEL[this.s.spot]}で、${this.s.alias}とはじめて言葉を交わした(${cur.sc.title})`, { w: 5, tags: ["出会い", SPOT_LABEL[this.s.spot]] }); }
+      else R.heart.remember(m, "long", `${cur.sc.title}:${this.s.alias}は「${ch.label}」`, { w: 3, tags: [cur.sc.title] });
+    }
     return { line: ch.reply, effect: effects.filter(Boolean).join("・") || "話が進んだ", e: ch.e };
   }
 
   /** 文字の会話の一言。好意・疑いの変化と、台本の返事(気持ちの向き) */
-  talk(id: TownId, said: string): { gist: string; effect: string; slip: string[] } {
+  talk(id: TownId, said: string): { gist: string; effect: string; slip: string[]; recall?: string } {
     const g = townGirl(id)!;
     const st = this.st(id);
     const first = st.done.talk !== this.s.outing;
@@ -475,8 +482,18 @@ export class TownSystem {
       if (st.sus >= 100) { st.known = true; effects.push(`${g.name}に正体が知れた`); this.log(`${g.name}に、皇帝であることが知れた(口がすべった)`); }
     }
     const stage = this.stage(id);
-    const gist = bad ? "……そういう言い方は、好きじゃないです。" : slip.length ? "……え? 今、なんて? あなた、いったい……" : stage >= 3 ? "……あなたと話していると、時間がたつのを忘れます。" : stage >= 1 ? "ふふ。また会えましたね。" : "……あの、どちらさまでしょう。";
-    return { gist, effect: effects.join("・"), slip };
+    let gist = bad ? "……そういう言い方は、好きじゃないです。" : slip.length ? "……え? 今、なんて? あなた、いったい……" : stage >= 3 ? "……あなたと話していると、時間がたつのを忘れます。" : stage >= 1 ? "ふふ。また会えましたね。" : "……あの、どちらさまでしょう。";
+    // Version 90:心と記憶(怒り・寂しさ・再会・覚えたこと・季節の思い出)
+    const h = this.P.romance.talk(id, said);
+    if (h) {
+      if (h.reunion >= 10) { effects.push(`${h.reunion}日ぶりの再会`); if (!bad && !slip.length) gist = `……${h.reunion >= 30 ? "ずいぶん" : ""}お久しぶりです。もう来てくださらないのかと思っていました。`; }
+      if (h.kept.length) effects.push("会いに来る約束を守った");
+      if (h.got.includes("約束")) effects.push(`${g.name}は約束を覚えている`);
+      for (const x of h.got.filter((x) => x !== "約束" && x !== "謝罪")) effects.push(`${g.name}は「${x}」と覚えた`);
+      if (h.quarrel) effects.push(h.quarrel);
+      if (h.recall && !bad && !slip.length) gist = `そういえば……${h.recall.replace(/^.*?、/, "")}ね。覚えていますよ。`;
+    }
+    return { gist, effect: effects.join("・"), slip, recall: h?.recall };
   }
 
   /** 一緒に歩く(顔見知りから。外出に一度) */
@@ -489,6 +506,7 @@ export class TownSystem {
     st.aff = clamp(st.aff + 6);
     st.trust = clamp(st.trust + 3);
     const where = SPOT_LABEL[g.spots[1] ?? g.spots[0]];
+    this.P.romance.event(id, "walk", { kind: "long", text: `${this.s.alias}と並んで、${where}のあたりまで歩いた`, first: "walk" });
     return { line: `${g.name}と並んで、${where}のあたりまで歩いた。`, effect: `好意+6・信頼+3` };
   }
 
@@ -503,6 +521,7 @@ export class TownSystem {
     st.done.gift = this.s.outing;
     const aff = 5;
     st.aff = clamp(st.aff + aff);
+    this.P.romance.event(id, "gift", { kind: "long", text: `${this.s.alias}から、街の小間物屋の品を贈られた` });
     return { line: `街の小間物屋で選んだ品を、${g.name}に贈った。`, effect: `好意+${aff}・金-10` };
   }
 
@@ -514,14 +533,21 @@ export class TownSystem {
     if (this.stage(id) < 3 || st.ep < 3) return "まだ、想いを告げる時ではありません(三つの話を済ませ、想い合う仲になってから)";
     if (st.aff < 85) return `もう少し、心が近づいてから(好意${Math.round(st.aff)}/85)`;
     if (st.coolUntil !== undefined && this.day < st.coolUntil) return "断られたばかりです。少し時を置きましょう";
-    const ok = chance(`townconf|${id}|${st.tries}|${this.s.outing}`) < 0.55 + st.trust / 200;
+    // Version 90:恋心が強くても、信頼が低い・怒りや不満が強い・喧嘩のさなかなら、受けない(本人の気持ち)
+    const R = this.P.romance;
+    const hv = R.values(id);
+    const heartNo = !!hv && (hv.trust < 30 || hv.anger >= 60 || hv.discontent >= 60 || !!R.mind(id)?.quarrel);
+    const ok = !heartNo && chance(`townconf|${id}|${st.tries}|${this.s.outing}`) < 0.55 + st.trust / 200;
     st.tries++;
     if (!ok) {
+      R.event(id, "confess_no", { kind: "relation", text: `${this.s.alias}に想いを告げられたが、${heartNo ? "まだ心から信じきれず" : ""}答えられなかった` });
       st.coolUntil = this.day + 20;
       return { line: g.confess.no, effect: `${g.name}は、まだ答えられないと言った(本人の気持ちを尊重する。20日ほど時を置く)`, ok: false };
     }
     st.lover = true;
     st.secret = !st.known;
+    R.event(id, "confess_yes", { kind: "relation", text: `${this.s.alias}に想いを告げられ、恋人になった`, first: "confess" });
+    if (st.known) R.rivalNews(id, `${g.name}という街の娘`);
     this.log(`${g.name}と恋人になった${st.secret ? "(正体を知られないまま)" : ""}`);
     this.P.note(`街で${g.name}と想いを通わせた${st.secret ? `(${this.s.alias}として。正体は知られていない)` : ""}`);
     return { line: g.confess.yes, effect: st.secret ? `${g.name}と恋人になった。皇帝だとは、悟られていない` : `${g.name}と恋人になった`, ok: true };
@@ -540,6 +566,7 @@ export class TownSystem {
       st.trust = clamp(st.trust - 10);
     }
     this.log(`${g.name}に、自分から正体を明かした`);
+    this.P.romance.event(id, warm ? "reveal_warm" : "reveal_cold", { kind: "relation", text: `${this.s.alias}が、じつは皇帝だと打ち明けた(${warm ? "受け入れた" : "傷ついた"})`, first: "reveal" });
     return { line: warm ? g.reveal.warm : g.reveal.cold, effect: warm ? `${g.name}は、正体を受け入れた` : `${g.name}は傷ついた(好意-10・信頼-10)`, warm };
   }
 
@@ -587,6 +614,11 @@ export class TownSystem {
     st.status = "palace";
     st.npc = n.id;
     this.P.remember(n, "story", `街で「${this.s.alias}」と出会い、恋をして、宮に入った`);
+    // Version 90:街での心と記憶は、そのまま引き継ぐ(鍵は街の ID のまま)
+    const R = this.P.romance;
+    const m = R.mind(g.id);
+    if (m) R.heart.first(m, "palace", `皇帝の求めに応じ、${title}として宮に入った`);
+    R.rivalNews(g.id, `${g.name}という新しい妃`);
     this.P.note(`${g.name}が${title}として宮に入った(街で出会い、本人の同意による)`);
     this.P.report("palace", `${g.name}が${title}として宮に入りました(街で出会った人)`);
     for (const o of this.P.present()) if (o !== n && o.bond === "spouse") { o.relations[n.id] = clamp((o.relations[n.id] ?? 0) - 5, -100, 100); o.jealousy = clamp(o.jealousy + 3); }
