@@ -50,6 +50,10 @@ export interface HeroDef {
   how: string;
   meet: { title: string; where: string; lines: Line[]; ask: string; yes: string; no: string };
   summon: { accept: string; hesitate: string; decline: string };
+  /** Version 89:後宮に入ったときの気持ち(無ければ、ふだんの値)。秦瑠璃は、出会ったときから劉皓にぞっこん */
+  start?: { intimacy: number; trust: number; romance: number; mood: number };
+  /** Version 89:後宮に入る話を、本人が心から望んでいる(1度目で必ず受ける。それでも決めるのは本人の言葉で示す) */
+  eager?: boolean;
   morning: string;
   news: string;
   child: string;
@@ -182,13 +186,14 @@ export const HEROES: HeroDef[] = [
     ],
   },
   {
-    id: "H5", name: "秦瑠璃", born: 285, title: "容華", people: "漢", temper: "clever", art: "painting", artText: "ガラス細工と星の知識", likes: ["glass", "wine"], dislikes: ["silk"], hope: "leave",
-    origin: "洛陽", bio: "西洋の血を引く混血の娘(架空)。父は大秦(ローマ帝国)から絹の道を渡ってきた玻璃(ガラス)の職人、母は洛陽の漢人。ギリシア語・ソグドの言葉・漢語を話す。洛陽を逃れ、襄陽に流れてきた。", robe: "#7a4a6a", trim: "#e0c070", enterDay: 90, how: "襄陽の市での出会い(お忍びで見つけた、ガラスの杯をかざす娘)",
+    id: "H5", name: "秦瑠璃", born: 285, title: "容華", people: "漢", temper: "clever", art: "painting", artText: "ガラス細工と星の知識", likes: ["glass", "wine"], dislikes: ["silk"], hope: "favor",
+    origin: "洛陽", bio: "西洋の血を引く混血の娘(架空)。父は大秦(ローマ帝国)から絹の道を渡ってきた玻璃(ガラス)の職人、母は洛陽の漢人。ギリシア語・ソグドの言葉・漢語を話す。洛陽を逃れ、襄陽に流れてきた。襄陽の市で劉皓に出会ったその日から、すっかり心を奪われている。ふだんは理知的で落ち着いているのに、劉皓のこととなると隠しきれず、まっすぐに慕う(ぞっこん)。",
+    start: { intimacy: 45, trust: 50, romance: 78, mood: 85 }, eager: true, robe: "#7a4a6a", trim: "#e0c070", enterDay: 90, how: "襄陽の市での出会い(お忍びで見つけた、ガラスの杯をかざす娘)",
     meet: {
-      title: "青い杯", where: "回廊", ask: "襄陽の市で出会った娘を、後宮に迎えたいと伝える。本人の気持ちを聞く。", yes: "洛陽では、わたしは胡女でした。どこにも居場所がなかった。……陛下が、ここをわたしの居場所にしてくださるなら。はい。参ります", no: "後宮に入れば、海を見る日は来なくなる気がして……。ごめんなさい。いまは、まだ",
+      title: "青い杯", where: "回廊", ask: "襄陽の市で出会った娘を、後宮に迎えたいと伝える。本人の気持ちを聞く。", yes: "……はい。あの市で、あなたが杯ではなく、わたしを見てくださったときから、ずっと待っていました。洛陽では胡女と呼ばれたわたしの居場所は、もう陛下のおそばだけです。参ります。何度聞かれても、はい、です", no: "後宮に入れば、海を見る日は来なくなる気がして……。ごめんなさい。いまは、まだ",
       lines: [{ t: "襄陽の市。露店の前で、栗色の波打つ髪の娘が、青いガラスの杯を光にかざしていた。" }, { t: "「……あ。この杯、父の国の色なんです。海の色。見たことはないけれど」", e: "smile" }, { t: "灰緑の瞳が、お忍びの劉皓をまっすぐに見た。「秦瑠璃と申します。父は大秦の玻璃職人でした」" }],
     },
-    summon: { accept: "はい。……父の国では、こういうとき、何も言わずに手を取るのです", hesitate: "窯の火を落としてきていないのです。ガラスは、待ってくれませんから。……明日の夜に", decline: "今夜は、ここが知らない国に見えてしまうのです。わたしが自分の居場所だと思える夜に、また" },
+    summon: { accept: "はい! ……あ、いえ。はい。父の国では、こういうとき、何も言わずに手を取るのです。……ずっと、呼ばれるのを待っていました", hesitate: "窯の火を落としてきていないのです。……ああ、もう。陛下に呼ばれたのに、ガラスが憎らしい。すぐ片づけます、明日の夜は必ず", decline: "今夜は、胸が苦しくて、うまく笑えそうにないのです。陛下には、いちばんきれいなわたしを見ていただきたいから……また、呼んでくださいね" },
     morning: "秦瑠璃はガラスの杯を朝日にかざした。「見て、陛下。光が七つに分かれる。……昨夜のわたしの心みたいに」",
     news: "海の向こうの血と、陛下の血。……この子は、きっと遠くまで見る目を持って生まれます",
     child: "枕もとに、小さなガラスの魚の飾りが揺れていた。「父の国の、お守りです。この子が、いつか海を見られますように」",
@@ -249,6 +254,8 @@ export interface HaremSave {
   slurDay: number;
   nextScene: number;
   visit: Record<string, number>;
+  /** Version 89:前の版の記録で、もう後宮にいる人に「入ったときの気持ち」を一度だけ当てた */
+  v89?: boolean;
 }
 
 export interface NightResult {
@@ -441,7 +448,8 @@ export class HaremSystem {
       return { line: "", effect: `${h.name}を迎える話は、いまは見送りました(90日ほどのち、また話が来ます)`, ok: false };
     }
     // 本人が決める(1度目は 85%、2度目は 95% で受ける。断られたら60日おく。2度断られたら、別の道を選ぶ)
-    const ok = chance(`harem|${h.id}|${st.tries}|${this.s.start}`) < (st.tries === 0 ? 0.85 : 0.95);
+    // Version 89:心から望んでいる人(秦瑠璃)は、1度目で受ける
+    const ok = h.eager || chance(`harem|${h.id}|${st.tries}|${this.s.start}`) < (st.tries === 0 ? 0.85 : 0.95);
     st.tries++;
     if (!ok) {
       st.status = st.tries >= 2 ? "gone" : "declined";
@@ -470,7 +478,7 @@ export class HaremSystem {
     const n: PalaceNpc = {
       id: `hr_${h.id}`, personId: p.id, name: h.name, born: h.born, origin: h.origin, rank: "consort", title: h.title, temper: h.temper, art: h.art, artText: h.artText,
       likes: h.likes, dislikes: h.dislikes, hope: h.hope, looks: { robe: h.robe, trim: h.trim, hair: 0, height: 1.6 },
-      intimacy: 22, trust: 28, romance: h.id === "H3" ? 22 : 16, regard: 55, jealousy: 0, mood: 65, bond: "spouse", relations: {}, last: {}, declined: 0, fictional: true, seen: this.day, hero: h.id, portrait: h.id,
+      intimacy: h.start?.intimacy ?? 22, trust: h.start?.trust ?? 28, romance: h.start?.romance ?? (h.id === "H3" ? 22 : 16), regard: 55, jealousy: 0, mood: h.start?.mood ?? 65, bond: "spouse", relations: {}, last: {}, declined: 0, fictional: true, seen: this.day, hero: h.id, portrait: h.id,
     };
     this.P.npcs.push(n);
     const st = this.s.heroes[h.id];
@@ -810,5 +818,17 @@ export class HaremSystem {
 
   restore(save: HaremSave | undefined): void {
     this.s = save ? { ...HaremSystem.empty(), ...(JSON.parse(JSON.stringify(save)) as HaremSave) } : HaremSystem.empty();
+    // Version 89:前の版の記録で、もう後宮にいる秦瑠璃は、入ったときの気持ち(ぞっこん)より低い値だけを引き上げる(一度だけ。下げはしない)
+    if (save && !this.s.v89) {
+      for (const h of HEROES) {
+        const n = h.start && this.npcOf(h.id);
+        if (!n || !h.start) continue;
+        n.intimacy = Math.max(n.intimacy, h.start.intimacy);
+        n.trust = Math.max(n.trust, h.start.trust);
+        n.romance = Math.max(n.romance, h.start.romance);
+        if (n.hope === "leave") n.hope = h.hope;
+      }
+    }
+    this.s.v89 = true;
   }
 }

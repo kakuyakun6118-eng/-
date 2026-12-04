@@ -75,6 +75,30 @@
    "shy": 1,
    "smile": 1,
    "surprised": 1
+  },
+  "H4": {
+   "angry": 1,
+   "joy": 1,
+   "night_normal": 1,
+   "night_shy": 1,
+   "night_smile": 1,
+   "normal": 1,
+   "puzzled": 1,
+   "sad": 1,
+   "shy": 1,
+   "smile": 1,
+   "surprised": 1
+  },
+  "H5": {
+   "angry": 1,
+   "joy": 1,
+   "night_shy": 1,
+   "normal": 1,
+   "puzzled": 1,
+   "sad": 1,
+   "shy": 1,
+   "smile": 1,
+   "surprised": 1
   }
  },
  "bg": {
@@ -128,6 +152,6 @@
   }
  },
  "ev": {},
- "count": 88,
- "bytes": 23750032
+ "count": 108,
+ "bytes": 30081210
 }
