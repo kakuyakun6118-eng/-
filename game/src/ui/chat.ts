@@ -104,15 +104,27 @@ export async function chatReply(p: Persona, history: Turn[], said: string, gist:
 
 /** 言葉の手がかり:2文字ずつの組の重なり + よく使う言いかえ */
 const SYN: Record<string, string[]> = {
-  later: ["いまは", "今は", "また今度", "見送", "やめ", "まだ", "あとで", "後で", "急が", "考え"],
-  ask: ["迎え", "来て", "一緒", "いっしょ", "そばに", "側に", "宮へ", "後宮", "妃に", "来ないか", "来てくれ"],
+  later: ["いまは", "今は", "また今度", "見送", "やめ", "まだ", "あとで", "後で", "急が", "考え", "調べ"],
+  ask: ["迎え", "来て", "一緒", "いっしょ", "そばに", "側に", "宮へ", "後宮", "妃に", "来ないか", "来てくれ", "その町", "見てみたい"],
   ok: ["思い出", "覚えて", "昔", "婚礼", "灯り"],
   defend: ["やめろ", "黙れ", "許さ", "皆の前", "かば", "無礼", "口を慎め"],
-  comfort: ["大丈夫", "気にする", "気にしな", "あとで", "二人", "慰め", "泣か"],
+  comfort: ["大丈夫", "気にする", "気にしな", "あとで", "二人", "慰め", "泣か", "ここにいろ", "安心"],
   ignore: ["放って", "聞き流", "いい", "構わ", "相手にしな"],
   joy: ["嬉しい", "うれしい", "めでた", "ありがとう", "よかった", "喜"],
   near: ["顔を寄せ", "近づ", "目を閉", "寄せ"],
   beautiful: ["綺麗", "きれい", "美しい", "海の色", "素敵"],
+  // Version 88:街の場面の手がかり
+  dance: ["踊", "回", "一緒に"], wine: ["酒", "おご", "奢", "一杯"], buy: ["買"], haggle: ["値切", "安く", "まけて"], trust: ["信じ", "任せ", "本物"],
+  listen: ["聞", "聴", "続け"], hand: ["手を", "握"], hold: ["抱", "肩"], embrace: ["抱"], stay: ["また来", "会いに", "帰らない"], praise: ["上手", "うまい", "見事"],
+  help: ["手伝", "助け", "力に"], row: ["櫂", "こぐ", "漕"], carry: ["運", "背負"], feed: ["食べ", "饅頭", "分け"], stop: ["やめ", "止め", "離せ", "放せ"],
+  float: ["流", "願"], watch: ["眺", "見て"], keep: ["秘密", "言わない", "守る"], respect: ["美しい", "誇り", "見事"], find: ["探", "弦"], take: ["受け取", "もらう"],
+  laugh: ["大丈夫", "気にしない", "いい香り"], yield: ["どうぞ", "譲", "先に"], debate: ["どの章", "好きか"], thank: ["ありがとう", "感謝", "払"], smell: ["香り", "かぐ", "手首"],
+  honest: ["分からない", "わからない", "胸が", "正直"], quiet: ["黙", "眺め"], pick: ["摘", "花を"], pretty: ["似合", "いい名"], rest: ["休"], answer: ["灯"],
+  sing: ["歌", "聞いていたい"], me: ["俺のため", "わたしのため", "僕のため"], join: ["手を取", "焚き火"], full: ["満ち"],
+  serious: ["本気"], lose: ["負け"], promise: ["安全", "約束", "きっと"],
+  same: ["同じ", "診て"], words: ["贈って", "俺に"], give: ["交換", "帯"], plain: ["素朴", "簡単"], court: ["宮廷", "きらびやか"], pass: ["遠慮", "下手"],
+  pay: ["払", "かわりに"], reveal: ["捕らえ", "裁"],
+  donate: ["寄進", "納め"], talk: ["話", "やむまで"], coat: ["上着", "肩にかけ", "濡れ"],
 };
 
 function grams(s: string): Set<string> {
@@ -223,6 +235,7 @@ export function chatifyChoices(opts: {
   if (!usable.length) return;
   for (const b of buttons) b.hidden = true;
   const options: ChatOption[] = usable.map((b) => ({ id: b.dataset.choice!, label: b.textContent ?? "" }));
+  let misses = 0;
   const note = document.createElement("p");
   note.className = "ph-sub ph-say-note";
   note.textContent = `${p.name}に、あなたの言葉で伝えてください。`;
@@ -233,9 +246,12 @@ export function chatifyChoices(opts: {
     wrap.insertBefore(you, note);
     note.textContent = "……";
     const { id } = await interpret(p, opts.scene, said, options);
-    const b = id ? usable.find((x) => x.dataset.choice === id) : undefined;
+    let b = id ? usable.find((x) => x.dataset.choice === id) : undefined;
+    // 二度続けて意味が取れなかったときは、いちばん穏当な答え(はじめの答え)として受け取る(手元で遊ぶとき、先へ進めるように)
+    if (!b && misses >= 1) b = usable[0];
+    if (!b) misses++;
     if (!b) {
-      note.textContent = word(`${p.name}は、言葉の意味をはかりかねているようです。もう少しはっきり言ってみてください(手がかり:${options.map((o) => o.label).join(" / ")})`);
+      note.textContent = word(`${p.name}は、言葉の意味をはかりかねているようです。もう少しはっきり言ってみてください。次も分からなければ、いちばん穏当な答えとして受け取ります(手がかり:${options.map((o) => o.label).join(" / ")})`);
       return;
     }
     note.remove();

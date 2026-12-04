@@ -18,6 +18,7 @@ import { assignPortraits } from "../palace2d/cast";
 import { PalaceAffairs, TIE_LABEL, type AffairsSave } from "./palaceAffairs";
 import { ARC_TITLE, ARCS, ENDING_LABEL, type Arc, type StoryCtx, type StoryScene, type StoryState } from "./palaceStories";
 import { HAN_RANKS, HaremSystem, type HaremSave } from "./harem";
+import { TownSystem, type TownSave } from "./town";
 
 export type Area = "emperorHall" | "empressPalace" | "consortQuarters" | "ladiesStation" | "garden" | "bath" | "banquet" | "corridor";
 export const AREA_LABEL: Record<Area, string> = {
@@ -83,6 +84,10 @@ export interface PalaceNpc {
   portrait?: string;
   /** Version 73:劉皓の後宮の6人のうちの誰か(H0〜H5) */
   hero?: string;
+  /** Version 88:街で出会って宮に入った人(T1〜T8) */
+  town?: string;
+  /** 身の上(街で出会った人など) */
+  bio?: string;
   /** Version 73:好みの表示(芸の名前を、その人に合わせて書くとき) */
   artText?: string;
 }
@@ -127,6 +132,8 @@ export interface PalaceSave {
   annalDay?: number;
   /** Version 73:劉皓の漢の後宮(6人・寝所・懐妊・出産) */
   harem?: HaremSave;
+  /** Version 88:お忍びで街へ */
+  town?: TownSave;
 }
 
 /** 交流の種類 */
@@ -167,10 +174,13 @@ export class PalaceSystem {
   readonly affairs: PalaceAffairs;
   /** Version 73:劉皓の漢の後宮(6人の物語・寝所・懐妊・出産) */
   readonly harem: HaremSystem;
+  /** Version 88:お忍びで街へ(街の女性・出来事) */
+  readonly town: TownSystem;
 
   constructor(private readonly c: Campaign) {
     this.affairs = new PalaceAffairs(this, c);
     this.harem = new HaremSystem(this, c);
+    this.town = new TownSystem(this, c);
   }
 
   private get day(): number {
@@ -1422,7 +1432,7 @@ export class PalaceSystem {
   // ===================== セーブ =====================
 
   serialize(): PalaceSave {
-    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize(), harem: this.harem.serialize() })) as PalaceSave;
+    return JSON.parse(JSON.stringify({ active: this.active, factionId: this.factionId, slot: this.slot, npcs: this.npcs, reports: this.reports, newsSeen: this.newsSeen, annalDay: this.annalDay, log: this.log, avatar: this.avatar, area: this.area, festivals: this.festivals, nextId: this.nextId, v: 54, promises: this.promises, talkLog: this.talkLog, affairs: this.affairs.serialize(), harem: this.harem.serialize(), town: this.town.serialize() })) as PalaceSave;
   }
 
   restore(save: PalaceSave | undefined): void {
@@ -1445,6 +1455,7 @@ export class PalaceSystem {
     this.talkLog = s?.talkLog ?? [];
     this.affairs.restore(s?.affairs);
     this.harem.restore(s?.harem);
+    this.town.restore(s?.town);
     this.v = 54;
   }
 }

@@ -13,7 +13,7 @@ export function personaOf(P: PalaceSystem, n: PalaceNpc, word: (s: string) => st
   const r = P.ruler();
   const bond = n.bond === "spouse" ? "妃(夫婦)" : n.bond === "lover" ? "恋人" : "主君と宮仕えの者";
   const about = [
-    h ? h.bio : "",
+    h ? h.bio : n.bio ?? "",
     `性格は${TEMPER_LABEL[n.temper]}。出身は${n.origin}。`,
     `好きなものは${n.artText ?? ART_LABEL[n.art]}、${n.likes.map((g) => GIFT_LABEL[g]).join("・")}。苦手なものは${n.dislikes.map((g) => GIFT_LABEL[g]).join("・") || "特に無い"}。`,
     `望みは「${HOPE_LABEL[n.hope]}」。`,

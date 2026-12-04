@@ -11,6 +11,7 @@ import { fillPortrait } from "./portrait";
 import { CAST, EXPR_JA, EXPRS } from "../palace2d/cast";
 import { registered, portraitUrl } from "../palace2d/assets";
 import { HaremHud } from "./HaremHud";
+import { TownHud } from "./TownHud";
 import { chatifyChoices, chatReply, sayBox, type Turn } from "./chat";
 import { personaOf } from "./persona";
 
@@ -72,6 +73,8 @@ export class PalaceHud {
   private autoLeft = 120;
   /** Version 73:劉皓の漢の後宮(6人の物語・寝所) */
   readonly harem: HaremHud;
+  /** Version 88:お忍びで街へ */
+  readonly town: TownHud;
 
   constructor(root: HTMLElement, private readonly d: PalaceHudDeps) {
     this.q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector(sel) as T;
@@ -81,7 +84,7 @@ export class PalaceHud {
         <label class="ph-auto" title="時の流れ:入れておくと、自動で次の刻へ進みます"><input type="checkbox" checked /> <span class="ph-auto-left"></span></label></div></div>
       <div class="ph-side"><button type="button" class="ph-more-btn" aria-expanded="false">宮廷 ▾<i class="ph-dot" hidden></i></button><button type="button" data-s="exit" class="ph-exit">政務に戻る</button>
         <div class="ph-more" hidden><button type="button" data-s="harem" class="ph-harem-btn" hidden>後宮の物語<i class="ph-badge ph-harem-badge" hidden></i></button><button type="button" data-s="reports">上奏<i class="ph-badge ph-rep-badge" hidden></i></button><button type="button" data-s="ministers">重臣</button><button type="button" data-s="roster">後宮の人々</button><button type="button" data-s="incidents">宮廷の事件<i class="ph-badge ph-inc-badge" hidden></i></button>
-        <button type="button" data-s="children">子女</button><button type="button" data-s="banquet">宴を開く</button><button type="button" data-s="portraits">絵の登録</button><button type="button" data-t="10">十日を過ごす</button><button type="button" data-t="30">一月を過ごす</button><button type="button" class="menu-open ph-menu" title="保存・読み込み・設定">メニュー</button>
+        <button type="button" data-s="town" class="ph-town-btn">お忍びで街へ</button><button type="button" data-s="children">子女</button><button type="button" data-s="banquet">宴を開く</button><button type="button" data-s="portraits">絵の登録</button><button type="button" data-t="10">十日を過ごす</button><button type="button" data-t="30">一月を過ごす</button><button type="button" class="menu-open ph-menu" title="保存・読み込み・設定">メニュー</button>
         <p class="ph-hint">地図で場所を選ぶと移ります。人物を押すと話しかけ、下の欄に言葉を打ちこんで話せます</p></div></div>
       <button type="button" class="ph-near" hidden></button>
       <section class="ph-panel" hidden></section>
@@ -95,6 +98,7 @@ export class PalaceHud {
     this.q(".ph-near").addEventListener("click", () => this.nearId && this.openNpc(this.nearId));
     this.q(".ph-side .menu-open").addEventListener("click", () => { this.more(false); this.d.openMenu(); });
     this.harem = new HaremHud(root, d, (tag, cls, text) => this.el(tag, cls, text), () => this.refresh());
+    this.town = new TownHud(root, d, () => this.refresh());
   }
 
   /** 「宮廷 ▾」の一覧を開く・閉じる */
@@ -124,7 +128,7 @@ export class PalaceHud {
 
   /** 毎フレーム(時の流れ・表示の更新) */
   tick(dt: number): void {
-    if (this.auto && this.q(".ph-sheet").hidden && this.q(".ph-panel").hidden && this.q(".ph-night").hidden) {
+    if (this.auto && this.q(".ph-sheet").hidden && this.q(".ph-panel").hidden && this.q(".ph-night").hidden && !this.town.isOpen) {
       this.autoLeft -= dt;
       if (this.autoLeft <= 0) {
         this.autoLeft = this.autoSeconds;
@@ -466,7 +470,10 @@ export class PalaceHud {
     close.addEventListener("click", () => (box.hidden = true));
     const body = this.el("div", "ph-sheet-body");
     box.append(head, body);
-    if (kind === "harem") {
+    if (kind === "town") {
+      head.append(this.el("h3", "", "お忍びで街へ"), close);
+      this.town.sheet(body);
+    } else if (kind === "harem") {
       head.append(this.el("h3", "", "後宮の物語(劉皓の漢の後宮)"), close);
       this.harem.sheet(body, () => this.sheet("harem"));
     } else if (kind === "reports") {
