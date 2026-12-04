@@ -116,8 +116,13 @@ const { chromium, devices } = require('playwright');
   if (ui1.panel) await p.click('.ph-actions button[data-a="talk"]');
   const ui2 = await p.evaluate(() => ({ talk: document.querySelector('.ph-talk')?.textContent ?? '' }));
   await p.screenshot({ path: out('palace-talk-pc.png') });
+  // 試験を変えた理由(Version 87):遊ぶ人の指示「レイアウトでメニュー被りがある。簡素化して」。
+  //   前の仕様:右上に10個のボタンが並び、「後宮の人々」「重臣」を直接押せた。
+  //   新しい仕様:右上は「宮廷 ▾」と「政務に戻る」だけ。「宮廷 ▾」を押すと一覧が開き、そこから同じ項目を押す(項目は同じ。確かめる中身は変えていない)。
+  await p.click('.ph-side .ph-more-btn');
   await p.click('.ph-side button[data-s="roster"]');
   const roster = await p.$$eval('.ph-sheet .ph-row', els => els.length);
+  await p.click('.ph-side .ph-more-btn');
   await p.click('.ph-side button[data-s="ministers"]');
   const mins = await p.$$eval('.ph-sheet .ph-row', els => els.map(e => e.textContent.slice(0, 40)));
   await p.click('.ph-side .ph-exit');

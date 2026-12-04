@@ -11,6 +11,8 @@ import { fillPortrait } from "./portrait";
 import { CAST, EXPR_JA, EXPRS } from "../palace2d/cast";
 import { registered, portraitUrl } from "../palace2d/assets";
 import { HaremHud } from "./HaremHud";
+import { chatifyChoices, chatReply, sayBox, type Turn } from "./chat";
+import { personaOf } from "./persona";
 
 export interface PalaceHudDeps {
   palace: PalaceSystem;
@@ -75,21 +77,30 @@ export class PalaceHud {
     this.q = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector(sel) as T;
     root.innerHTML = `
       <div class="ph-top"><div class="ph-where"><b class="ph-area"></b><span class="ph-slot"></span><span class="ph-date"></span></div>
-        <div class="ph-time"><button type="button" data-t="1">時を進める</button><button type="button" data-t="day">一日を終える</button><button type="button" data-t="10">十日を過ごす</button><button type="button" data-t="30">一月を過ごす</button>
-        <label class="ph-auto"><input type="checkbox" checked /> 時の流れ(<span class="ph-auto-left"></span>)</label></div></div>
-      <div class="ph-side"><button type="button" data-s="harem" class="ph-harem-btn" hidden>後宮の物語<i class="ph-badge ph-harem-badge" hidden></i></button><button type="button" data-s="reports">上奏<i class="ph-badge" hidden></i></button><button type="button" data-s="ministers">重臣</button><button type="button" data-s="roster">後宮の人々</button><button type="button" data-s="incidents">宮廷の事件<i class="ph-badge ph-inc-badge" hidden></i></button>
-        <button type="button" data-s="children">子女</button><button type="button" data-s="banquet">宴を開く</button><button type="button" data-s="portraits">絵の登録</button><button type="button" class="menu-open ph-menu">メニュー</button><button type="button" data-s="exit" class="ph-exit">政務に戻る</button></div>
+        <div class="ph-time"><button type="button" data-t="1">時を進める</button><button type="button" data-t="day">一日を終える</button>
+        <label class="ph-auto" title="時の流れ:入れておくと、自動で次の刻へ進みます"><input type="checkbox" checked /> <span class="ph-auto-left"></span></label></div></div>
+      <div class="ph-side"><button type="button" class="ph-more-btn" aria-expanded="false">宮廷 ▾<i class="ph-dot" hidden></i></button><button type="button" data-s="exit" class="ph-exit">政務に戻る</button>
+        <div class="ph-more" hidden><button type="button" data-s="harem" class="ph-harem-btn" hidden>後宮の物語<i class="ph-badge ph-harem-badge" hidden></i></button><button type="button" data-s="reports">上奏<i class="ph-badge ph-rep-badge" hidden></i></button><button type="button" data-s="ministers">重臣</button><button type="button" data-s="roster">後宮の人々</button><button type="button" data-s="incidents">宮廷の事件<i class="ph-badge ph-inc-badge" hidden></i></button>
+        <button type="button" data-s="children">子女</button><button type="button" data-s="banquet">宴を開く</button><button type="button" data-s="portraits">絵の登録</button><button type="button" data-t="10">十日を過ごす</button><button type="button" data-t="30">一月を過ごす</button><button type="button" class="menu-open ph-menu" title="保存・読み込み・設定">メニュー</button>
+        <p class="ph-hint">地図で場所を選ぶと移ります。人物を押すと話しかけ、下の欄に言葉を打ちこんで話せます</p></div></div>
       <button type="button" class="ph-near" hidden></button>
-      <p class="ph-hint">左の地図で場所を選ぶと移ります。人物を押す(タップする)と話しかけます</p>
       <section class="ph-panel" hidden></section>
       <div class="ph-fade" hidden></div>
       <section class="ph-sheet" hidden></section>`;
-    root.querySelectorAll<HTMLButtonElement>(".ph-time button").forEach((b) => b.addEventListener("click", () => this.time(b.dataset.t!)));
-    root.querySelectorAll<HTMLButtonElement>(".ph-side button[data-s]").forEach((b) => b.addEventListener("click", () => this.sheet(b.dataset.s!)));
+    root.querySelectorAll<HTMLButtonElement>("button[data-t]").forEach((b) => b.addEventListener("click", () => { this.more(false); this.time(b.dataset.t!); }));
+    root.querySelectorAll<HTMLButtonElement>(".ph-side button[data-s]").forEach((b) => b.addEventListener("click", () => { this.more(false); this.sheet(b.dataset.s!); }));
+    // Version 87:右上の10個のボタンを「宮廷 ▾」1つにまとめた(押すと一覧が開く。項目は前と同じで、減らしていない)
+    this.q(".ph-more-btn").addEventListener("click", () => this.more(!!this.q(".ph-more").hidden));
     this.q<HTMLInputElement>(".ph-auto input").addEventListener("change", (e) => (this.auto = (e.target as HTMLInputElement).checked));
     this.q(".ph-near").addEventListener("click", () => this.nearId && this.openNpc(this.nearId));
-    this.q(".ph-side .menu-open").addEventListener("click", () => this.d.openMenu());
+    this.q(".ph-side .menu-open").addEventListener("click", () => { this.more(false); this.d.openMenu(); });
     this.harem = new HaremHud(root, d, (tag, cls, text) => this.el(tag, cls, text), () => this.refresh());
+  }
+
+  /** 「宮廷 ▾」の一覧を開く・閉じる */
+  more(open: boolean): void {
+    this.q(".ph-more").hidden = !open;
+    this.q(".ph-more-btn").setAttribute("aria-expanded", String(open));
   }
 
   private el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = ""): HTMLElementTagNameMap[K] {
@@ -121,7 +132,7 @@ export class PalaceHud {
         this.refresh();
       }
     }
-    this.q(".ph-auto-left").textContent = this.auto ? `次の刻まで${Math.ceil(this.autoLeft)}秒` : "止めている";
+    this.q(".ph-auto-left").textContent = this.auto ? `自動 ${Math.ceil(this.autoLeft)}秒` : "自動 止";
   }
 
   refresh(): void {
@@ -129,7 +140,7 @@ export class PalaceHud {
     this.q(".ph-slot").textContent = `${SLOT_LABEL[P.slot]}`;
     this.q(".ph-date").textContent = this.d.campaign.dateText();
     const n = P.reports.length - this.seenReports;
-    const badge = this.q(".ph-badge");
+    const badge = this.q(".ph-rep-badge");
     badge.hidden = n <= 0;
     badge.textContent = String(Math.min(99, n));
     const inc = P.affairs.open().length;
@@ -143,6 +154,11 @@ export class PalaceHud {
     const hb = this.q(".ph-harem-badge");
     hb.hidden = hp <= 0;
     hb.textContent = String(hp);
+    // まとめたボタンにも、知らせがあれば印を出す
+    const dot = this.q(".ph-dot");
+    const total = (n > 0 ? n : 0) + inc + hp;
+    dot.hidden = total <= 0;
+    dot.textContent = String(Math.min(99, total));
   }
 
   setArea(label: string): void {
@@ -238,6 +254,12 @@ export class PalaceHud {
     }
     const talk = this.el("div", "ph-talk");
     box.append(talk);
+    // Version 87:自由な会話(文字を打ちこんで話す)。一言ごとに、前の「話す」と同じ効き目
+    const log = this.el("div", "ph-chatlog");
+    const hist = this.chats.get(n.id) ?? [];
+    for (const t of hist.slice(-6)) log.append(this.el("p", t.who === "you" ? "ph-you" : "ph-her", t.who === "you" ? `${P.ruler()?.name ?? "皇帝"}「${t.text}」` : `${n.name}「${t.text}」`));
+    // 会話の欄は、人物の名前のすぐ下に(数値や身の上の欄より上。スマホで下までめくらなくてよいように)
+    head.after(talk, log, ...(P.ageOf(n) >= 18 ? [sayBox(`${n.name}に話しかける言葉を打ちこんでください`, (said) => this.chat(n, said))] : []));
     const acts = this.el("div", "ph-actions");
     box.append(acts);
     const say = (lines: string[], effect?: string): void => {
@@ -292,6 +314,43 @@ export class PalaceHud {
   }
 
   private say: (lines: string[], effect?: string) => void = () => {};
+  /** 人物ごとの、最近の会話(文字の会話の文脈。保存はしない) */
+  private readonly chats = new Map<string, Turn[]>();
+
+  /** 文字の会話:一言送ると、相手が返事をする */
+  async chat(n: PalaceNpc, said: string): Promise<void> {
+    const P = this.d.palace;
+    const word = (s: string): string => P.harem.word(s);
+    const hist = this.chats.get(n.id) ?? [];
+    this.chats.set(n.id, hist);
+    const persona = personaOf(P, n, word);
+    let gist: string;
+    let effect: string;
+    // 一言ごとに、前の「話す」を一度押したのと同じ(同じ日の二度目からは効き目が小さい。前からの決まりのまま)
+    const why = P.canDo(n, "talk");
+    if (!why) {
+      const r = P.talk(n);
+      gist = r.lines.join(" ");
+      effect = r.effect;
+    } else {
+      gist = `……。(${n.name}は、いまは話せないようだ)`;
+      effect = why;
+    }
+    hist.push({ who: "you", text: said });
+    this.openNpc(n.id);
+    const log = this.q(".ph-panel .ph-chatlog");
+    const line = this.el("p", "ph-her", `${n.name}「……」`);
+    log?.append(line);
+    const r = await chatReply(persona, hist.slice(0, -1), said, gist, (t) => (line.textContent = `${n.name}「${word(t)}」`));
+    const text = word(r.text);
+    hist.push({ who: "her", text });
+    if (hist.length > 16) hist.splice(0, hist.length - 16);
+    line.textContent = `${n.name}「${text}」`;
+    if (r.byClaude) line.dataset.claude = "1";
+    const ef = this.el("p", "ph-effect", effect);
+    log?.append(ef);
+    if (log) log.scrollTop = log.scrollHeight;
+  }
 
   /** 物語の場面:文と選択肢。選ぶと段階が進み、反応と結果が出る */
   storyScene(n: PalaceNpc): void {
@@ -340,6 +399,8 @@ export class PalaceHud {
     }
     wrap.append(acts);
     box.replaceChildren(wrap);
+    // Version 87:選択肢のかわりに、言葉を打ちこんで答える
+    chatifyChoices({ wrap, acts, persona: personaOf(P, n, (s) => P.harem.word(s)), scene: `${sc.title}:${sc.lines.map((l) => l.t).join(" ")}`, replyLine: () => this.q(".ph-panel .ph-talk p:not(.ph-effect)"), word: (s) => P.harem.word(s) });
   }
 
   private giftMenu(n: PalaceNpc, box: HTMLElement, done: (line: string, effect: string) => void): void {

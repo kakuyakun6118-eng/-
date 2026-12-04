@@ -8,7 +8,8 @@ import { bgUrl, eventUrl, ImageCache, placeholderBg, placeholderPortrait, portra
 export const AREAS: Area[] = ["emperorHall", "empressPalace", "consortQuarters", "ladiesStation", "garden", "bath", "banquet", "corridor"];
 /** 場所の一覧の並び(地図の上の位置:北が上) */
 const MAP_POS: Record<Area, [number, number]> = {
-  emperorHall: [52, 6], empressPalace: [52, 24], consortQuarters: [84, 40], ladiesStation: [20, 40], bath: [18, 8], corridor: [52, 44], garden: [58, 68], banquet: [20, 70],
+  // Version 87:右と左の名前が地図の枠からはみ出していたので、少し内側へ寄せた(84→74、20→26 など)
+  emperorHall: [52, 6], empressPalace: [52, 24], consortQuarters: [74, 40], ladiesStation: [26, 40], bath: [22, 8], corridor: [52, 44], garden: [60, 68], banquet: [24, 70],
 };
 
 export interface Palace2DEvents {

@@ -4609,3 +4609,53 @@ select:focus-visible {
 .ph-night.dawn .pn-skip { display: none; }
 #palace-hud .ph-night { pointer-events: auto; }
 #palace-hud .ph-night[hidden] { display: none; }
+
+/* Version 87:宮殿の画面の配置を簡素にした(スマホで右上の10個のボタンが上の欄に重なり、地図が劉皓の札・説明文に重なっていた)。
+   右上は「宮廷 ▾」と「政務に戻る」の2つだけ。ほかの項目は「宮廷 ▾」を押すと開く一覧にまとめた(項目は減らしていない) */
+#palace-hud .ph-top { right: max(200px, calc(env(safe-area-inset-right, 0px) + 200px)); }
+#palace-hud .ph-side { display: flex; flex-direction: row; flex-wrap: nowrap; width: auto; gap: 4px; align-items: flex-start; }
+#palace-hud > .ph-side { z-index: 4; }
+#palace-hud .ph-side > button { min-height: 36px; padding: 4px 12px; font-size: 13px; white-space: nowrap; }
+#palace-hud .ph-more-btn { border-color: var(--gold); }
+.ph-dot { display: inline-block; min-width: 18px; margin-left: 4px; border-radius: 9px; background: #c4573f; color: #fff; font-style: normal; font-size: 11px; line-height: 18px; text-align: center; }
+.ph-dot[hidden] { display: none; }
+#palace-hud .ph-more { position: absolute; top: calc(100% + 4px); right: 0; width: 272px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px; box-sizing: border-box; max-height: calc(100vh - 70px); overflow-y: auto; background: rgba(22, 13, 10, 0.96); border: 1px solid var(--gold-dim); border-radius: 4px; }
+#palace-hud .ph-more[hidden] { display: none; }
+#palace-hud .ph-more button { min-height: 38px; padding: 2px 6px; font-size: 13px; }
+#palace-hud .ph-more button[hidden] { display: none; }
+#palace-hud .ph-more .ph-hint { position: static; grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; }
+.ph-auto { white-space: nowrap; }
+.p2-people { right: 12px; }
+.p2-stage.p2-talking + #palace-hud .ph-panel { right: max(12px, env(safe-area-inset-right, 0px)); width: min(560px, 54%); }
+@media (max-width: 760px), (max-height: 480px) {
+  #palace-hud .ph-top { right: max(168px, calc(env(safe-area-inset-right, 0px) + 168px)); gap: 4px; }
+  #palace-hud .ph-side { width: auto; }
+  #palace-hud .ph-side > button { min-height: 34px; padding: 2px 8px; font-size: 12px; }
+  .ph-where { flex-wrap: wrap; gap: 2px 6px; padding: 2px 8px; }
+  .ph-where b { font-size: 15px; }
+  /* 地図:小さい画面では、場所の名前を2列の表に並べる(名前が枠からはみ出さない) */
+  .p2-map { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 200px; height: auto; padding: 4px; }
+  .p2-map button { position: static; transform: none; width: 100%; min-height: 30px !important; font-size: 11px !important; }
+  /* 劉皓の札は右下へ(地図に重ならない) */
+  .p2-emperor { left: auto; right: max(8px, env(safe-area-inset-right, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); padding: 2px 6px 2px 2px; font-size: 11px; }
+  .p2-emperor img { width: 34px; height: 34px; }
+  .p2-people { left: 210px; right: 8px; }
+  .p2-stage.p2-talking + #palace-hud .ph-panel { right: max(8px, env(safe-area-inset-right, 0px)); width: 58%; }
+}
+@media (max-width: 480px) {
+  /* 縦向きのスマホ:会話の欄は画面の下半分いっぱいに(相手の肖像は上に) */
+  .p2-stage.p2-talking + #palace-hud .ph-panel { left: 8px; right: 8px; width: auto; max-height: 56%; }
+  .p2-stage.p2-talking .p2-focus { width: 100%; height: 44%; top: 0; }
+}
+/* Version 87:文字の会話 */
+.ph-say { display: flex; gap: 6px; align-items: stretch; margin: 6px 0; }
+.ph-say textarea { flex: 1; min-width: 0; resize: none; font: inherit; font-size: 15px; line-height: 1.5; padding: 6px 8px; color: #f4e6d0; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--gold-dim); border-radius: 4px; }
+.ph-say textarea:focus { outline: none; border-color: var(--gold); }
+.ph-say button { flex: none; min-width: 64px; border-color: var(--gold) !important; }
+.ph-chatlog { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.ph-chatlog:empty { display: none; }
+.ph-chatlog p, .ph-scene .ph-you, .ph-talk .ph-you { margin: 0; font-size: 14px; line-height: 1.6; }
+.ph-you { color: #c8d8f0; }
+.ph-her { color: #f6e6c8; }
+.ph-say-note { margin-top: 6px; }
+.ph-talk:empty { display: none; }

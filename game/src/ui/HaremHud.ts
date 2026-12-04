@@ -5,6 +5,8 @@ import { HEROES, heroDef, STAGE_LABEL, type HaremScene, type HeroDef, type Night
 import type { Expr } from "../sim/palaceText";
 import { eventUrl, nightPortraitUrl, placeholderPortrait, portraitUrl } from "../palace2d/assets";
 import type { PalaceHudDeps } from "./PalaceHud";
+import { chatifyChoices } from "./chat";
+import { personaOf } from "./persona";
 
 const CG_LABEL: Record<string, string> = { meet: "出会い", hands: "手を重ねて", kiss: "顔を寄せて", morning: "翌朝", news: "懐妊の知らせ", child: "御子と", bed_veil: "帳が下りる" };
 const STATUS_LABEL: Record<string, string> = { waiting: "まだ後宮に入っていない", entered: "後宮にいる", declined: "断った(時を置いている)", gone: "別の道を選んだ" };
@@ -303,6 +305,10 @@ export class HaremHud {
     }
     wrap.append(out, acts);
     box.replaceChildren(wrap);
+    // Version 87:選択肢のかわりに、言葉を打ちこんで答える(前の答えのボタンは隠して残し、近い答えの結果を使う)
+    const pn = n ?? (h ? this.H.npcOf(h.id) : undefined);
+    const persona = pn ? personaOf(P, pn, (s) => H.word(s)) : h ? { name: h.name, age: P.year() - h.born, title: H.word(h.title), about: H.word(h.bio), bond: "まだ後宮の外の人(はじめて会う)", sire: H.word("陛下"), ruler: P.ruler()?.name ?? "皇帝" } : undefined;
+    if (persona) chatifyChoices({ wrap, acts, persona, scene: `${this.sceneTitle(sc)}:${lines.map((l) => l.t).join(" ")}`, replyLine: () => out.querySelector("p:not(.ph-effect)"), word: (s) => H.word(s) });
   }
 
   // ===================== 後宮の物語の一覧 =====================

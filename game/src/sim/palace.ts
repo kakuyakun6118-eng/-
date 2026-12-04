@@ -177,7 +177,7 @@ export class PalaceSystem {
     return Math.floor(this.c.day);
   }
 
-  private year(): number {
+  year(): number {
     return this.c.calendar().year;
   }
 
