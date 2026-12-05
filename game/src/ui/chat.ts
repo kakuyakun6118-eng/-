@@ -147,6 +147,9 @@ const RULES_MIND = `決まり:
 - 日本語で、その人物になりきって返事を書く。言葉は1〜3文(90字ほどまで)。
 - はじめに、表情・視線・仕草・声の調子を、短い地の文で丸かっこに入れてよい(例:(目を伏せて))。地の文は20字ほどまで。
 - 相手(男性)の言葉や行動を、勝手に作らない。相手が言っていないことを、言ったことにしない。
+- 相手がいま言った言葉の中身に、具体的に応じる。質問されたら、まずそれに答える。話をそらさない。
+- 直近の会話で自分が使った言い回し・書き出し・語尾を、くり返さない。毎回、問い返しで終えない(ときどき問い返す程度)。
+- 話し方(敬語の程度・呼び方)は、上の「話し方」に合わせる。地の文は、気持ちが動いたときだけ付ける。
 - いつも相手に賛成しない。自分の意見を持ち、反論・質問・冗談・照れ・沈黙(……)も自然にまぜる。説明口調にしない。
 - 下の「覚えていること」は、話の流れに合うときだけ、さりげなく触れる。覚えていないことを作らない。
 - 時代は4世紀の中国(東晋・十六国のころ)。現代の言葉や物、後の時代の行事は出さない。
@@ -162,15 +165,44 @@ function clean(s: string): string {
   return s.replace(/^[\s「『"]+|[\s」』"]+$/g, "").replace(/\n+/g, " ").slice(0, 200);
 }
 
+/** 書きかけの JSON から、reply の言葉だけを取り出す(閉じていなくてもよい) */
+export function partialReply(t: string): string {
+  const m = /"reply"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(t);
+  if (!m) return "";
+  return m[1].replace(/\\n/g, " ").replace(/\\"/g, '"').replace(/\\$/, "");
+}
+
+/**
+ * 返事の行を作る:先頭の地の文「(目を伏せて)」は、かぎかっこの外に小さく出す(Version 91)
+ */
+export function sayInto(el: HTMLElement, name: string, text: string): void {
+  const m = /^\s*[((]([^))]{1,30})[))]\s*/.exec(text);
+  el.replaceChildren();
+  if (m) {
+    const a = document.createElement("span");
+    a.className = "ph-act";
+    a.textContent = `(${m[1]})`;
+    el.append(a);
+  }
+  el.append(document.createTextNode(`${name}「${m ? text.slice(m[0].length) : text}」`));
+}
+
 /** 自由な会話の返事。gist は台本の返事(気持ちの向き)。Claude が使えないときは gist をそのまま返す */
 export async function chatReply(p: Persona, history: Turn[], said: string, gist: string, onText?: (t: string) => void, mind?: MindContext): Promise<{ text: string; byClaude: boolean; expr?: ChatExpr; remember?: string }> {
   const s = await getSample();
   if (!s) return { text: gist, byClaude: false };
   // Version 90:心と記憶があるときは、構造化データ(JSON)で返してもらい、確かめてから使う
   if (mind) {
-    const prompt = `${personaText(p)}\nいまの気持ち:${mind.feel}\n\n覚えていること(大事な順):\n${mind.memories.map((m) => `- ${m}`).join("\n") || "- (まだ特に無い)"}\n\n${RULES_MIND}\n\n直近の会話:\n${mind.recent.join("\n") || historyText(history, p) || "(はじめて言葉を交わす)"}\n\n${p.ruler}がいま言った言葉:${said}\n\n(参考:この人物のいまの気持ちの向きは、たとえば「${gist}」のような感じ。そのまま写さない)${mind.recall ? `\n(この会話で、自分から思い出して触れること:${mind.recall})` : ""}`;
+    const prompt = `${personaText(p)}\nいまの気持ち:${mind.feel}\n\n覚えていること(大事な順):\n${mind.memories.map((m) => `- ${m}`).join("\n") || "- (まだ特に無い)"}\n\n${RULES_MIND}\n\n直近の会話:\n${mind.recent.join("\n") || historyText(history, p) || "(はじめて言葉を交わす)"}\n\n${p.ruler}がいま言った言葉:${said}\n\n(参考:手元で作った返事の例は「${gist}」。気持ちの向きだけ参考にし、言い回しは写さない)${mind.recall ? `\n(この会話で、自分から思い出して触れること:${mind.recall})` : ""}`;
     try {
-      const raw = s.json ? await s.json(prompt, { modelTier: "quick", cache: false }) : (await s(prompt, { modelTier: "quick", cache: false })).text;
+      // Version 91:画面に返事を少しずつ出す(書きかけの JSON から「reply」の部分だけを取り出す)。待ち時間を短く感じるように
+      let raw: unknown;
+      if (onText || !s.json) {
+        const r = await s(prompt, { modelTier: "quick", cache: false, onText: onText ? ({ text }: { text: string }) => { const part = partialReply(text); if (part) onText(part); } : undefined });
+        raw = r.text;
+        // JSON でなく、言葉だけが返ってきたときは、その言葉を返事として使う(表情・覚えることは無し)
+        if (typeof raw === "string" && !raw.includes("{") && clean(raw)) raw = { reply: raw };
+      } else raw = await s.json(prompt, { modelTier: "quick", cache: false });
       const v = validateAi(raw);
       if (v) { onText?.(v.reply); return { text: v.reply, byClaude: true, expr: v.expr, remember: v.remember }; }
       return { text: gist, byClaude: false };

@@ -463,7 +463,7 @@ export class TownSystem {
   }
 
   /** 文字の会話の一言。好意・疑いの変化と、台本の返事(気持ちの向き) */
-  talk(id: TownId, said: string): { gist: string; effect: string; slip: string[]; recall?: string } {
+  talk(id: TownId, said: string): { gist: string; effect: string; slip: string[]; recall?: string; expr?: Expr } {
     const g = townGirl(id)!;
     const st = this.st(id);
     const first = st.done.talk !== this.s.outing;
@@ -493,7 +493,14 @@ export class TownSystem {
       if (h.quarrel) effects.push(h.quarrel);
       if (h.recall && !bad && !slip.length) gist = `そういえば……${h.recall.replace(/^.*?、/, "")}ね。覚えていますよ。`;
     }
-    return { gist, effect: effects.join("・"), slip, recall: h?.recall };
+    // Version 91:決まった一言ではなく、話しかけた言葉の中身に応じた返事(口のすべり・再会・季節の思い出のときは、その返事を優先)
+    let expr: Expr | undefined;
+    const special = bad || slip.length > 0 || (h && (h.reunion >= 10 || !!h.recall));
+    if (!special) {
+      const loc = this.P.romance.local(id, said, { sire: st.known ? this.P.harem.word("陛下") : `${this.s.alias}さま`, stage });
+      if (loc) { gist = loc.text; expr = loc.expr; }
+    }
+    return { gist, effect: effects.join("・"), slip, recall: h?.recall, expr };
   }
 
   /** 一緒に歩く(顔見知りから。外出に一度) */

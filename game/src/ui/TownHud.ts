@@ -6,7 +6,8 @@ import { ART_LABEL, GIFT_LABEL, HOPE_LABEL, TEMPER_LABEL, type Expr } from "../s
 import { bgUrl, placeholderPortrait, portraitUrl, TIME_KEYS } from "../palace2d/assets";
 import type { Area } from "../sim/palace";
 import type { PalaceHudDeps } from "./PalaceHud";
-import { chatifyChoices, chatReply, sayBox, softEffect, styleOf, type Persona, type Turn } from "./chat";
+import { chatifyChoices, chatReply, sayBox, sayInto, softEffect, styleOf, type Persona, type Turn } from "./chat";
+import { routineEffect } from "./chatEffect";
 import { FEELS, FEEL_LABEL, romanceView } from "../sim/heart";
 
 const SPOT_BG: Record<Spot, string> = {
@@ -343,17 +344,22 @@ export class TownHud {
     const R = this.d.palace.romance;
     const ctx = R.context(g.id, said);
     const mind = ctx ? { feel: ctx.feel, memories: ctx.memories, recent: ctx.recent.slice(0, -1), recall: r.recall } : undefined;
-    const rep = await chatReply(persona, hist.slice(0, -1), said + extra, r.gist, (t) => (line.textContent = `${g.name}「${t}」`), mind);
+    line.classList.add("ph-typing");
+    const rep = await chatReply(persona, hist.slice(0, -1), said + extra, r.gist, (t) => sayInto(line, g.name, t), mind);
+    line.classList.remove("ph-typing");
     R.herTurn(g.id, rep.text);
     if (rep.remember) R.aiNote(g.id, rep.remember);
     const face = this.box.querySelector<HTMLImageElement>(".tw-panel .ph-face");
-    const ex = rep.expr ?? R.looks(g.id)?.expr;
+    const ex = rep.expr ?? (rep.byClaude ? undefined : r.expr) ?? R.looks(g.id)?.expr;
     if (face && ex) face.src = this.face(g, ex);
     hist.push({ who: "her", text: rep.text });
     if (hist.length > 16) hist.splice(0, hist.length - 16);
-    line.textContent = `${g.name}「${rep.text}」`;
+    sayInto(line, g.name, rep.text);
     if (rep.byClaude) line.dataset.claude = "1";
-    log?.append(this.el("p", "ph-effect", softEffect(r.effect, romanceView.numbers)));
+    // Version 91:数値を見せないとき、ふだんの小さな変化(好意が少し上がった)は、相手の様子の言葉にする
+    const quiet = !romanceView.numbers && routineEffect(r.effect);
+    log?.append(this.el("p", quiet ? "ph-effect ph-mood" : "ph-effect", quiet ? `(${g.name}は${R.looks(g.id)?.text ?? "楽しそうだ"})` : softEffect(r.effect, romanceView.numbers)));
+    if (log) log.scrollTop = log.scrollHeight;
     if (T.scene(g.id)) log?.append(this.el("p", "ph-sub tw-next", `${g.name}との間に、何か起きそうです(人物をもう一度押すと、話が進みます)`));
     this.onChange();
   }

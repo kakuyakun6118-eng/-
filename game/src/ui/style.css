@@ -4691,3 +4691,9 @@ select:focus-visible {
 .ph-feelbox { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; }
 .ph-looks { color: #e8c8d8; font-size: 12px; }
 .ph-feels { color: #a8a0b8; font-size: 11px; line-height: 1.4; word-break: break-all; }
+/* Version 91:会話の地の文(しぐさ)・入力中の点・相手の様子の行 */
+.ph-act { color: #b8a8c8; font-size: 0.9em; font-style: italic; margin-right: 2px; }
+.ph-typing { opacity: .75; }
+.ph-typing::after { content: "…"; display: inline-block; animation: ph-dots 1.2s steps(3, end) infinite; overflow: hidden; vertical-align: bottom; width: 1em; }
+@keyframes ph-dots { from { width: 0; } to { width: 1em; } }
+.ph-effect.ph-mood { color: #c8b8a0; font-style: italic; }

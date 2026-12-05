@@ -6,6 +6,7 @@ import { FEELS, Heart, toneOf, type Feel, type HeartEvent, type Link, type Mem, 
 import type { PalaceNpc, PalaceSystem } from "./palace";
 import { ART_LABEL, GIFT_LABEL } from "./palaceText";
 import { townGirl, type TownId } from "./town";
+import { localReply, type Intent, type LocalExpr } from "./converse";
 
 const NPC_FIELD: Partial<Record<Feel, keyof PalaceNpc>> = { love: "romance", trust: "trust", intimacy: "intimacy", jealousy: "jealousy", happiness: "mood", respect: "regard" };
 
@@ -130,7 +131,7 @@ export class Romance {
     });
     this.heart.turn(m, you, said);
     const sp = this.heart.spontaneous(m);
-    const quarrel = before !== !!m.quarrel ? (m.quarrel ? "言い争いになった" : "仲直りした") : "";
+    const quarrel = !!before !== !!m.quarrel ? (m.quarrel ? "言い争いになった" : "仲直りした") : "";
     return { events, got, reunion: meet.days, kept: meet.kept, quarrel, recall: sp ? `${this.heart.when(sp)}、${sp.text.replace(/言っていた$/, "おっしゃっていた")}` : undefined };
   }
 
@@ -143,6 +144,29 @@ export class Romance {
     if (!m || !text) return;
     if (m.mem.some((x) => x.kind === "knowledge" && x.text === text)) return;
     this.heart.remember(m, "knowledge", text, { w: 2 });
+  }
+
+  /**
+   * Version 91:手元の返事(Claude を使わないとき、と Claude に渡す気持ちの向き)。
+   * 話しかけた言葉の中身・性格・間柄・気持ち・覚えていること・最近の自分の言葉(くり返さない)から作る
+   */
+  local(key: string, said: string, o: { sire: string; stage: number; topic?: string }): { text: string; expr: LocalExpr; intent: Intent } | null {
+    const m = this.mind(key);
+    const l = this.link(key);
+    if (!m || !l) return null;
+    const g = /^T\d$/.test(key) ? townGirl(key) : undefined;
+    const n = g ? undefined : this.npcOfKey(key);
+    const v = this.heart.all(m, l);
+    const likes = (g?.likes ?? n?.likes ?? []).map((x) => GIFT_LABEL[x].replace(/\(.*\)/, ""));
+    const art = n?.artText ?? ART_LABEL[(g?.art ?? n?.art)!] ?? "";
+    const knows = m.mem.filter((x) => x.kind === "knowledge").map((x) => /「(.+?)」が好き/.exec(x.text)?.[1]).filter((x): x is string => !!x).reverse();
+    const recentHer = m.mem.filter((x) => x.kind === "short" && x.text.startsWith(`${m.name}「`)).slice(-6).map((x) => x.text);
+    const SEASONS = ["春", "夏", "秋", "冬"];
+    return localReply({
+      name: m.name, temper: m.temper, stage: o.stage, sire: o.sire, said, likes, art, job: g?.job ?? n?.title ?? "", origin: g?.origin ?? n?.origin ?? "",
+      slot: this.P.slot, season: Math.max(0, SEASONS.indexOf(this.c.calendar().season)), feel: v, quarrel: m.quarrel, knows, recentHer, topic: o.topic,
+      turn: m.mem.filter((x) => x.kind === "short").length + m.seq,
+    });
   }
 
   /** 相手の返事も短期記憶に残す */

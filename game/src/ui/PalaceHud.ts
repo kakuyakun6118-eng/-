@@ -12,7 +12,8 @@ import { CAST, EXPR_JA, EXPRS } from "../palace2d/cast";
 import { registered, portraitUrl } from "../palace2d/assets";
 import { HaremHud } from "./HaremHud";
 import { TownHud } from "./TownHud";
-import { chatifyChoices, chatReply, sayBox, softEffect, type Turn } from "./chat";
+import { chatifyChoices, chatReply, sayBox, sayInto, softEffect, type Turn } from "./chat";
+import { routineEffect } from "./chatEffect";
 import { FEELS, FEEL_LABEL, romanceView } from "../sim/heart";
 import { personaOf } from "./persona";
 
@@ -340,10 +341,15 @@ export class PalaceHud {
     let effect: string;
     // 一言ごとに、前の「話す」を一度押したのと同じ(同じ日の二度目からは効き目が小さい。前からの決まりのまま)
     const why = P.canDo(n, "talk");
+    let topic: string | undefined;
+    let sick = false;
     if (!why) {
       const r = P.talk(n);
       gist = r.lines.join(" ");
       effect = r.effect;
+      sick = r.lines.some((l) => l.includes("お見舞い"));
+      // 前の「話す」の文は、この人のほうから出す話題として使う(記憶の話があれば、それを)
+      topic = (r.lines[1] ?? r.lines[0])?.replace(/^「|」$/g, "");
     } else {
       gist = `……。(${n.name}は、いまは話せないようだ)`;
       effect = why;
@@ -361,20 +367,33 @@ export class PalaceHud {
       if (extra.length) effect = `${effect}・${extra.join("・")}`;
       if (h.recall) gist = `そういえば……${h.recall.replace(/^.*?、/, "")}ね。覚えておりますよ。`;
     }
+    // Version 91:決まった文ではなく、話しかけた言葉の中身に応じた返事(病の見舞い・季節の思い出は、その返事を優先)
+    let localExpr: Expr | undefined;
+    if (h && !h.recall && !sick) {
+      const loc = R.local(key, said, { sire: persona.sire, stage: n.bond !== "none" ? 4 : n.intimacy >= 30 ? 2 : 0, topic });
+      if (loc) { gist = loc.text; localExpr = loc.expr; }
+    }
     this.openNpc(n.id);
     const log = this.q(".ph-panel .ph-chatlog");
-    const line = this.el("p", "ph-her", `${n.name}「……」`);
+    const line = this.el("p", "ph-her ph-typing", `${n.name}「……」`);
     log?.append(line);
+    if (log) log.scrollTop = log.scrollHeight;
     const ctx = h ? R.context(key, said) : null;
     const mind = ctx ? { feel: ctx.feel, memories: ctx.memories, recent: ctx.recent.slice(0, -1), recall: h?.recall } : undefined;
-    const r = await chatReply(persona, hist.slice(0, -1), said, gist, (t) => (line.textContent = `${n.name}「${word(t)}」`), mind);
+    const r = await chatReply(persona, hist.slice(0, -1), said, gist, (t) => sayInto(line, n.name, word(t)), mind);
+    line.classList.remove("ph-typing");
     if (h) { R.herTurn(key, r.text); if (r.remember) R.aiNote(key, r.remember); }
     const text = word(r.text);
     hist.push({ who: "her", text });
     if (hist.length > 16) hist.splice(0, hist.length - 16);
-    line.textContent = `${n.name}「${text}」`;
+    sayInto(line, n.name, text);
     if (r.byClaude) line.dataset.claude = "1";
-    const ef = this.el("p", "ph-effect", softEffect(effect, romanceView.numbers));
+    const ex = r.expr ?? (r.byClaude ? undefined : localExpr);
+    const img = this.q<HTMLImageElement>(".ph-panel .ph-face");
+    if (img && ex) { img.src = faceSrc(n, ex); img.dataset.expr = ex; }
+    // Version 91:数値を見せないとき、ふだんの小さな変化は、相手の様子の言葉にする
+    const quiet = !romanceView.numbers && routineEffect(effect);
+    const ef = this.el("p", quiet ? "ph-effect ph-mood" : "ph-effect", quiet ? `(${n.name}は${R.looks(key)?.text ?? "穏やかにほほえんでいる"})` : softEffect(effect, romanceView.numbers));
     log?.append(ef);
     if (log) log.scrollTop = log.scrollHeight;
   }

@@ -5,6 +5,8 @@ import { registerForTest, unregisterForTest, registered, portraitUrl, nightPortr
 import { CAST } from "./palace2d/cast";
 import { validateAi, softEffect, styleOf, setChatSampleForTest, chatReply } from "./ui/chat";
 import { FEELS, TEMPER_K, romanceView } from "./sim/heart";
+import { localReply, intentOf, splitAct } from "./sim/converse";
+import { partialReply } from "./ui/chat";
 import { armyOpsRules } from "./sim/strategy";
 import "./ui/style.css";
 import { portraitFor, setPortraitContext } from "./ui/portrait";
@@ -71,7 +73,7 @@ loadPortraitPack().then(() => Game.create(root))
     (window as unknown as { __gokoArmyOps: unknown }).__gokoArmyOps = armyOpsRules;
     (window as unknown as { __gokoPalace2D: unknown }).__gokoPalace2D = { registerForTest, unregisterForTest, registered, portraitUrl, nightPortraitUrl, CAST };
     // 点検用(Version 90):心と記憶・AI の返事の確かめ
-    (window as unknown as { __gokoRomance: unknown }).__gokoRomance = { validateAi, softEffect, styleOf, setChatSampleForTest, chatReply, FEELS, TEMPER_K, romanceView };
+    (window as unknown as { __gokoRomance: unknown }).__gokoRomance = { validateAi, softEffect, styleOf, setChatSampleForTest, chatReply, FEELS, TEMPER_K, romanceView, localReply, intentOf, splitAct, partialReply };
     // Version 72:操作の案内は出さない(地図を広く見せる)。読み込みに失敗したときだけ、理由を出す
     hint.textContent = "";
   })
