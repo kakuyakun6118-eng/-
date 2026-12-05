@@ -1,0 +1,2500 @@
+[
+  {
+    "id": "C001",
+    "name": "蘇 婉清",
+    "kana": "そ えんせい",
+    "age": 31,
+    "birthday": "3-14",
+    "origin": "中華（江南）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "侍女長",
+      "邸宅管理人"
+    ],
+    "room": "侍女長の部屋",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "切れ長の目元に落ち着いた細面の美貌",
+      "hairColor": "黒",
+      "hairStyle": "高く結い上げた髷に翡翠の簪",
+      "eyes": "黒褐色",
+      "skin": "色白",
+      "heightCm": 166,
+      "build": "すらりとした成熟した体つき",
+      "outfit": "侍女長の深緑の長衣と金の帯飾り"
+    },
+    "personal": {
+      "hobby": "帳簿付けと茶の湯",
+      "food": "蓮の実の甘露煮",
+      "favOutfit": "深緑の絹の長衣",
+      "gem": "翡翠",
+      "flower": "白蓮",
+      "dream": "館を誰もが安らげる場所にし続けること",
+      "loveView": "想いは胸に秘めるもの。けれど一度許せば、とても深く甘えてしまう",
+      "secret": "先代の頃から主人公を見守り、密かに慕い続けてきた"
+    },
+    "personality": {
+      "main": "A19",
+      "sub": [
+        "A13",
+        "A07"
+      ],
+      "hidden": "A12",
+      "romantic": "A03",
+      "initiative": 45,
+      "expressiveness": 40,
+      "sociability": 70,
+      "pride": 75,
+      "polyAcceptance": 70
+    },
+    "skills": {
+      "dance": 23,
+      "song": 33,
+      "instrument": 36,
+      "cooking": 35,
+      "culture": 48,
+      "conversation": 56,
+      "hospitality": 42,
+      "housework": 51,
+      "management": 73,
+      "sociability": 46
+    },
+    "emotion": {
+      "affection": 77,
+      "love": 47,
+      "trust": 75,
+      "intimacy": 41,
+      "heartbeat": 54,
+      "jealousy": 28,
+      "loyalty": 64,
+      "happiness": 72,
+      "loneliness": 31,
+      "fatigue": 17,
+      "stress": 15,
+      "selfEsteem": 75,
+      "freedomWish": 20
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、本日のお務めはすべて整えてございます。どうぞ、ご安心してお過ごしくださいませ。"
+  },
+  {
+    "id": "C002",
+    "name": "柳 紅玉",
+    "kana": "りゅう こうぎょく",
+    "age": 24,
+    "birthday": "6-2",
+    "origin": "中華（都）",
+    "legalStatus": "貴族",
+    "jobs": [
+      "専属侍女",
+      "書記"
+    ],
+    "room": "専属侍女の個室・東",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "気品ある瓜実顔、凛とした眉",
+      "hairColor": "艶やかな黒",
+      "hairStyle": "左右に輪を作る双環髷",
+      "eyes": "琥珀色",
+      "skin": "白磁のような肌",
+      "heightCm": 162,
+      "build": "華奢で姿勢の美しい体つき",
+      "outfit": "紅の専属侍女服、金糸の牡丹刺繍"
+    },
+    "personal": {
+      "hobby": "書と古詩",
+      "food": "杏仁豆腐",
+      "favOutfit": "紅の絹に金刺繍",
+      "gem": "紅玉（ルビー）",
+      "flower": "牡丹",
+      "dream": "没落した実家の名誉を、自らの務めで取り戻すこと",
+      "loveView": "軽々しい恋は好まぬが、心を決めた方には生涯を捧げる",
+      "secret": "褒められると夜中に一人で思い出しては頬を染めている"
+    },
+    "personality": {
+      "main": "A06",
+      "sub": [
+        "A27",
+        "A25"
+      ],
+      "hidden": "A04",
+      "romantic": "A09",
+      "initiative": 35,
+      "expressiveness": 30,
+      "sociability": 60,
+      "pride": 85,
+      "polyAcceptance": 45
+    },
+    "skills": {
+      "dance": 22,
+      "song": 21,
+      "instrument": 34,
+      "cooking": 23,
+      "culture": 79,
+      "conversation": 55,
+      "hospitality": 47,
+      "housework": 46,
+      "management": 49,
+      "sociability": 47
+    },
+    "emotion": {
+      "affection": 87,
+      "love": 45,
+      "trust": 67,
+      "intimacy": 46,
+      "heartbeat": 71,
+      "jealousy": 31,
+      "loyalty": 64,
+      "happiness": 75,
+      "loneliness": 28,
+      "fatigue": 14,
+      "stress": 19,
+      "selfEsteem": 85,
+      "freedomWish": 22
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、本日も実にお見事でございました。……いえ、私が申し上げるまでもございませんね。"
+  },
+  {
+    "id": "C003",
+    "name": "シーリーン",
+    "kana": "しーりーん",
+    "age": 23,
+    "birthday": "9-21",
+    "origin": "ペルシア",
+    "legalStatus": "自由民",
+    "jobs": [
+      "専属侍女",
+      "侍宴係"
+    ],
+    "room": "専属侍女の個室・西",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "大きな瞳と長い睫毛、艶のある唇",
+      "hairColor": "濃い栗色",
+      "hairStyle": "腰まで届く波打つ長髪に金の額飾り",
+      "eyes": "翠緑",
+      "skin": "小麦色",
+      "heightCm": 165,
+      "build": "豊満で曲線の美しい体つき",
+      "outfit": "薄紫のペルシア風長衣に金の腰飾り"
+    },
+    "personal": {
+      "hobby": "詩の朗唱と香の調合",
+      "food": "柘榴と蜂蜜菓子",
+      "favOutfit": "透ける紗の重ね衣",
+      "gem": "翠玉（エメラルド）",
+      "flower": "薔薇",
+      "dream": "ご主人様の一番の女として、月夜の庭で詩を交わすこと",
+      "loveView": "恋は駆け引きこそ甘美。けれど本気になったら誰にも譲れない",
+      "secret": "強気に見せて、本当は拒まれることを何より恐れている"
+    },
+    "personality": {
+      "main": "A05",
+      "sub": [
+        "A15",
+        "A26"
+      ],
+      "hidden": "A29",
+      "romantic": "A11",
+      "initiative": 80,
+      "expressiveness": 75,
+      "sociability": 80,
+      "pride": 70,
+      "polyAcceptance": 30
+    },
+    "skills": {
+      "dance": 25,
+      "song": 38,
+      "instrument": 35,
+      "cooking": 26,
+      "culture": 39,
+      "conversation": 80,
+      "hospitality": 90,
+      "housework": 38,
+      "management": 40,
+      "sociability": 67
+    },
+    "emotion": {
+      "affection": 77,
+      "love": 56,
+      "trust": 75,
+      "intimacy": 54,
+      "heartbeat": 49,
+      "jealousy": 34,
+      "loyalty": 65,
+      "happiness": 77,
+      "loneliness": 31,
+      "fatigue": 10,
+      "stress": 28,
+      "selfEsteem": 70,
+      "freedomWish": 25
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、今宵は月が美しゅうございます。よろしければ、二人きりで眺めとうございます。"
+  },
+  {
+    "id": "C004",
+    "name": "尹 素娥",
+    "kana": "ゆん そあ",
+    "age": 22,
+    "birthday": "4-8",
+    "origin": "朝鮮半島（高麗）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "専属侍女",
+      "衣装係"
+    ],
+    "room": "専属侍女の個室・南",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "柔らかな丸顔に小さな口元",
+      "hairColor": "黒",
+      "hairStyle": "長い三つ編みを後ろで一つにまとめ赤い紐",
+      "eyes": "黒",
+      "skin": "透き通る色白",
+      "heightCm": 158,
+      "build": "小柄でしなやか",
+      "outfit": "淡い桃色の上衣と藍の裳（チマ）"
+    },
+    "personal": {
+      "hobby": "刺繍と衣装の繕い",
+      "food": "薬菓（ヤックァ）",
+      "favOutfit": "淡い桃色の高麗風衣装",
+      "gem": "真珠",
+      "flower": "桔梗",
+      "dream": "ご主人様のお召し物をすべて自分の手で仕立てること",
+      "loveView": "控えめに尽くすつもりが、恋人になると驚くほど積極的になる",
+      "secret": "主人公の衣を繕う際、こっそり香を焚き染めている"
+    },
+    "personality": {
+      "main": "A02",
+      "sub": [
+        "A20",
+        "A04"
+      ],
+      "hidden": "A14",
+      "romantic": "A21",
+      "initiative": 40,
+      "expressiveness": 50,
+      "sociability": 55,
+      "pride": 55,
+      "polyAcceptance": 60
+    },
+    "skills": {
+      "dance": 39,
+      "song": 36,
+      "instrument": 21,
+      "cooking": 27,
+      "culture": 40,
+      "conversation": 59,
+      "hospitality": 53,
+      "housework": 66,
+      "management": 33,
+      "sociability": 39
+    },
+    "emotion": {
+      "affection": 78,
+      "love": 53,
+      "trust": 79,
+      "intimacy": 46,
+      "heartbeat": 55,
+      "jealousy": 23,
+      "loyalty": 75,
+      "happiness": 75,
+      "loneliness": 31,
+      "fatigue": 11,
+      "stress": 29,
+      "selfEsteem": 55,
+      "freedomWish": 18
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、お召し物の綻びを直しておきました。……お気づきにならなくとも、それで十分でございます。"
+  },
+  {
+    "id": "C005",
+    "name": "橘 小夜",
+    "kana": "たちばな さよ",
+    "age": 20,
+    "birthday": "11-3",
+    "origin": "日本（倭）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "一般侍女",
+      "給仕係"
+    ],
+    "room": "一般侍女居住棟・一号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "ぱっちりした目に愛嬌のある笑顔",
+      "hairColor": "黒",
+      "hairStyle": "肩で切り揃えた髪に橘の花飾り",
+      "eyes": "焦茶",
+      "skin": "健康的な色白",
+      "heightCm": 154,
+      "build": "小柄で元気な体つき",
+      "outfit": "橘色の小袖風侍女服"
+    },
+    "personal": {
+      "hobby": "花の世話と歌",
+      "food": "餅菓子",
+      "favOutfit": "橘色の小袖",
+      "gem": "珊瑚",
+      "flower": "橘の花",
+      "dream": "遠い故郷の海を、いつかご主人様にお見せすること",
+      "loveView": "物語のような恋に憧れている",
+      "secret": "恋文の書き方を密かに練習している"
+    },
+    "personality": {
+      "main": "A08",
+      "sub": [
+        "A17",
+        "A30"
+      ],
+      "hidden": "A18",
+      "romantic": "A03",
+      "initiative": 70,
+      "expressiveness": 85,
+      "sociability": 80,
+      "pride": 50,
+      "polyAcceptance": 65
+    },
+    "skills": {
+      "dance": 31,
+      "song": 32,
+      "instrument": 30,
+      "cooking": 29,
+      "culture": 38,
+      "conversation": 70,
+      "hospitality": 71,
+      "housework": 64,
+      "management": 32,
+      "sociability": 57
+    },
+    "emotion": {
+      "affection": 82,
+      "love": 51,
+      "trust": 73,
+      "intimacy": 45,
+      "heartbeat": 47,
+      "jealousy": 30,
+      "loyalty": 72,
+      "happiness": 67,
+      "loneliness": 27,
+      "fatigue": 23,
+      "stress": 20,
+      "selfEsteem": 50,
+      "freedomWish": 27
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "まあ、ご主人様！ お帰りを心よりお待ち申し上げておりました。"
+  },
+  {
+    "id": "C006",
+    "name": "アイグル",
+    "kana": "あいぐる",
+    "age": 21,
+    "birthday": "7-30",
+    "origin": "草原地帯",
+    "legalStatus": "自由民",
+    "jobs": [
+      "一般侍女",
+      "庭園係"
+    ],
+    "room": "一般侍女居住棟・二号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "日に焼けた頬、意志の強い目元",
+      "hairColor": "濃茶",
+      "hairStyle": "細い三つ編みを幾本も垂らす",
+      "eyes": "淡い茶",
+      "skin": "日焼けした小麦色",
+      "heightCm": 168,
+      "build": "引き締まった健康的な体つき",
+      "outfit": "青の騎馬風侍女服と銀の耳飾り"
+    },
+    "personal": {
+      "hobby": "乗馬と弓",
+      "food": "羊肉の串焼き",
+      "favOutfit": "動きやすい騎馬服",
+      "gem": "トルコ石",
+      "flower": "野の芥子",
+      "dream": "ご主人様と草原を馬で駆けること",
+      "loveView": "好きなら好きと申し上げる。でも恋人になったら一途に一人だけを想う",
+      "secret": "夜、館の屋根に登って星を見ながら故郷を恋しがっている"
+    },
+    "personality": {
+      "main": "A24",
+      "sub": [
+        "A23",
+        "A28"
+      ],
+      "hidden": "A12",
+      "romantic": "A09",
+      "initiative": 85,
+      "expressiveness": 80,
+      "sociability": 65,
+      "pride": 70,
+      "polyAcceptance": 40
+    },
+    "skills": {
+      "dance": 24,
+      "song": 32,
+      "instrument": 34,
+      "cooking": 40,
+      "culture": 32,
+      "conversation": 65,
+      "hospitality": 48,
+      "housework": 75,
+      "management": 21,
+      "sociability": 47
+    },
+    "emotion": {
+      "affection": 82,
+      "love": 54,
+      "trust": 61,
+      "intimacy": 52,
+      "heartbeat": 64,
+      "jealousy": 29,
+      "loyalty": 67,
+      "happiness": 79,
+      "loneliness": 23,
+      "fatigue": 21,
+      "stress": 24,
+      "selfEsteem": 70,
+      "freedomWish": 17
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、お許しいただけるなら、明朝の遠乗りにお供させていただけませんでしょうか。"
+  },
+  {
+    "id": "C007",
+    "name": "林 杏",
+    "kana": "りん きょう",
+    "age": 19,
+    "birthday": "2-19",
+    "origin": "中華（蜀）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "一般侍女",
+      "清掃係"
+    ],
+    "room": "一般侍女居住棟・三号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "あどけなさの残る小顔、垂れ目",
+      "hairColor": "茶がかった黒",
+      "hairStyle": "両側で小さくまとめたお団子",
+      "eyes": "淡褐色",
+      "skin": "色白",
+      "heightCm": 152,
+      "build": "細身で小柄",
+      "outfit": "萌黄の一般侍女服"
+    },
+    "personal": {
+      "hobby": "掃除と書物の拾い読み",
+      "food": "杏の砂糖漬け",
+      "favOutfit": "萌黄色の質素な衣",
+      "gem": "琥珀",
+      "flower": "杏の花",
+      "dream": "字を覚えて、いつか書庫の本をすべて読むこと",
+      "loveView": "自分などが想ってよいのか分からない",
+      "secret": "書斎を掃除するたび、少しずつ本を読み進めている"
+    },
+    "personality": {
+      "main": "A01",
+      "sub": [
+        "A29",
+        "A25"
+      ],
+      "hidden": "A26",
+      "romantic": "A12",
+      "initiative": 20,
+      "expressiveness": 35,
+      "sociability": 35,
+      "pride": 30,
+      "polyAcceptance": 70
+    },
+    "skills": {
+      "dance": 38,
+      "song": 23,
+      "instrument": 30,
+      "cooking": 23,
+      "culture": 40,
+      "conversation": 40,
+      "hospitality": 44,
+      "housework": 98,
+      "management": 33,
+      "sociability": 35
+    },
+    "emotion": {
+      "affection": 78,
+      "love": 60,
+      "trust": 56,
+      "intimacy": 44,
+      "heartbeat": 57,
+      "jealousy": 26,
+      "loyalty": 74,
+      "happiness": 60,
+      "loneliness": 37,
+      "fatigue": 26,
+      "stress": 26,
+      "selfEsteem": 30,
+      "freedomWish": 26
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "か、かしこまりました、ご主人様。私にできることでございましたら、喜んでお手伝いいたします。"
+  },
+  {
+    "id": "C008",
+    "name": "ミラナ",
+    "kana": "みらな",
+    "age": 25,
+    "birthday": "12-24",
+    "origin": "東ヨーロッパ（ルーシ）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "一般侍女",
+      "財産管理係"
+    ],
+    "room": "一般侍女居住棟・四号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "彫りの深い端正な顔立ち",
+      "hairColor": "白金に近い淡い金",
+      "hairStyle": "低い位置で編み込んだ一本の太い三つ編み",
+      "eyes": "氷のような薄青",
+      "skin": "雪のように白い",
+      "heightCm": 172,
+      "build": "背が高くすらりとした体つき",
+      "outfit": "灰青の侍女服に銀の留め具"
+    },
+    "personal": {
+      "hobby": "算術と盤上遊戯",
+      "food": "蜂蜜入りの黒パン",
+      "favOutfit": "灰青の毛織の上衣",
+      "gem": "藍玉（アクアマリン）",
+      "flower": "矢車菊",
+      "dream": "館の財を守り、ご主人様に頼られる存在になること",
+      "loveView": "感情は数字のように割り切れぬので苦手。だからこそ一度抱いた想いは強い",
+      "secret": "冷静を装っているが、主人公が他の女性と話すと帳簿の計算を間違える"
+    },
+    "personality": {
+      "main": "A07",
+      "sub": [
+        "A16",
+        "A19"
+      ],
+      "hidden": "A03",
+      "romantic": "A10",
+      "initiative": 35,
+      "expressiveness": 25,
+      "sociability": 40,
+      "pride": 75,
+      "polyAcceptance": 35
+    },
+    "skills": {
+      "dance": 31,
+      "song": 24,
+      "instrument": 35,
+      "cooking": 25,
+      "culture": 41,
+      "conversation": 39,
+      "hospitality": 40,
+      "housework": 56,
+      "management": 67,
+      "sociability": 36
+    },
+    "emotion": {
+      "affection": 74,
+      "love": 60,
+      "trust": 75,
+      "intimacy": 35,
+      "heartbeat": 57,
+      "jealousy": 39,
+      "loyalty": 68,
+      "happiness": 68,
+      "loneliness": 34,
+      "fatigue": 21,
+      "stress": 22,
+      "selfEsteem": 75,
+      "freedomWish": 29
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、僭越ながら、今月の宴の費用について私の考えを申し上げてもよろしいでしょうか。"
+  },
+  {
+    "id": "C009",
+    "name": "ナスリン",
+    "kana": "なすりん",
+    "age": 22,
+    "birthday": "5-5",
+    "origin": "ペルシア",
+    "legalStatus": "自由民",
+    "jobs": [
+      "踊り子"
+    ],
+    "room": "踊り子居住棟・一号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "華やかな目鼻立ち、くっきりした眉",
+      "hairColor": "黒",
+      "hairStyle": "豊かな巻き髪に金鎖の髪飾り",
+      "eyes": "琥珀",
+      "skin": "褐色がかった小麦色",
+      "heightCm": 164,
+      "build": "舞で鍛えたしなやかで豊かな体つき",
+      "outfit": "紅と金の舞衣、腰に鈴飾り"
+    },
+    "personal": {
+      "hobby": "舞踊と装身具集め",
+      "food": "ピスタチオ菓子",
+      "favOutfit": "鈴のついた紅の舞衣",
+      "gem": "金",
+      "flower": "茉莉花（ジャスミン）",
+      "dream": "館一番の舞姫として、ご主人様の心を奪い続けること",
+      "loveView": "恋は自分から掴みにいくもの。けれど胸の奥では、ただ一人に選ばれたいと願う純情もある",
+      "secret": "舞の後で一人泣くことがある"
+    },
+    "personality": {
+      "main": "A21",
+      "sub": [
+        "A05",
+        "A17"
+      ],
+      "hidden": "A09",
+      "romantic": "A10",
+      "initiative": 90,
+      "expressiveness": 85,
+      "sociability": 85,
+      "pride": 75,
+      "polyAcceptance": 35
+    },
+    "skills": {
+      "dance": 65,
+      "song": 37,
+      "instrument": 27,
+      "cooking": 23,
+      "culture": 37,
+      "conversation": 66,
+      "hospitality": 22,
+      "housework": 38,
+      "management": 31,
+      "sociability": 60
+    },
+    "emotion": {
+      "affection": 83,
+      "love": 49,
+      "trust": 76,
+      "intimacy": 45,
+      "heartbeat": 53,
+      "jealousy": 38,
+      "loyalty": 82,
+      "happiness": 65,
+      "loneliness": 37,
+      "fatigue": 28,
+      "stress": 28,
+      "selfEsteem": 75,
+      "freedomWish": 21
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様、今宵の舞はご主人様お一人のために。どうか最後までご覧くださいませ。"
+  },
+  {
+    "id": "C010",
+    "name": "プリヤ",
+    "kana": "ぷりや",
+    "age": 23,
+    "birthday": "10-17",
+    "origin": "インド（天竺）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "踊り子",
+      "楽師"
+    ],
+    "room": "踊り子居住棟・二号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "大きな黒い瞳と長い睫毛、額に朱の飾り",
+      "hairColor": "漆黒",
+      "hairStyle": "長い一本の三つ編みに茉莉花を編み込む",
+      "eyes": "黒",
+      "skin": "褐色",
+      "heightCm": 160,
+      "build": "均整の取れた優美な体つき",
+      "outfit": "孔雀色の絹の舞衣と金の足輪"
+    },
+    "personal": {
+      "hobby": "古典舞踊とヴィーナ演奏",
+      "food": "甘い乳粥",
+      "favOutfit": "金縁の鮮やかな絹衣",
+      "gem": "藍玉（サファイア）",
+      "flower": "蓮",
+      "dream": "物語に語られるような永遠の恋をすること",
+      "loveView": "恋は神々への舞のように捧げるもの",
+      "secret": "技量で他の踊り子に負けると、夜通し練習している"
+    },
+    "personality": {
+      "main": "A27",
+      "sub": [
+        "A18",
+        "A20"
+      ],
+      "hidden": "A28",
+      "romantic": "A05",
+      "initiative": 55,
+      "expressiveness": 60,
+      "sociability": 70,
+      "pride": 70,
+      "polyAcceptance": 60
+    },
+    "skills": {
+      "dance": 64,
+      "song": 65,
+      "instrument": 74,
+      "cooking": 28,
+      "culture": 43,
+      "conversation": 60,
+      "hospitality": 24,
+      "housework": 31,
+      "management": 28,
+      "sociability": 61
+    },
+    "emotion": {
+      "affection": 72,
+      "love": 47,
+      "trust": 77,
+      "intimacy": 45,
+      "heartbeat": 69,
+      "jealousy": 22,
+      "loyalty": 61,
+      "happiness": 64,
+      "loneliness": 25,
+      "fatigue": 10,
+      "stress": 28,
+      "selfEsteem": 70,
+      "freedomWish": 13
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "ご主人様と眺める月は、どのような宝石よりも美しく感じられます。"
+  },
+  {
+    "id": "C011",
+    "name": "グルナラ",
+    "kana": "ぐるなら",
+    "age": 20,
+    "birthday": "8-11",
+    "origin": "中央アジア（ソグド）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "踊り子"
+    ],
+    "room": "踊り子居住棟・三号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "くるくる変わる表情、そばかす",
+      "hairColor": "赤みがかった栗色",
+      "hairStyle": "高い位置の二つ結びに色布",
+      "eyes": "榛色",
+      "skin": "明るい色白",
+      "heightCm": 159,
+      "build": "小柄で軽やかな体つき",
+      "outfit": "黄と橙の胡旋舞の衣"
+    },
+    "personal": {
+      "hobby": "胡旋舞と市場めぐり",
+      "food": "干し葡萄とナン",
+      "favOutfit": "色とりどりの胡服",
+      "gem": "瑪瑙",
+      "flower": "向日葵",
+      "dream": "ご主人様と一緒に西の果ての都まで旅すること",
+      "loveView": "恋も舞も楽しまなくちゃ損。……でも二人きりになると急に照れてしまう",
+      "secret": "大胆に振る舞うが、実は手を握られただけで真っ赤になる"
+    },
+    "personality": {
+      "main": "A08",
+      "sub": [
+        "A26",
+        "A23"
+      ],
+      "hidden": "A04",
+      "romantic": "A03",
+      "initiative": 80,
+      "expressiveness": 80,
+      "sociability": 90,
+      "pride": 55,
+      "polyAcceptance": 75
+    },
+    "skills": {
+      "dance": 70,
+      "song": 41,
+      "instrument": 27,
+      "cooking": 20,
+      "culture": 25,
+      "conversation": 64,
+      "hospitality": 27,
+      "housework": 26,
+      "management": 38,
+      "sociability": 63
+    },
+    "emotion": {
+      "affection": 82,
+      "love": 48,
+      "trust": 60,
+      "intimacy": 48,
+      "heartbeat": 47,
+      "jealousy": 25,
+      "loyalty": 76,
+      "happiness": 65,
+      "loneliness": 40,
+      "fatigue": 23,
+      "stress": 19,
+      "selfEsteem": 55,
+      "freedomWish": 26
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "まあ、ご主人様！ 今日の市場で、それはそれは珍しい鳥を見かけたのでございます！"
+  },
+  {
+    "id": "C012",
+    "name": "胡 月娘",
+    "kana": "こ げつじょう",
+    "age": 24,
+    "birthday": "1-15",
+    "origin": "西域（亀茲）",
+    "legalStatus": "自由民",
+    "jobs": [
+      "踊り子",
+      "楽師"
+    ],
+    "room": "踊り子居住棟・四号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": null,
+    "appearance": {
+      "face": "神秘的な伏し目、細く通った鼻筋",
+      "hairColor": "銀がかった灰黒",
+      "hairStyle": "顔の片側を覆う長い前髪と後ろ髪に銀鈴",
+      "eyes": "灰紫",
+      "skin": "白",
+      "heightCm": 167,
+      "build": "細く長い手足のしなやかな体つき",
+      "outfit": "銀と藍の薄衣、手首に鈴"
+    },
+    "personal": {
+      "hobby": "月下の独舞と琵琶",
+      "food": "冷やした瓜",
+      "favOutfit": "銀糸の薄衣",
+      "gem": "月長石",
+      "flower": "月下美人",
+      "dream": "口にはしない",
+      "loveView": "言葉よりも舞で伝える。想いが通じたなら、もう迷わない",
+      "secret": "実は人をからかうのが好き。親しくなると時折いたずらを仕掛ける"
+    },
+    "personality": {
+      "main": "A16",
+      "sub": [
+        "A27",
+        "A29"
+      ],
+      "hidden": "A15",
+      "romantic": "A21",
+      "initiative": 30,
+      "expressiveness": 20,
+      "sociability": 30,
+      "pride": 65,
+      "polyAcceptance": 65
+    },
+    "skills": {
+      "dance": 69,
+      "song": 70,
+      "instrument": 60,
+      "cooking": 28,
+      "culture": 40,
+      "conversation": 37,
+      "hospitality": 31,
+      "housework": 38,
+      "management": 36,
+      "sociability": 34
+    },
+    "emotion": {
+      "affection": 86,
+      "love": 42,
+      "trust": 75,
+      "intimacy": 41,
+      "heartbeat": 48,
+      "jealousy": 24,
+      "loyalty": 80,
+      "happiness": 74,
+      "loneliness": 29,
+      "fatigue": 19,
+      "stress": 29,
+      "selfEsteem": 65,
+      "freedomWish": 10
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": false
+    },
+    "sampleLine": "……ご主人様。お会いできまして、嬉しゅうございます。"
+  },
+  {
+    "id": "C013",
+    "name": "タマル",
+    "kana": "たまる",
+    "age": 22,
+    "birthday": "4-27",
+    "origin": "コーカサス",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "楽師"
+    ],
+    "room": "使用人居住棟・一号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "銀製"
+    },
+    "appearance": {
+      "face": "大きな黒瞳、意志の強い鼻梁",
+      "hairColor": "黒",
+      "hairStyle": "長い黒髪を額布でまとめる",
+      "eyes": "黒",
+      "skin": "白",
+      "heightCm": 165,
+      "build": "すらりとした体つき",
+      "outfit": "黒地に銀刺繍の楽師服"
+    },
+    "personal": {
+      "hobby": "竪琴と故郷の歌",
+      "food": "胡桃の蜜菓子",
+      "favOutfit": "黒地に銀刺繍の衣",
+      "gem": "柘榴石（ガーネット）",
+      "flower": "野ばら",
+      "dream": "自由の身になり、故郷の山の歌を書き残すこと",
+      "loveView": "恋は自由な心でするもの。だからこそ今は胸にしまっている",
+      "secret": "主人公のために作った曲がある"
+    },
+    "personality": {
+      "main": "A18",
+      "sub": [
+        "A29",
+        "A09"
+      ],
+      "hidden": "A14",
+      "romantic": "A12",
+      "initiative": 40,
+      "expressiveness": 65,
+      "sociability": 45,
+      "pride": 60,
+      "polyAcceptance": 45
+    },
+    "skills": {
+      "dance": 38,
+      "song": 47,
+      "instrument": 70,
+      "cooking": 26,
+      "culture": 40,
+      "conversation": 57,
+      "hospitality": 34,
+      "housework": 22,
+      "management": 37,
+      "sociability": 37
+    },
+    "emotion": {
+      "affection": 76,
+      "love": 37,
+      "trust": 64,
+      "intimacy": 47,
+      "heartbeat": 68,
+      "jealousy": 27,
+      "loyalty": 60,
+      "happiness": 63,
+      "loneliness": 25,
+      "fatigue": 11,
+      "stress": 45,
+      "selfEsteem": 60,
+      "freedomWish": 89
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、新しい曲を一つ覚えました。お耳汚しでなければ、お聴きいただけませんでしょうか。"
+  },
+  {
+    "id": "C014",
+    "name": "ナルギス",
+    "kana": "なるぎす",
+    "age": 20,
+    "birthday": "3-21",
+    "origin": "ペルシア",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "給仕係"
+    ],
+    "room": "使用人居住棟・二号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "優しい垂れ目、ふっくらした頬",
+      "hairColor": "焦茶",
+      "hairStyle": "緩く編んだ横流しの三つ編み",
+      "eyes": "茶",
+      "skin": "小麦色",
+      "heightCm": 157,
+      "build": "柔らかく丸みのある体つき",
+      "outfit": "水仙色の給仕服"
+    },
+    "personal": {
+      "hobby": "給仕と花摘み",
+      "food": "薔薇水の菓子",
+      "favOutfit": "水仙色の素朴な衣",
+      "gem": "紅玉髄（カーネリアン）",
+      "flower": "水仙",
+      "dream": "いつか自分の名で小さな菓子店を開くこと",
+      "loveView": "受け身に見えて、いざとなると自分から想いを伝える勇気がある",
+      "secret": "主人公の好きな茶の淹れ方を誰よりも研究している"
+    },
+    "personality": {
+      "main": "A01",
+      "sub": [
+        "A20",
+        "A04"
+      ],
+      "hidden": "A21",
+      "romantic": "A03",
+      "initiative": 25,
+      "expressiveness": 45,
+      "sociability": 40,
+      "pride": 35,
+      "polyAcceptance": 70
+    },
+    "skills": {
+      "dance": 26,
+      "song": 39,
+      "instrument": 35,
+      "cooking": 39,
+      "culture": 35,
+      "conversation": 46,
+      "hospitality": 59,
+      "housework": 49,
+      "management": 25,
+      "sociability": 36
+    },
+    "emotion": {
+      "affection": 71,
+      "love": 42,
+      "trust": 64,
+      "intimacy": 46,
+      "heartbeat": 55,
+      "jealousy": 25,
+      "loyalty": 69,
+      "happiness": 55,
+      "loneliness": 33,
+      "fatigue": 19,
+      "stress": 40,
+      "selfEsteem": 35,
+      "freedomWish": 60
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、お茶をお持ちいたしました。……お熱うございますので、お気をつけくださいませ。"
+  },
+  {
+    "id": "C015",
+    "name": "ソロンゴ",
+    "kana": "そろんご",
+    "age": 23,
+    "birthday": "6-29",
+    "origin": "草原地帯",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "馬屋係"
+    ],
+    "room": "使用人居住棟・三号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "鋭い一重の目元、引き締まった顎",
+      "hairColor": "黒",
+      "hairStyle": "高く一つに束ねた長髪",
+      "eyes": "黒褐色",
+      "skin": "日焼けした肌",
+      "heightCm": 170,
+      "build": "背が高く鍛えられた体つき",
+      "outfit": "藍の騎馬服"
+    },
+    "personal": {
+      "hobby": "馬の世話と鷹",
+      "food": "馬乳酒と干し肉",
+      "favOutfit": "動きやすい騎馬服",
+      "gem": "珊瑚",
+      "flower": "エーデルワイス",
+      "dream": "自由の身となり、自分の馬で草原へ帰ること……だったが、今は迷っている",
+      "loveView": "強い方を好むが、それ以上に誠実な方を好む",
+      "secret": "褒められると耳まで赤くなる"
+    },
+    "personality": {
+      "main": "A14",
+      "sub": [
+        "A24",
+        "A19"
+      ],
+      "hidden": "A04",
+      "romantic": "A09",
+      "initiative": 70,
+      "expressiveness": 60,
+      "sociability": 45,
+      "pride": 80,
+      "polyAcceptance": 40
+    },
+    "skills": {
+      "dance": 35,
+      "song": 28,
+      "instrument": 39,
+      "cooking": 26,
+      "culture": 22,
+      "conversation": 51,
+      "hospitality": 25,
+      "housework": 37,
+      "management": 24,
+      "sociability": 39
+    },
+    "emotion": {
+      "affection": 75,
+      "love": 38,
+      "trust": 76,
+      "intimacy": 48,
+      "heartbeat": 48,
+      "jealousy": 36,
+      "loyalty": 79,
+      "happiness": 54,
+      "loneliness": 41,
+      "fatigue": 25,
+      "stress": 36,
+      "selfEsteem": 80,
+      "freedomWish": 69
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "恐れながら申し上げます、ご主人様。あの馬にはまだ鞍を置かれませぬよう。私が慣らしてからにいたしとう存じます。"
+  },
+  {
+    "id": "C016",
+    "name": "申 恵蓮",
+    "kana": "しん へりょん",
+    "age": 21,
+    "birthday": "9-9",
+    "origin": "朝鮮半島（高麗）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "衣装係"
+    ],
+    "room": "使用人居住棟・四号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "涼やかな目元、細い顎",
+      "hairColor": "黒",
+      "hairStyle": "低い位置の髷に木の簪",
+      "eyes": "黒",
+      "skin": "色白",
+      "heightCm": 161,
+      "build": "細身",
+      "outfit": "藍染めの衣装係服"
+    },
+    "personal": {
+      "hobby": "染め物と帳面付け",
+      "food": "冷麺",
+      "favOutfit": "藍染めの衣",
+      "gem": "翡翠",
+      "flower": "木槿（むくげ）",
+      "dream": "自分の染めた布で婚礼衣装を仕立てること",
+      "loveView": "真面目すぎて恋を務めと混同しがちだが、ふとした瞬間に大胆になる",
+      "secret": "主人公の衣装の寸法を全て暗記している"
+    },
+    "personality": {
+      "main": "A25",
+      "sub": [
+        "A01",
+        "A29"
+      ],
+      "hidden": "A23",
+      "romantic": "A02",
+      "initiative": 35,
+      "expressiveness": 30,
+      "sociability": 40,
+      "pride": 50,
+      "polyAcceptance": 55
+    },
+    "skills": {
+      "dance": 28,
+      "song": 30,
+      "instrument": 38,
+      "cooking": 27,
+      "culture": 35,
+      "conversation": 41,
+      "hospitality": 36,
+      "housework": 48,
+      "management": 31,
+      "sociability": 36
+    },
+    "emotion": {
+      "affection": 73,
+      "love": 40,
+      "trust": 67,
+      "intimacy": 48,
+      "heartbeat": 50,
+      "jealousy": 31,
+      "loyalty": 61,
+      "happiness": 57,
+      "loneliness": 30,
+      "fatigue": 13,
+      "stress": 30,
+      "selfEsteem": 50,
+      "freedomWish": 82
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、明日のお召し物は三通りご用意いたしました。お好みをお聞かせくださいませ。"
+  },
+  {
+    "id": "C017",
+    "name": "千鶴",
+    "kana": "ちづる",
+    "age": 24,
+    "birthday": "1-1",
+    "origin": "日本（倭）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "料理係"
+    ],
+    "room": "使用人居住棟・五号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "銀製"
+    },
+    "appearance": {
+      "face": "柔和な微笑みの似合う顔",
+      "hairColor": "黒",
+      "hairStyle": "後ろで一つにまとめ手拭いを巻く",
+      "eyes": "焦茶",
+      "skin": "色白",
+      "heightCm": 160,
+      "build": "女性らしい柔らかな体つき",
+      "outfit": "藤色の料理係服と白い前掛け"
+    },
+    "personal": {
+      "hobby": "料理と味噌作り",
+      "food": "焼き魚と白飯",
+      "favOutfit": "藤色の小袖",
+      "gem": "真珠",
+      "flower": "藤",
+      "dream": "ご主人様の毎日の膳を、生涯整え続けること",
+      "loveView": "世話を焼くのが愛情表現。恋人になると世話を焼かれたがる",
+      "secret": "他の女性が主人公に料理を出すと、少しだけ妬く"
+    },
+    "personality": {
+      "main": "A13",
+      "sub": [
+        "A20",
+        "A19"
+      ],
+      "hidden": "A10",
+      "romantic": "A03",
+      "initiative": 50,
+      "expressiveness": 55,
+      "sociability": 65,
+      "pride": 55,
+      "polyAcceptance": 50
+    },
+    "skills": {
+      "dance": 28,
+      "song": 36,
+      "instrument": 21,
+      "cooking": 67,
+      "culture": 36,
+      "conversation": 58,
+      "hospitality": 22,
+      "housework": 39,
+      "management": 27,
+      "sociability": 47
+    },
+    "emotion": {
+      "affection": 87,
+      "love": 43,
+      "trust": 68,
+      "intimacy": 39,
+      "heartbeat": 63,
+      "jealousy": 34,
+      "loyalty": 72,
+      "happiness": 55,
+      "loneliness": 39,
+      "fatigue": 12,
+      "stress": 30,
+      "selfEsteem": 55,
+      "freedomWish": 79
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、少々お疲れのご様子でございますね。今宵は滋養のある汁物をお作りいたしましょう。"
+  },
+  {
+    "id": "C018",
+    "name": "アナスタシヤ",
+    "kana": "あなすたしや",
+    "age": 25,
+    "birthday": "11-28",
+    "origin": "東ヨーロッパ（キエフ）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "書記"
+    ],
+    "room": "使用人居住棟・六号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "銀製"
+    },
+    "appearance": {
+      "face": "理知的な細面、細い眼鏡のような鋭い眼差し",
+      "hairColor": "蜂蜜色の金",
+      "hairStyle": "肩までの波打つ髪を後ろで留める",
+      "eyes": "灰緑",
+      "skin": "白",
+      "heightCm": 169,
+      "build": "すらりとした体つき",
+      "outfit": "深紅の書記服と羽根ペン"
+    },
+    "personal": {
+      "hobby": "読書と翻訳",
+      "food": "ボルシチ",
+      "favOutfit": "深紅のビザンツ風衣",
+      "gem": "紫水晶",
+      "flower": "百合",
+      "dream": "五つの言葉で書かれた書物を、自らの手で訳すこと",
+      "loveView": "理屈では説明できない感情に戸惑う。恋をすると驚くほど照れ屋になる",
+      "secret": "かつて高貴な家の娘だった"
+    },
+    "personality": {
+      "main": "A07",
+      "sub": [
+        "A06",
+        "A28"
+      ],
+      "hidden": "A12",
+      "romantic": "A04",
+      "initiative": 40,
+      "expressiveness": 35,
+      "sociability": 50,
+      "pride": 85,
+      "polyAcceptance": 45
+    },
+    "skills": {
+      "dance": 37,
+      "song": 30,
+      "instrument": 40,
+      "cooking": 21,
+      "culture": 58,
+      "conversation": 48,
+      "hospitality": 37,
+      "housework": 26,
+      "management": 40,
+      "sociability": 42
+    },
+    "emotion": {
+      "affection": 80,
+      "love": 54,
+      "trust": 65,
+      "intimacy": 35,
+      "heartbeat": 74,
+      "jealousy": 29,
+      "loyalty": 77,
+      "happiness": 50,
+      "loneliness": 28,
+      "fatigue": 25,
+      "stress": 32,
+      "selfEsteem": 85,
+      "freedomWish": 86
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、ご依頼の書簡の翻訳が整いました。……念のため、三度見直しております。"
+  },
+  {
+    "id": "C019",
+    "name": "ラクシュミ",
+    "kana": "らくしゅみ",
+    "age": 26,
+    "birthday": "10-24",
+    "origin": "インド（天竺）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "浴殿係"
+    ],
+    "room": "使用人居住棟・七号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "金細工"
+    },
+    "appearance": {
+      "face": "ふくよかな唇と穏やかな眼差し",
+      "hairColor": "黒",
+      "hairStyle": "豊かな長髪を緩く一つに",
+      "eyes": "黒",
+      "skin": "褐色",
+      "heightCm": 163,
+      "build": "豊満でたおやかな体つき",
+      "outfit": "白と金の浴殿係の衣"
+    },
+    "personal": {
+      "hobby": "香油作りと花の調合",
+      "food": "ココナッツ菓子",
+      "favOutfit": "金縁の白い薄衣",
+      "gem": "黄玉（トパーズ）",
+      "flower": "茉莉花",
+      "dream": "自分の調合した香油の店を持つこと",
+      "loveView": "愛は惜しみなく与えるもの",
+      "secret": "人の心の痛みに敏感すぎて、他人の悲しみで眠れなくなる"
+    },
+    "personality": {
+      "main": "A13",
+      "sub": [
+        "A27",
+        "A05"
+      ],
+      "hidden": "A29",
+      "romantic": "A21",
+      "initiative": 60,
+      "expressiveness": 60,
+      "sociability": 70,
+      "pride": 60,
+      "polyAcceptance": 75
+    },
+    "skills": {
+      "dance": 25,
+      "song": 38,
+      "instrument": 38,
+      "cooking": 23,
+      "culture": 34,
+      "conversation": 61,
+      "hospitality": 50,
+      "housework": 43,
+      "management": 26,
+      "sociability": 45
+    },
+    "emotion": {
+      "affection": 71,
+      "love": 52,
+      "trust": 69,
+      "intimacy": 47,
+      "heartbeat": 46,
+      "jealousy": 25,
+      "loyalty": 69,
+      "happiness": 62,
+      "loneliness": 35,
+      "fatigue": 26,
+      "stress": 27,
+      "selfEsteem": 60,
+      "freedomWish": 84
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、湯殿の支度が整っております。今宵は茉莉花の香りをご用意いたしました。"
+  },
+  {
+    "id": "C020",
+    "name": "ファリダ",
+    "kana": "ふぁりだ",
+    "age": 19,
+    "birthday": "7-7",
+    "origin": "架空地域（砂海の国ザフラ）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "清掃係"
+    ],
+    "room": "使用人居住棟・八号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "大きなきらきらした目、小さな鼻",
+      "hairColor": "黒",
+      "hairStyle": "短めの巻き毛に色布",
+      "eyes": "金茶",
+      "skin": "浅黒い",
+      "heightCm": 155,
+      "build": "小柄で細身",
+      "outfit": "橙の清掃係服と頭布"
+    },
+    "personal": {
+      "hobby": "館の探検と鳥の観察",
+      "food": "なつめやし",
+      "favOutfit": "色鮮やかな頭布",
+      "gem": "黄水晶",
+      "flower": "砂漠の薔薇",
+      "dream": "世界中の珍しいものを見て回ること",
+      "loveView": "恋という言葉の意味をまだよく知らない。でもご主人様を見ると胸が騒ぐ",
+      "secret": "館の隠し通路を一つ見つけている"
+    },
+    "personality": {
+      "main": "A30",
+      "sub": [
+        "A26",
+        "A08"
+      ],
+      "hidden": "A25",
+      "romantic": "A09",
+      "initiative": 60,
+      "expressiveness": 75,
+      "sociability": 60,
+      "pride": 40,
+      "polyAcceptance": 70
+    },
+    "skills": {
+      "dance": 38,
+      "song": 30,
+      "instrument": 34,
+      "cooking": 20,
+      "culture": 25,
+      "conversation": 55,
+      "hospitality": 35,
+      "housework": 67,
+      "management": 26,
+      "sociability": 47
+    },
+    "emotion": {
+      "affection": 87,
+      "love": 36,
+      "trust": 78,
+      "intimacy": 42,
+      "heartbeat": 50,
+      "jealousy": 27,
+      "loyalty": 67,
+      "happiness": 53,
+      "loneliness": 26,
+      "fatigue": 23,
+      "stress": 42,
+      "selfEsteem": 40,
+      "freedomWish": 74
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、あの噴水の水はどこから参るのでございますか？ 不思議でなりません。"
+  },
+  {
+    "id": "C021",
+    "name": "エルミラ",
+    "kana": "えるみら",
+    "age": 27,
+    "birthday": "2-2",
+    "origin": "中央アジア（ホラズム）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "宝物庫管理係"
+    ],
+    "room": "使用人居住棟・九号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "金細工"
+    },
+    "appearance": {
+      "face": "切れ長の目、凛とした美貌",
+      "hairColor": "黒褐色",
+      "hairStyle": "まっすぐな長髪を金の髪留めで",
+      "eyes": "濃い緑",
+      "skin": "明るい小麦色",
+      "heightCm": 167,
+      "build": "均整の取れた大人の体つき",
+      "outfit": "深緑の宝物庫係の長衣、鍵束"
+    },
+    "personal": {
+      "hobby": "宝石の鑑定と目録作り",
+      "food": "羊肉のピラフ",
+      "favOutfit": "深緑の長衣",
+      "gem": "金緑石（クリソベリル）",
+      "flower": "チューリップ",
+      "dream": "宝石商として独り立ちすること",
+      "loveView": "一度愛した方を誰かと分かち合うのは難しい",
+      "secret": "冷静な仮面の下に、驚くほど色香のある素顔を隠している"
+    },
+    "personality": {
+      "main": "A19",
+      "sub": [
+        "A07",
+        "A25"
+      ],
+      "hidden": "A05",
+      "romantic": "A11",
+      "initiative": 45,
+      "expressiveness": 35,
+      "sociability": 45,
+      "pride": 70,
+      "polyAcceptance": 30
+    },
+    "skills": {
+      "dance": 29,
+      "song": 22,
+      "instrument": 36,
+      "cooking": 29,
+      "culture": 59,
+      "conversation": 48,
+      "hospitality": 28,
+      "housework": 38,
+      "management": 50,
+      "sociability": 42
+    },
+    "emotion": {
+      "affection": 86,
+      "love": 46,
+      "trust": 78,
+      "intimacy": 47,
+      "heartbeat": 57,
+      "jealousy": 39,
+      "loyalty": 72,
+      "happiness": 58,
+      "loneliness": 29,
+      "fatigue": 30,
+      "stress": 34,
+      "selfEsteem": 70,
+      "freedomWish": 91
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様よりお任せいただきました宝物庫、一粒の真珠に至るまで誠心誠意お守りしてまいります。"
+  },
+  {
+    "id": "C022",
+    "name": "梅 香",
+    "kana": "ばい こう",
+    "age": 22,
+    "birthday": "1-28",
+    "origin": "中華（江南）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "庭園係"
+    ],
+    "room": "使用人居住棟・十号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "柔らかな丸顔、ほんのり桜色の頬",
+      "hairColor": "黒",
+      "hairStyle": "耳下で二つに結った髪に梅の造花",
+      "eyes": "黒",
+      "skin": "色白",
+      "heightCm": 156,
+      "build": "小柄でふんわりした体つき",
+      "outfit": "薄紅の庭園係の衣と麦藁笠"
+    },
+    "personal": {
+      "hobby": "花の世話と刺繍",
+      "food": "梅干しと甘い団子",
+      "favOutfit": "薄紅の衣",
+      "gem": "薔薇石英",
+      "flower": "梅",
+      "dream": "館の庭を四季の花で満たすこと",
+      "loveView": "ゆっくり育つ花のような恋がしたい",
+      "secret": "主人公が他の女性に贈った花を、少し羨ましく見ていた"
+    },
+    "personality": {
+      "main": "A20",
+      "sub": [
+        "A18",
+        "A04"
+      ],
+      "hidden": "A10",
+      "romantic": "A12",
+      "initiative": 30,
+      "expressiveness": 45,
+      "sociability": 45,
+      "pride": 40,
+      "polyAcceptance": 45
+    },
+    "skills": {
+      "dance": 24,
+      "song": 38,
+      "instrument": 28,
+      "cooking": 20,
+      "culture": 29,
+      "conversation": 43,
+      "hospitality": 33,
+      "housework": 53,
+      "management": 29,
+      "sociability": 39
+    },
+    "emotion": {
+      "affection": 76,
+      "love": 45,
+      "trust": 65,
+      "intimacy": 54,
+      "heartbeat": 55,
+      "jealousy": 34,
+      "loyalty": 80,
+      "happiness": 53,
+      "loneliness": 28,
+      "fatigue": 22,
+      "stress": 37,
+      "selfEsteem": 40,
+      "freedomWish": 87
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、庭園のお花が美しく咲いております。よろしければ、ご一緒に眺めてまいりませんか？"
+  },
+  {
+    "id": "C023",
+    "name": "ヤサマン",
+    "kana": "やさまん",
+    "age": 21,
+    "birthday": "5-20",
+    "origin": "ペルシア",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "侍宴係"
+    ],
+    "room": "使用人居住棟・十一号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "銀製"
+    },
+    "appearance": {
+      "face": "猫のような吊り目、悪戯っぽい口元",
+      "hairColor": "濃い栗色",
+      "hairStyle": "高い位置の一つ結びに真珠の連",
+      "eyes": "金褐色",
+      "skin": "小麦色",
+      "heightCm": 161,
+      "build": "しなやかで均整の取れた体つき",
+      "outfit": "薄紫の侍宴係の衣"
+    },
+    "personal": {
+      "hobby": "宴の盛り付けと噂話",
+      "food": "砂糖菓子",
+      "favOutfit": "薄紫の宴衣",
+      "gem": "真珠",
+      "flower": "ライラック",
+      "dream": "ご主人様をあっと驚かせる宴を一から作り上げること",
+      "loveView": "からかうのは好きな方だけ。本当は一途",
+      "secret": "主人公の何気ない一言をすべて覚えている"
+    },
+    "personality": {
+      "main": "A15",
+      "sub": [
+        "A21",
+        "A17"
+      ],
+      "hidden": "A09",
+      "romantic": "A11",
+      "initiative": 80,
+      "expressiveness": 80,
+      "sociability": 80,
+      "pride": 65,
+      "polyAcceptance": 35
+    },
+    "skills": {
+      "dance": 30,
+      "song": 27,
+      "instrument": 20,
+      "cooking": 36,
+      "culture": 33,
+      "conversation": 74,
+      "hospitality": 70,
+      "housework": 25,
+      "management": 25,
+      "sociability": 64
+    },
+    "emotion": {
+      "affection": 83,
+      "love": 50,
+      "trust": 72,
+      "intimacy": 33,
+      "heartbeat": 75,
+      "jealousy": 31,
+      "loyalty": 81,
+      "happiness": 61,
+      "loneliness": 29,
+      "fatigue": 19,
+      "stress": 42,
+      "selfEsteem": 65,
+      "freedomWish": 63
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "まあ、ご主人様。そのようにお優しいお言葉をお掛けになって……私を喜ばせるおつもりでございますか？"
+  },
+  {
+    "id": "C024",
+    "name": "ディルノザ",
+    "kana": "でぃるのざ",
+    "age": 20,
+    "birthday": "12-1",
+    "origin": "中央アジア（フェルガナ）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "楽師"
+    ],
+    "room": "使用人居住棟・十二号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "銀製"
+    },
+    "appearance": {
+      "face": "静かな伏し目、繋がりそうな濃い眉",
+      "hairColor": "黒",
+      "hairStyle": "細い三つ編みを数十本に編む",
+      "eyes": "黒褐色",
+      "skin": "明るい色白",
+      "heightCm": 158,
+      "build": "華奢",
+      "outfit": "刺繍入りの帽子と縞の絹衣（アトラス）"
+    },
+    "personal": {
+      "hobby": "ドゥタールの演奏と星読み",
+      "food": "干し杏",
+      "favOutfit": "刺繍入りの絹の帽子",
+      "gem": "藍晶石",
+      "flower": "綿の花",
+      "dream": "自分の曲で人を泣かせること",
+      "loveView": "言葉にできない想いは音にする。恋人になると離れたがらない",
+      "secret": "主人公の足音を聞き分けられる"
+    },
+    "personality": {
+      "main": "A16",
+      "sub": [
+        "A29",
+        "A01"
+      ],
+      "hidden": "A26",
+      "romantic": "A03",
+      "initiative": 20,
+      "expressiveness": 25,
+      "sociability": 25,
+      "pride": 45,
+      "polyAcceptance": 60
+    },
+    "skills": {
+      "dance": 27,
+      "song": 50,
+      "instrument": 65,
+      "cooking": 26,
+      "culture": 31,
+      "conversation": 42,
+      "hospitality": 29,
+      "housework": 28,
+      "management": 25,
+      "sociability": 28
+    },
+    "emotion": {
+      "affection": 87,
+      "love": 46,
+      "trust": 68,
+      "intimacy": 42,
+      "heartbeat": 50,
+      "jealousy": 26,
+      "loyalty": 68,
+      "happiness": 52,
+      "loneliness": 44,
+      "fatigue": 20,
+      "stress": 27,
+      "selfEsteem": 45,
+      "freedomWish": 84
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "……ご主人様。今の曲は……いえ、何でもございません。"
+  },
+  {
+    "id": "C025",
+    "name": "ゾーヤ",
+    "kana": "ぞーや",
+    "age": 23,
+    "birthday": "8-23",
+    "origin": "東ヨーロッパ（ボヘミア）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "衣装庫係",
+      "清掃係"
+    ],
+    "room": "使用人居住棟・十三号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "勝気な吊り眉、はっきりした目元",
+      "hairColor": "赤銅色",
+      "hairStyle": "肩までの癖毛を布で押さえる",
+      "eyes": "青",
+      "skin": "そばかすのある白",
+      "heightCm": 166,
+      "build": "健康的でしなやか",
+      "outfit": "白い上衣に赤い刺繍の前掛け"
+    },
+    "personal": {
+      "hobby": "腕比べと洗濯物の早たたみ",
+      "food": "林檎の焼き菓子",
+      "favOutfit": "赤い刺繍の白い上衣",
+      "gem": "石榴石",
+      "flower": "雛菊",
+      "dream": "館で一番頼りにされる働き手になること",
+      "loveView": "恋でも負けたくない。でも二人きりだと急に何も言えなくなる",
+      "secret": "夜中に一人で泣くほど寂しがりだが、誰にも見せない"
+    },
+    "personality": {
+      "main": "A28",
+      "sub": [
+        "A08",
+        "A14"
+      ],
+      "hidden": "A12",
+      "romantic": "A04",
+      "initiative": 75,
+      "expressiveness": 75,
+      "sociability": 65,
+      "pride": 75,
+      "polyAcceptance": 40
+    },
+    "skills": {
+      "dance": 32,
+      "song": 27,
+      "instrument": 37,
+      "cooking": 34,
+      "culture": 24,
+      "conversation": 56,
+      "hospitality": 20,
+      "housework": 89,
+      "management": 23,
+      "sociability": 47
+    },
+    "emotion": {
+      "affection": 89,
+      "love": 36,
+      "trust": 75,
+      "intimacy": 41,
+      "heartbeat": 58,
+      "jealousy": 35,
+      "loyalty": 84,
+      "happiness": 55,
+      "loneliness": 40,
+      "fatigue": 15,
+      "stress": 39,
+      "selfEsteem": 75,
+      "freedomWish": 63
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、衣装庫の整理、誰より早く終えてみせました！……お褒めいただけますでしょうか。"
+  },
+  {
+    "id": "C026",
+    "name": "ギュリ",
+    "kana": "ぎゅり",
+    "age": 24,
+    "birthday": "4-17",
+    "origin": "西域（高昌）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "料理係",
+      "食料庫係"
+    ],
+    "room": "使用人居住棟・十四号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "ふっくらした頬に穏やかな目",
+      "hairColor": "焦茶",
+      "hairStyle": "花柄の頭巾から編み髪を垂らす",
+      "eyes": "薄茶",
+      "skin": "色白",
+      "heightCm": 159,
+      "build": "柔らかな体つき",
+      "outfit": "花柄の頭巾と料理係の長衣"
+    },
+    "personal": {
+      "hobby": "パン焼きと葡萄の世話",
+      "food": "葡萄と焼きたてのナン",
+      "favOutfit": "花柄の頭巾と長衣",
+      "gem": "紅玉",
+      "flower": "葡萄の花",
+      "dream": "館の皆が飢えることのない台所を守ること",
+      "loveView": "ゆったり構えているが、恋人ができると嫉妬深くなる自分に驚く",
+      "secret": "怒ると誰より怖い"
+    },
+    "personality": {
+      "main": "A20",
+      "sub": [
+        "A02",
+        "A13"
+      ],
+      "hidden": "A14",
+      "romantic": "A10",
+      "initiative": 45,
+      "expressiveness": 50,
+      "sociability": 60,
+      "pride": 50,
+      "polyAcceptance": 40
+    },
+    "skills": {
+      "dance": 32,
+      "song": 37,
+      "instrument": 39,
+      "cooking": 76,
+      "culture": 34,
+      "conversation": 48,
+      "hospitality": 34,
+      "housework": 40,
+      "management": 35,
+      "sociability": 42
+    },
+    "emotion": {
+      "affection": 80,
+      "love": 57,
+      "trust": 72,
+      "intimacy": 30,
+      "heartbeat": 55,
+      "jealousy": 30,
+      "loyalty": 75,
+      "happiness": 53,
+      "loneliness": 21,
+      "fatigue": 26,
+      "stress": 35,
+      "selfEsteem": 50,
+      "freedomWish": 63
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、焼きたてのナンでございます。お口に合いましたら、何よりの喜びでございます。"
+  },
+  {
+    "id": "C027",
+    "name": "小雪",
+    "kana": "こゆき",
+    "age": 19,
+    "birthday": "12-18",
+    "origin": "日本（倭）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "側仕え"
+    ],
+    "room": "使用人居住棟・十五号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "小さな顔に大きな潤んだ目",
+      "hairColor": "黒",
+      "hairStyle": "腰までの姫切りの長髪",
+      "eyes": "黒",
+      "skin": "雪のように白い",
+      "heightCm": 151,
+      "build": "小柄で華奢",
+      "outfit": "白地に雪輪模様の側仕えの衣"
+    },
+    "personal": {
+      "hobby": "和歌と折り紙",
+      "food": "白玉",
+      "favOutfit": "白地に雪輪模様の衣",
+      "gem": "水晶",
+      "flower": "雪割草",
+      "dream": "ご主人様に一首、恋の歌をお贈りすること",
+      "loveView": "一途に一人だけを想う。想いが通じれば驚くほど大胆になる",
+      "secret": "和歌の帳面は主人公への歌でいっぱい"
+    },
+    "personality": {
+      "main": "A04",
+      "sub": [
+        "A09",
+        "A01"
+      ],
+      "hidden": "A23",
+      "romantic": "A03",
+      "initiative": 20,
+      "expressiveness": 50,
+      "sociability": 30,
+      "pride": 35,
+      "polyAcceptance": 50
+    },
+    "skills": {
+      "dance": 28,
+      "song": 26,
+      "instrument": 37,
+      "cooking": 22,
+      "culture": 39,
+      "conversation": 52,
+      "hospitality": 50,
+      "housework": 35,
+      "management": 32,
+      "sociability": 27
+    },
+    "emotion": {
+      "affection": 78,
+      "love": 59,
+      "trust": 55,
+      "intimacy": 45,
+      "heartbeat": 50,
+      "jealousy": 28,
+      "loyalty": 68,
+      "happiness": 63,
+      "loneliness": 42,
+      "fatigue": 19,
+      "stress": 35,
+      "selfEsteem": 35,
+      "freedomWish": 65
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご、ご主人様……そのようなお言葉を賜りましては、恥ずかしさのあまり、お顔を拝見できませぬ。"
+  },
+  {
+    "id": "C028",
+    "name": "ミーラ",
+    "kana": "みーら",
+    "age": 22,
+    "birthday": "3-3",
+    "origin": "インド（天竺）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "楽師"
+    ],
+    "room": "使用人居住棟・十六号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "銀製"
+    },
+    "appearance": {
+      "face": "夢見るような大きな瞳",
+      "hairColor": "黒",
+      "hairStyle": "真ん中分けの長髪に鈴の髪飾り",
+      "eyes": "黒",
+      "skin": "褐色",
+      "heightCm": 158,
+      "build": "たおやかな体つき",
+      "outfit": "藍と金の楽師の衣"
+    },
+    "personal": {
+      "hobby": "歌と星空",
+      "food": "マンゴー",
+      "favOutfit": "藍と金の衣",
+      "gem": "青玉",
+      "flower": "蓮",
+      "dream": "愛の歌を千曲歌うこと",
+      "loveView": "愛する方とは一瞬も離れたくない",
+      "secret": "他の女性と比べられるのを恐れている"
+    },
+    "personality": {
+      "main": "A18",
+      "sub": [
+        "A12",
+        "A27"
+      ],
+      "hidden": "A11",
+      "romantic": "A09",
+      "initiative": 45,
+      "expressiveness": 70,
+      "sociability": 50,
+      "pride": 55,
+      "polyAcceptance": 30
+    },
+    "skills": {
+      "dance": 20,
+      "song": 51,
+      "instrument": 65,
+      "cooking": 31,
+      "culture": 33,
+      "conversation": 54,
+      "hospitality": 25,
+      "housework": 25,
+      "management": 32,
+      "sociability": 38
+    },
+    "emotion": {
+      "affection": 83,
+      "love": 56,
+      "trust": 65,
+      "intimacy": 49,
+      "heartbeat": 62,
+      "jealousy": 39,
+      "loyalty": 67,
+      "happiness": 53,
+      "loneliness": 42,
+      "fatigue": 22,
+      "stress": 32,
+      "selfEsteem": 55,
+      "freedomWish": 88
+    },
+    "relationship": {
+      "stage": "恋愛感情",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様のお姿を拝見できぬ間、随分と長い時が流れたように感じておりました。"
+  },
+  {
+    "id": "C029",
+    "name": "アヌシュ",
+    "kana": "あぬしゅ",
+    "age": 25,
+    "birthday": "6-15",
+    "origin": "コーカサス（アルメニア）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "清掃係",
+      "回廊管理"
+    ],
+    "room": "使用人居住棟・十七号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "静かで端正な顔立ち、濃い睫毛",
+      "hairColor": "黒",
+      "hairStyle": "きっちり結った髷を布で包む",
+      "eyes": "濃茶",
+      "skin": "明るい小麦色",
+      "heightCm": 164,
+      "build": "すらりとした体つき",
+      "outfit": "紺の清掃係服"
+    },
+    "personal": {
+      "hobby": "磨き上げと写本",
+      "food": "杏と胡桃",
+      "favOutfit": "紺の端正な衣",
+      "gem": "黒曜石",
+      "flower": "杏の花",
+      "dream": "故郷の教会の写本を写し直すこと",
+      "loveView": "恋は務めの外のもの。……そう思っていたが、甘えたい気持ちを抑えきれない",
+      "secret": "本当はよく笑う、明るい娘だった"
+    },
+    "personality": {
+      "main": "A25",
+      "sub": [
+        "A19",
+        "A16"
+      ],
+      "hidden": "A08",
+      "romantic": "A03",
+      "initiative": 35,
+      "expressiveness": 30,
+      "sociability": 40,
+      "pride": 60,
+      "polyAcceptance": 55
+    },
+    "skills": {
+      "dance": 28,
+      "song": 23,
+      "instrument": 30,
+      "cooking": 40,
+      "culture": 33,
+      "conversation": 40,
+      "hospitality": 32,
+      "housework": 65,
+      "management": 36,
+      "sociability": 32
+    },
+    "emotion": {
+      "affection": 84,
+      "love": 45,
+      "trust": 67,
+      "intimacy": 50,
+      "heartbeat": 69,
+      "jealousy": 33,
+      "loyalty": 64,
+      "happiness": 59,
+      "loneliness": 27,
+      "fatigue": 18,
+      "stress": 34,
+      "selfEsteem": 60,
+      "freedomWish": 77
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、回廊の大理石をすべて磨き上げました。……お足元、どうぞお気をつけくださいませ。"
+  },
+  {
+    "id": "C030",
+    "name": "ティラ",
+    "kana": "てぃら",
+    "age": 20,
+    "birthday": "9-1",
+    "origin": "架空地域（南海の島国ラヴァナ）",
+    "legalStatus": "奴隷",
+    "jobs": [
+      "給仕係",
+      "茶係"
+    ],
+    "room": "使用人居住棟・十八号室",
+    "joinedOn": "継承時より在籍",
+    "statusOrnament": {
+      "kind": "collar",
+      "material": "革製"
+    },
+    "appearance": {
+      "face": "明るい笑顔、丸く大きな目",
+      "hairColor": "濃い焦茶",
+      "hairStyle": "花を挿した豊かな波打つ髪",
+      "eyes": "茶",
+      "skin": "艶のある褐色",
+      "heightCm": 160,
+      "build": "健康的でしなやか",
+      "outfit": "花柄の給仕服と貝の首飾り"
+    },
+    "personal": {
+      "hobby": "泳ぎと貝細工",
+      "food": "椰子の実と焼き魚",
+      "favOutfit": "花柄の巻き衣",
+      "gem": "真珠",
+      "flower": "ハイビスカス",
+      "dream": "ご主人様を海辺の島に案内すること",
+      "loveView": "好きなものは好き！ 恋人になったら大胆に想いを伝える",
+      "secret": "明るく振る舞うが、故郷の嵐の記憶に今も怯えている"
+    },
+    "personality": {
+      "main": "A08",
+      "sub": [
+        "A24",
+        "A26"
+      ],
+      "hidden": "A29",
+      "romantic": "A23",
+      "initiative": 80,
+      "expressiveness": 85,
+      "sociability": 75,
+      "pride": 55,
+      "polyAcceptance": 70
+    },
+    "skills": {
+      "dance": 37,
+      "song": 29,
+      "instrument": 26,
+      "cooking": 39,
+      "culture": 26,
+      "conversation": 65,
+      "hospitality": 76,
+      "housework": 30,
+      "management": 31,
+      "sociability": 50
+    },
+    "emotion": {
+      "affection": 83,
+      "love": 37,
+      "trust": 61,
+      "intimacy": 49,
+      "heartbeat": 72,
+      "jealousy": 23,
+      "loyalty": 71,
+      "happiness": 54,
+      "loneliness": 27,
+      "fatigue": 27,
+      "stress": 31,
+      "selfEsteem": 55,
+      "freedomWish": 74
+    },
+    "relationship": {
+      "stage": "親しい関係",
+      "romanceLockedUntilFreed": true
+    },
+    "sampleLine": "ご主人様、本日の茶は南海の花茶でございます。きっとお気に召しますよ！"
+  }
+]
