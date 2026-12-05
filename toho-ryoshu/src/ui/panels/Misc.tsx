@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState } from 'react';
+import { input, store, useGame } from '../../core/store';
+import { FACILITIES, type Zone } from '../../data/estate';
+import { dailyBreakdown } from '../../systems/finance/finance';
+import { fullName } from '../../systems/newGame';
+import { MANUAL_SLOTS, exportToFile, importFromFile, listSlots, readSlot, writeSlot, deleteSlot, LAST_EXPORT_KEY, type SlotId } from '../../systems/save/save';
+import { setAgeMode } from '../../systems/sim';
+import { formatDate, formatTime } from '../../systems/time/clock';
+import { Panel } from '../Panel';
+
+const yen = (n: number) => Math.floor(n).toLocaleString();
+
+export function FinancePanel({ onClose }: { onClose: () => void }) {
+  const s = useGame()!;
+  const { income, expense } = dailyBreakdown(s);
+  const inSum = income.reduce((a, b) => a + b.amount, 0), outSum = expense.reduce((a, b) => a + b.amount, 0);
+  const recent = [...s.finance.ledger].reverse().slice(0, 60);
+  return (
+    <Panel title="財産管理" onClose={onClose} wide>
+      <div className="finance">
+        <div className="big-gold">金貨 <b>{yen(s.finance.gold)}</b> 枚</div>
+        <div className="two-col">
+          <table>
+            <caption>1日あたりの収入（年 {yen(inSum * 360)} 枚）</caption>
+            <tbody>{income.map((i) => <tr key={i.category}><td>{i.category}</td><td className="num">+{yen(i.amount)}</td></tr>)}</tbody>
+          </table>
+          <table>
+            <caption>1日あたりの支出</caption>
+            <tbody>{expense.map((i) => <tr key={i.category}><td>{i.category}</td><td className="num">−{yen(i.amount)}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p>差し引き 1日 <b className={inSum - outSum >= 0 ? 'plus' : 'minus'}>{inSum - outSum >= 0 ? '+' : ''}{yen(inSum - outSum)}</b> 枚（毎日0時に計上）</p>
+        <h4>月ごとの収支</h4>
+        <table className="ledger">
+          <tbody>{[...s.finance.monthly].reverse().map((m) => <tr key={m.month}><td>{Math.floor(m.month / 100)}年{m.month % 100}月</td><td className="num">+{yen(m.income)}</td><td className="num">−{yen(m.expense)}</td></tr>)}</tbody>
+        </table>
+        <h4>直近の帳簿</h4>
+        {recent.length ? (
+          <table className="ledger"><tbody>{recent.map((l, i) => <tr key={i}><td>{formatDate(l.day)}</td><td>{l.category}{l.note ? `（${l.note}）` : ''}</td><td className={`num ${l.kind === 'income' ? 'plus' : 'minus'}`}>{l.kind === 'income' ? '+' : '−'}{yen(l.amount)}</td></tr>)}</tbody></table>
+        ) : <p className="dim">最初の締めは今夜0時です。</p>}
+      </div>
+    </Panel>
+  );
+}
+
+export function JournalPanel({ onClose }: { onClose: () => void }) {
+  const s = useGame()!;
+  return (
+    <Panel title="日誌" onClose={onClose}>
+      <ul className="log">{[...s.journal].reverse().map((j, i) => <li key={i}><time>{formatDate(j.day)} {formatTime(j.minute)}</time><span className="tag">{j.tag}</span>{j.text}</li>)}</ul>
+    </Panel>
+  );
+}
+
+const ZONES: Zone[] = ['主人専用区画', '交流・娯楽区画', '居住区画', '管理区画', '屋外'];
+export function MapPanel({ onClose }: { onClose: () => void }) {
+  const s = useGame()!;
+  const here = (fid: string) => s.order.filter((id) => s.characters[id].position.facility === fid).map((id) => s.characters[id].name);
+  return (
+    <Panel title="邸宅の地図・高速移動" onClose={onClose} wide>
+      {ZONES.map((z) => (
+        <section key={z}>
+          <h4>{z}</h4>
+          <div className="fac-grid">
+            {FACILITIES.filter((f) => f.zone === z && f.id !== 'pond').map((f) => {
+              const people = here(f.id);
+              return (
+                <button key={f.id} className="fac" onClick={() => { input.fastTravelTo = f.id; onClose(); }} data-testid={`travel-${f.id}`}>
+                  <b>{f.name}</b>
+                  <small>{people.length ? people.join('、') : '誰もいない'}</small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </Panel>
+  );
+}
+
+export function SettingsPanel({ onClose, onSave }: { onClose: () => void; onSave: () => void }) {
+  const s = useGame()!;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone;
+  return (
+    <Panel title="設定" onClose={onClose}>
+      <dl className="kv">
+        <dt>主人公</dt><dd>{fullName(s.player)}（{s.player.age}歳）／{s.player.territory}・{s.player.mansion}</dd>
+        <dt>年齢の扱い</dt>
+        <dd>
+          <button className={`chip ${s.ageMode === 'fixed' ? 'on' : ''}`} onClick={() => { setAgeMode(s, 'fixed'); store.emit(); }}>年齢固定</button>
+          <button className={`chip ${s.ageMode === 'aging' ? 'on' : ''}`} onClick={() => { setAgeMode(s, 'aging'); store.emit(); }}>年齢進行</button>
+          <small className="dim">切り替えても年齢は巻き戻りません</small>
+        </dd>
+        <dt>会話エンジン</dt><dd>オフライン（Phase 2 で実装）／外部API（任意・後日）</dd>
+        <dt>ホーム画面</dt><dd>{standalone ? 'ホーム画面から起動中' : 'Safari の共有ボタン →「ホーム画面に追加」で、全画面・オフラインで遊べ、保存データも消えにくくなります'}</dd>
+        <dt>セーブ</dt><dd><button className="btn" onClick={onSave}>セーブ・ロード・書き出し</button></dd>
+        <dt>版</dt><dd>v{__APP_VERSION__}（Phase 1）</dd>
+      </dl>
+    </Panel>
+  );
+}
+
+type SlotInfo = Awaited<ReturnType<typeof listSlots>>;
+const SLOT_NAME: Record<SlotId, string> = { auto: 'オートセーブ', auto_prev: 'オートセーブ（ひとつ前）', slot1: '記録1', slot2: '記録2', slot3: '記録3', slot4: '記録4', slot5: '記録5' };
+
+export function SavePanel({ onClose, onLoaded }: { onClose: () => void; onLoaded?: () => void }) {
+  const s = useGame();
+  const [slots, setSlots] = useState<SlotInfo | null>(null);
+  const [msg, setMsg] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const refresh = () => listSlots().then(setSlots).catch((e) => setMsg(`保存領域を読めません: ${e.message}`));
+  useEffect(() => { refresh(); }, []);
+  const load = async (slot: SlotId) => {
+    try {
+      const st = await readSlot(slot);
+      if (st) { store.load(st); setMsg(`${SLOT_NAME[slot]}を読み込みました`); onLoaded?.(); }
+    } catch (e) { setMsg((e as Error).message); }
+  };
+  const lastExport = localStorage.getItem(LAST_EXPORT_KEY);
+  return (
+    <Panel title="セーブ・ロード" onClose={onClose}>
+      <ul className="slots">
+        {(['auto', 'auto_prev', ...MANUAL_SLOTS] as SlotId[]).map((slot) => {
+          const info = slots?.[slot];
+          return (
+            <li key={slot}>
+              <div><b>{SLOT_NAME[slot]}</b><small>{info ? ('error' in info ? `⚠ ${info.error}` : `${info.summary}／${new Date(info.savedAt).toLocaleString('ja-JP')}`) : '空き'}</small></div>
+              <div className="row">
+                {s && slot.startsWith('slot') && <button className="btn" data-testid={`save-${slot}`} onClick={async () => { await writeSlot(slot, s); setMsg(`${SLOT_NAME[slot]}に保存しました`); refresh(); }}>保存</button>}
+                {info && !('error' in info) && <button className="btn" data-testid={`load-${slot}`} onClick={() => load(slot)}>読込</button>}
+                {info && slot.startsWith('slot') && <button className="btn ghost" onClick={async () => { await deleteSlot(slot); refresh(); }}>消去</button>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="row wrap">
+        {s && <button className="btn gold" onClick={async () => { try { const n = await exportToFile(s); localStorage.setItem(LAST_EXPORT_KEY, new Date().toISOString()); setMsg(`書き出しました: ${n}`); } catch (e) { setMsg((e as Error).message); } }}>ファイルに書き出す</button>}
+        <button className="btn" onClick={() => fileRef.current?.click()}>ファイルから読み込む</button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try { store.load(await importFromFile(f)); setMsg('読み込みました'); onLoaded?.(); } catch (er) { setMsg((er as Error).message); }
+          e.target.value = '';
+        }} />
+      </div>
+      <p className="dim">iPhone の Safari は、しばらく遊ばないと保存データを消すことがあります。大切な記録はファイルに書き出してください。{lastExport ? `（最後の書き出し: ${new Date(lastExport).toLocaleString('ja-JP')}）` : '（まだ書き出していません）'}</p>
+      {msg && <p className="msg" role="status">{msg}</p>}
+    </Panel>
+  );
+}
+
+export function ComingSoon({ title, phase, onClose }: { title: string; phase: string; onClose: () => void }) {
+  return (
+    <Panel title={title} onClose={onClose}>
+      <p>この画面は <b>{phase}</b> で実装予定です（未実装）。</p>
+    </Panel>
+  );
+}
