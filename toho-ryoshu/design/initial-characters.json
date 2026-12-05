@@ -1836,17 +1836,17 @@
     "joinedOn": "継承時より在籍",
     "statusOrnament": {
       "kind": "collar",
-      "material": "銀製"
+      "material": "金細工"
     },
     "appearance": {
-      "face": "猫のような吊り目、悪戯っぽい口元",
+      "face": "彫りの深い端正な顔立ち、切れ長の目",
       "hairColor": "濃い栗色",
-      "hairStyle": "高い位置の一つ結びに真珠の連",
-      "eyes": "金褐色",
-      "skin": "小麦色",
-      "heightCm": 161,
+      "hairStyle": "腰まで届く波打つ長い髪に金糸刺繍の薄紗のヴェール、額に紅玉の額飾り",
+      "eyes": "金褐色（ヘーゼル）",
+      "skin": "色白",
+      "heightCm": 165,
       "build": "しなやかで均整の取れた体つき",
-      "outfit": "薄紫の侍宴係の衣"
+      "outfit": "金糸刺繍の薄紗の衣とヴェール、紅玉をあしらった金細工の耳飾り・腕輪"
     },
     "personal": {
       "hobby": "宴の盛り付けと噂話",

@@ -9,6 +9,7 @@ const COLLAR_COLOR: Record<string, [string, string]> = { 革製: ['#5a3220', '#c
 
 /** 首輪の重ね描き。奴隷身分の女性の立ち絵には、画像そのものに首輪が無くても首元に描き足す */
 export function CollarOverlay({ material, fit }: { material: string; fit: CollarFit }) {
+  if (fit.w <= 0) return null; // 画像に首輪が描かれている場合は重ねない
   const [band, gem] = COLLAR_COLOR[material] ?? COLLAR_COLOR['革製'];
   return (
     <svg className="collar-ov" viewBox="0 0 100 24" preserveAspectRatio="none" aria-label={`${material}の首輪`}

@@ -107,3 +107,46 @@ test('背景を読み込んでいない施設でも、描画した背景が表�
     expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 1);
   }
 });
+
+test('会話中の立ち絵は全身が画面に収まり、文字と重ならない（縦長・横長の画像とも）', async ({ page }) => {
+  await newGame(page);
+  for (const [w, h] of [[1024, 1536], [1086, 1448], [160, 90]] as const) {
+    await page.evaluate(() => { const s = (window as unknown as W).__store.state; s.clock.speed = 0; });
+    await page.getByTestId('menu-more').click();
+    await page.getByTestId('full-画像').click();
+    await page.getByTestId('img-char').selectOption('C023');
+    const slot = page.getByTestId('slot-normal');
+    await slot.locator('input[type=file]').first().setInputFiles({ name: `p${w}.png`, mimeType: 'image/png', buffer: png(w, h, [180, 120, 140]) });
+    await expect(slot).toHaveClass(/filled/);
+    const baked = w === 1024; // 首輪が描き込まれた画像：ゲームの首輪を重ねない
+    if (baked) {
+      await slot.click();
+      await page.getByTestId('collar-baked').check();
+      await page.getByRole('button', { name: 'この画像に保存' }).click();
+      await expect(page.getByTestId('img-msg')).toContainText('保存しました');
+    }
+    await page.getByLabel('閉じる').click();
+    await talkTo(page, 'C023');
+    await expect(page.locator('.vn-portrait .collar-ov')).toHaveCount(baked ? 0 : 1);
+    // どの表情でも、未設定なら「通常」の画像へフォールバックする
+    await expect(page.locator('.vn-portrait .art-box img')).toBeVisible();
+    const r = await page.evaluate(() => {
+      const rect = (q: string) => { const b = document.querySelector(q)!.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      return { art: rect('.vn-portrait .art-box'), others: ['.vn-box', '.vn-name', '.vn-place', '.vn-menu'].map(rect), vw: innerWidth, vh: innerHeight };
+    });
+    expect(r.art.l).toBeGreaterThanOrEqual(0); expect(r.art.t).toBeGreaterThanOrEqual(0);
+    expect(r.art.r).toBeLessThanOrEqual(r.vw); expect(r.art.b).toBeLessThanOrEqual(r.vh + 0.5);
+    for (const o of r.others) {
+      const overlap = r.art.l < o.r && o.l < r.art.r && r.art.t < o.b && o.t < r.art.b;
+      expect(overlap).toBe(false);
+    }
+    await page.getByTestId('talk-close').click();
+    await page.getByTestId('menu-more').click();
+    await page.getByTestId('full-画像').click();
+    await page.getByTestId('img-char').selectOption('C023');
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'すべて削除' }).click();
+    await expect(page.getByTestId('slot-normal')).not.toHaveClass(/filled/);
+    await page.getByLabel('閉じる').click();
+  }
+});

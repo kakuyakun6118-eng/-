@@ -115,10 +115,14 @@ function SlotTools({ id, expr, setSel, guard, slave }: { id: string; expr: ExprI
           </div>
           <div className="sliders">
             <b style={{ gridColumn: '1 / 3' }}>首輪の位置（{slave}）</b>
-            {slider('x', '横', 0, 1, 0.005)}
-            {slider('y', '縦', 0, 1, 0.005)}
-            {slider('w', '幅', 0.04, 0.5, 0.005)}
-            {slider('rot', '傾き', -40, 40, 1)}
+            <label style={{ gridColumn: '1 / 3' }}><input type="checkbox" data-testid="collar-baked" checked={fit.w <= 0}
+              onChange={(e) => setFit(e.target.checked ? { ...fit, w: 0 } : { ...DEFAULT_COLLAR })} /> 首輪が画像に描かれている（ゲームでは重ねない）</label>
+            {fit.w > 0 && <>
+              {slider('x', '横', 0, 1, 0.005)}
+              {slider('y', '縦', 0, 1, 0.005)}
+              {slider('w', '幅', 0.04, 0.5, 0.005)}
+              {slider('rot', '傾き', -40, 40, 1)}
+            </>}
             <span />
             <div className="img-tools">
               <button className="btn" onClick={() => guard(setCollarFit(key, fit), '首輪の位置を保存しました')}>この画像に保存</button>

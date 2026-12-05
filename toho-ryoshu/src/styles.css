@@ -214,12 +214,13 @@ img.portrait { object-fit: contain; }
 .detail-left .detail-portrait { width: 100%; max-width: none; flex: 1; }
 
 /* ── 会話画面（ノベル形式、v0.1.2） ── */
-.vn { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #000; }
+.vn { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #000; --pcol: 40%; }
 .vn-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .vn-bg.dim::after { content: ''; position: absolute; inset: 0; background: rgba(8,10,40,.55); }
-.vn .vn-portrait { position: absolute !important; left: 50%; transform: translateX(-62%); bottom: 0; height: 100%; width: 52%; background: none !important; }
-.vn .vn-portrait.placeholder { width: 34%; }
-.vn-place { position: absolute; left: calc(10px + var(--sal)); top: calc(8px + var(--sat)); display: flex; gap: 8px; align-items: baseline; padding: 3px 14px 3px 10px;
+/* 立ち絵は左の列に全身を収め、文字（名札・文章枠・場所表示）を重ねない */
+.vn .vn-portrait { position: absolute !important; left: calc(4px + var(--sal)); top: calc(4px + var(--sat)); bottom: calc(2px + var(--sab)); height: auto; width: calc(var(--pcol) - 8px); background: none !important; }
+.vn .vn-portrait.placeholder { width: calc(var(--pcol) - 8px); }
+.vn-place { position: absolute; left: calc(var(--pcol) + 6px + var(--sal)); top: calc(8px + var(--sat)); display: flex; gap: 8px; align-items: baseline; padding: 3px 14px 3px 10px;
   background: linear-gradient(90deg, rgba(20,8,6,.8), rgba(20,8,6,0)); border-left: 3px solid var(--gold); color: var(--gold-l); font-size: 14px; }
 .vn-place small { color: var(--dim); font-size: 11px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -234,10 +235,10 @@ img.portrait { object-fit: contain; }
   min-width: 150px; padding: 8px; background: linear-gradient(rgba(250,244,228,.96), rgba(236,224,196,.96)); border: 2px solid var(--gold); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.6); color: #2a1a10; }
 .vn-pop b { font-size: 13px; color: #6a1a10; border-bottom: 1px solid rgba(160,120,40,.5); padding-bottom: 3px; }
 .vn-pop button { min-height: 34px; text-align: left; padding: 0 10px; background: linear-gradient(#fffaf0, #efe2c2); border: 1px solid #c9a227; border-radius: 4px; color: #3a2010; font-size: 14px; }
-.vn-pop.wide { left: calc(10px + var(--sal)); min-width: 0; }
+.vn-pop.wide { left: calc(var(--pcol) + 6px + var(--sal)); min-width: 0; }
 .vn-pop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px; }
 .vn-pop.log p { margin: 2px 0; font-size: 14px; line-height: 1.5; }
-.vn-box { position: absolute; left: calc(6px + var(--sal)); right: calc(6px + var(--sar)); bottom: calc(4px + var(--sab)); height: 33%; min-height: 120px;
+.vn-box { position: absolute; left: calc(var(--pcol) + 2px + var(--sal)); right: calc(6px + var(--sar)); bottom: calc(4px + var(--sab)); height: 36%; min-height: 120px;
   border: 3px solid #c9a227; border-radius: 4px; outline: 1px solid #7a5a10; outline-offset: -7px; box-shadow: 0 -2px 12px rgba(0,0,0,.5), inset 0 0 0 4px rgba(255,240,200,.35);
   background:
     radial-gradient(circle at 12% 70%, rgba(200,150,190,.28) 0 26px, transparent 27px),
@@ -246,7 +247,7 @@ img.portrait { object-fit: contain; }
     radial-gradient(circle at 92% 75%, rgba(160,170,220,.25) 0 22px, transparent 23px),
     radial-gradient(circle at 60% 85%, rgba(230,200,150,.25) 0 18px, transparent 19px),
     linear-gradient(rgba(252,248,238,.93), rgba(240,232,214,.95)); }
-.vn-name { position: absolute; left: -3px; top: -30px; min-width: 46%; max-width: 80%; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 28px 0 18px;
+.vn-name { position: absolute; left: -3px; top: -30px; min-width: 60%; max-width: 92%; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 28px 0 18px;
   background: linear-gradient(#fff1b8, #e8c050 45%, #b88a18 55%, #e6c25a); border: 2px solid #7a5a10; border-bottom: none; border-radius: 6px 22px 0 0;
   clip-path: polygon(0 0, 92% 0, 100% 100%, 0 100%); }
 .vn-name b { color: #3a2208; font-size: 17px; letter-spacing: .08em; text-shadow: 0 1px 0 rgba(255,255,255,.6); white-space: nowrap; }
