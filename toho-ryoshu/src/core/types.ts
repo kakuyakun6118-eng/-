@@ -50,7 +50,21 @@ export interface NpcPosition {
 export type Dir = 'down' | 'up' | 'left' | 'right';
 
 export type ActivityId =
-  | '就寝' | '起床' | '着替え' | '食事' | '職務' | '散歩' | '休息' | '読書' | '舞踊の練習' | '音楽の練習' | '入浴' | '談笑' | '移動中';
+  | '就寝' | '起床' | '着替え' | '食事' | '職務' | '散歩' | '休息' | '読書' | '舞踊の練習' | '音楽の練習' | '入浴' | '談笑' | '移動中'
+  | '随行' | '待機' | '茶の支度';
+
+/**
+ * 主人からの命令（奴隷身分）・指示（それ以外）。職務と行動に関するものだけで、
+ * 恋愛・親密な行為は命令の対象にしない（第2章の禁止事項）。
+ */
+export type OrderKind = 'follow' | 'wait' | 'goto' | 'work' | 'rest' | 'tea';
+export interface Order {
+  kind: OrderKind;
+  facility?: FacilityId; // goto の行き先
+  issuedAt: number; // 絶対ゲーム分
+  until: number; // この時刻で自動的に解除
+  stage?: number; // tea: 0=厨房へ 1=主人のもとへ
+}
 
 export interface Character {
   id: CharacterId; name: string; kana: string; age: number; birthday: string; origin: string;
@@ -64,6 +78,7 @@ export interface Character {
   sampleLine: string;
   wardrobe: { current: string; owned: string[] };
   personalMaid: boolean;
+  order?: Order | null;
 }
 
 export interface Player {

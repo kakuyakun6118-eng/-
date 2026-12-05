@@ -5,6 +5,7 @@ import { FACILITY_BY_ID } from '../../data/estate';
 import { pName } from '../../data/personalities';
 import { fullName } from '../../systems/newGame';
 import { formatDate, formatTime } from '../../systems/time/clock';
+import { ORDER_LABEL } from '../../systems/orders/orders';
 import { Bar, Panel } from '../Panel';
 import { Portrait } from '../Portrait';
 
@@ -33,7 +34,7 @@ export function CharacterList({ onClose, onOpen }: { onClose: () => void; onOpen
       <div className="card-grid">
         {list.map((c) => (
           <button key={c.id} className="char-card" onClick={() => onOpen(c.id)} data-testid={`card-${c.id}`}>
-            <Portrait c={c} className="thumb" expr="normal" />
+            <Portrait c={c} className="thumb" />
             <div className="cc-text">
               <b>{c.name}</b>
               <small>{c.age}歳・{c.legalStatus}{c.statusOrnament ? `（${c.statusOrnament.material}の首輪）` : ''}</small>
@@ -55,7 +56,7 @@ const EMO: [keyof Character['emotion'], string, string?][] = [
 ];
 const SKILL: [string, string][] = [['dance', '舞踊'], ['song', '歌唱'], ['instrument', '楽器演奏'], ['cooking', '料理'], ['culture', '教養'], ['conversation', '会話'], ['hospitality', '接客'], ['housework', '家事'], ['management', '管理能力'], ['sociability', '社交性']];
 
-export function CharacterDetail({ id, onClose, onStaff }: { id: string; onClose: () => void; onStaff: () => void }) {
+export function CharacterDetail({ id, onClose, onStaff, onImages }: { id: string; onClose: () => void; onStaff: () => void; onImages?: () => void }) {
   const s = useGame()!;
   const c = s.characters[id];
   const [tab, setTab] = useState('基本');
@@ -63,7 +64,10 @@ export function CharacterDetail({ id, onClose, onStaff }: { id: string; onClose:
   return (
     <Panel title={`${c.name}（${c.kana}）`} onClose={onClose} wide>
       <div className="detail">
-        <Portrait c={c} className="detail-portrait" />
+        <div className="detail-left">
+          <Portrait c={c} className="detail-portrait" />
+          {onImages && <button className="btn" onClick={onImages} data-testid="open-images">画像を読み込む</button>}
+        </div>
         <div className="detail-main">
           <div className="tabs">
             {['基本', '容姿', '性格', '感情', '関係', '記憶'].map((t) => <button key={t} className={`chip ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t}</button>)}
@@ -77,6 +81,7 @@ export function CharacterDetail({ id, onClose, onStaff }: { id: string; onClose:
               <dt>職務</dt><dd>{c.jobs.join('・')}{c.assignedFacility ? `／担当 ${FACILITY_BY_ID[c.assignedFacility].name}` : ''} <button className="link" onClick={onStaff}>人事へ</button></dd>
               <dt>居室</dt><dd>{c.roomLabel}</dd>
               <dt>現在地</dt><dd>{whereText(c)}</dd>
+              {c.order && <><dt>{c.legalStatus === '奴隷' ? '命令' : '指示'}</dt><dd>{ORDER_LABEL[c.order.kind]}{c.order.facility ? `（${FACILITY_BY_ID[c.order.facility]?.name}）` : ''}</dd></>}
               <dt>加入</dt><dd>{c.joinedOn}</dd>
               <dt>能力</dt><dd className="skills">{SKILL.map(([k, n]) => <span key={k}>{n} {c.skills[k as keyof typeof c.skills]}</span>)}</dd>
             </dl>

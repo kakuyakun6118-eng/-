@@ -6,6 +6,7 @@ import { writeSlot } from '../systems/save/save';
 import { ActionButtons, FullMenu, Hud, Joystick, Minimap, type MenuId } from './Hud';
 import { CharacterDetail, CharacterList } from './panels/Characters';
 import { ComingSoon, FinancePanel, JournalPanel, MapPanel, SavePanel, SettingsPanel } from './panels/Misc';
+import { ImagesPanel } from './panels/Images';
 import { StaffPanel } from './panels/Staff';
 import { Talk } from './Talk';
 
@@ -54,7 +55,8 @@ export function GameView({ onQuit }: { onQuit: () => void }) {
 
       {k === '目録' && <FullMenu onClose={close} onPick={(m) => setOpen({ kind: m })} />}
       {k === '人物' && <CharacterList onClose={close} onOpen={(id) => setOpen({ kind: '詳細', id })} />}
-      {k === '詳細' && <CharacterDetail id={open!.id!} onClose={() => setOpen({ kind: '人物' })} onStaff={() => setOpen({ kind: '人事', id: open!.id })} />}
+      {k === '詳細' && <CharacterDetail id={open!.id!} onClose={() => setOpen({ kind: '人物' })} onStaff={() => setOpen({ kind: '人事', id: open!.id })} onImages={() => setOpen({ kind: '画像', id: open!.id })} />}
+      {k === '画像' && <ImagesPanel initial={open!.id} onClose={close} />}
       {k === '人事' && <StaffPanel initial={open!.id} onClose={close} />}
       {k === '財産' && <FinancePanel onClose={close} />}
       {k === '日誌' && <JournalPanel onClose={close} />}

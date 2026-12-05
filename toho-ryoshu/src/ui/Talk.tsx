@@ -1,7 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { store, useGame } from '../core/store';
 import type { Character, GameState } from '../core/types';
-import { FACILITY_BY_ID } from '../data/estate';
+import { FACILITIES, FACILITY_BY_ID } from '../data/estate';
+import type { OrderKind } from '../core/types';
+import { EXPR_LABEL, expressionFor, type ExprContext } from '../systems/assets/expressions';
+import { resolveBackground } from '../systems/assets/resolve';
+import { useUserImages } from '../systems/assets/userImages';
+import { ORDER_LABEL, cancelOrder, giveOrder, isSlave, orderWord } from '../systems/orders/orders';
 import { remember } from '../systems/journal';
 import { timeBand } from '../systems/time/clock';
 import { Portrait } from './Portrait';
@@ -31,18 +36,58 @@ export function greeting(s: GameState, c: Character): string {
 export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useGame()!;
   const c = s.characters[id];
+  useUserImages();
   useEffect(() => {
     store.setUiPause('talk', true);
     return () => store.setUiPause('talk', false);
   }, []);
   // 開いた瞬間の台詞を固定する
-  const line = useLine(s, c);
+  const greet = useLine(s, c);
+  const [reply, setReply] = useState<{ text: string; ctx: ExprContext } | null>(null);
+  const [menu, setMenu] = useState<null | 'order' | 'goto'>(null);
+  const night = c.position.activity === '就寝';
+  const ctx: ExprContext = reply?.ctx ?? (night ? 'night-visit' : 'greet');
+  const expr = expressionFor(c, ctx);
+  const band = timeBand(s.clock.minute);
+  const bg = c.position.facility ? resolveBackground(c.position.facility, band === '夜' || band === '深夜' ? 'night' : 'day') : null;
+  const word = orderWord(c);
+  const o = c.order;
+  const doOrder = (kind: OrderKind, facility?: string) => {
+    setReply({ text: giveOrder(s, c, kind, facility), ctx: 'order' });
+    setMenu(null);
+    store.emit();
+  };
   return (
-    <div className="talk" role="dialog" aria-label={`${c.name}との会話`} data-testid="talk">
-      <Portrait c={c} className="talk-portrait" expr={c.emotion.heartbeat > 65 ? 'shy' : 'smile'} />
+    <div className={`talk ${bg ? 'has-bg' : ''}`} role="dialog" aria-label={`${c.name}との会話`} data-testid="talk">
+      <div className={`talk-bg ${bg ? (bg.dim ? 'dim' : '') : 'none'}`} style={bg ? { backgroundImage: `url("${bg.src}")` } : undefined} data-testid="talk-bg" />
+      <div className="talk-veil" />
+      <Portrait c={c} className="talk-portrait" expr={expr} />
+      <span className="expr-tag" data-testid="talk-expr">{EXPR_LABEL[expr]}</span>
       <div className="talk-box">
-        <div className="talk-name"><b>{c.name}</b><small>{c.relationship.stage}・好感度 {Math.round(c.emotion.affection)}</small></div>
-        <p className="talk-line" data-testid="talk-line">「{line}」</p>
+        <div className="talk-name">
+          <b>{c.name}</b>
+          <small>{c.legalStatus}{c.statusOrnament ? `（${c.statusOrnament.material}の首輪）` : ''}・{c.relationship.stage}・好感度 {Math.round(c.emotion.affection)}</small>
+        </div>
+        <p className="talk-line" data-testid="talk-line">「{reply?.text ?? greet}」</p>
+        {o && <p className="dim small" data-testid="talk-order">いまの{word}: {o.kind === 'goto' ? `${FACILITY_BY_ID[o.facility!]?.name}へ行け` : ORDER_LABEL[o.kind]}</p>}
+        {menu === 'order' && (
+          <div className="talk-sub" data-testid="order-menu">
+            {(['follow', 'wait', 'work', 'rest', 'tea'] as OrderKind[]).map((k) => (
+              <button key={k} className="chip" onClick={() => doOrder(k)} data-testid={`order-${k}`}>{ORDER_LABEL[k]}</button>
+            ))}
+            <button className="chip" onClick={() => setMenu('goto')} data-testid="order-goto">〜へ行け</button>
+            {o && <button className="chip" onClick={() => { setReply({ text: cancelOrder(s, c), ctx: 'order' }); setMenu(null); store.emit(); }} data-testid="order-cancel">{word}を解く</button>}
+          </div>
+        )}
+        {menu === 'goto' && (
+          <div className="talk-sub">
+            {FACILITIES.filter((f) => f.id !== 'pond').map((f) => <button key={f.id} className="chip" onClick={() => doOrder('goto', f.id)}>{f.name}</button>)}
+          </div>
+        )}
+        <div className="talk-actions">
+          <button className={`btn ${isSlave(c) ? 'order' : ''}`} onClick={() => setMenu(menu ? null : 'order')} data-testid="talk-order-btn">{word}する</button>
+          <button className="btn" onClick={() => { setReply({ text: thanks(c), ctx: 'thanks' }); }} data-testid="talk-thanks">ねぎらう</button>
+        </div>
         <div className="talk-input">
           <input disabled placeholder="自由入力会話は次の版（Phase 2）で実装します" />
           <button className="btn" onClick={onClose} data-testid="talk-close">会話を終える</button>
@@ -50,6 +95,13 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
       </div>
     </div>
   );
+}
+
+/** ねぎらいへの返事（感情は変えない。Phase 2 の会話エンジンで好感度などへの反映を入れる） */
+function thanks(c: Character) {
+  return c.legalStatus === '奴隷'
+    ? 'もったいないお言葉でございます、ご主人様。これからも誠心誠意お仕えいたします。'
+    : 'ご主人様にそうおっしゃっていただけるなんて……光栄に存じます。';
 }
 
 const lines = new Map<string, string>();

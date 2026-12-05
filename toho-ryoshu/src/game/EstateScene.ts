@@ -255,7 +255,7 @@ export class EstateScene extends Phaser.Scene {
     if (k.UP.isDown || k.W.isDown) dy = -1;
     if (k.DOWN.isDown || k.S.isDown) dy = 1;
     // 立ち止まっている NPC は通り抜けられない
-    const occupied = new Set(s.order.filter((id) => !s.characters[id].position.path.length).map((id) => { const t = s.characters[id].position.tile; return `${t.x},${t.y}`; }));
+    const occupied = new Set(s.order.filter((id) => !s.characters[id].position.path.length && s.characters[id].position.activity !== '随行').map((id) => { const t = s.characters[id].position.tile; return `${t.x},${t.y}`; }));
     let moving = false;
     if (Math.hypot(dx, dy) > 0.15) {
       s.player.path = [];

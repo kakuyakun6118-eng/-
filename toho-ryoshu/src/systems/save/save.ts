@@ -29,7 +29,9 @@ export function summarize(state: GameState) {
 
 export function toEnvelope(state: GameState): SaveEnvelope {
   const stateJson = JSON.stringify(state);
-  return { format: 'toho-ryoshu-save', version: state.version, savedAt: new Date().toISOString(), summary: summarize(state), checksum: checksum(stateJson), state };
+  // その瞬間の写しを保存する。元の state を渡すと、IndexedDB への書き込みを待つ間にゲームが進んで
+  // 中身がチェックサムと食い違い、「破損」と判定されてしまう（v0.1.0 の不具合）
+  return { format: 'toho-ryoshu-save', version: state.version, savedAt: new Date().toISOString(), summary: summarize(state), checksum: checksum(stateJson), state: JSON.parse(stateJson) };
 }
 
 /** 旧版からの移行。版ごとに関数を足していく（例: 1→2） */

@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test';
+import { deflateSync } from 'node:zlib';
+
+type W = { __store: { state: any; emit(): void }; __scene: any };
+const state = (p: Page) => p.evaluate(() => (window as unknown as W).__store.state);
+
+/** 単色の PNG を作る（テスト用の画像。実際の立ち絵の代わり） */
+function png(w: number, h: number, rgb: [number, number, number]) {
+  const crcT = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (t: string, d: Buffer) => { const len = Buffer.alloc(4); len.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set(rgb, y * (w * 3 + 1) + 1 + x * 3);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+async function newGame(p: Page) {
+  await p.goto('/');
+  await p.evaluate(() => Promise.all(['toho-ryoshu', 'toho-ryoshu-images'].map((n) => new Promise((r) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r(null); }))));
+  await p.reload();
+  await p.getByTestId('new-game').click();
+  await p.getByTestId('family').fill('李');
+  await p.getByTestId('given').fill('天佑');
+  await p.getByTestId('start').click();
+  await p.waitForFunction(() => !!(window as unknown as W).__scene?.player);
+}
+
+async function talkTo(p: Page, id: string) {
+  await p.evaluate((id) => {
+    const w = window as unknown as W;
+    const s = w.__store.state;
+    s.clock.speed = 0;
+    const t = s.characters[id].position.tile;
+    const g = w.__scene.grid;
+    const n = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => ({ x: t.x + dx, y: t.y + dy })).find((q) => g.walkable(q.x, q.y));
+    s.player.pos = { x: n.x * 32 + 16, y: n.y * 32 + 26 };
+  }, id);
+  await p.evaluate((id) => (window as unknown as { __uiBus: { emit(e: unknown): void } }).__uiBus.emit({ type: 'talk', charId: id }), id);
+  await expect(p.getByTestId('talk')).toBeVisible();
+}
+
+test('立ち絵を表情ごとに読み込み、奴隷身分には首輪を重ねて表示する', async ({ page }) => {
+  await newGame(page);
+  await page.getByTestId('menu-人物').click();
+  await page.getByTestId('card-C013').click();
+  await page.getByTestId('open-images').click();
+  await page.getByTestId('slot-normal').locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(90, 120, [200, 60, 60]) });
+  await expect(page.getByTestId('slot-normal')).toHaveClass(/filled/);
+  await page.getByTestId('img-bulk').setInputFiles([1, 2].map((i) => ({ name: `b${i}.png`, mimeType: 'image/png', buffer: png(90, 120, [60, 60 * i, 200]) })));
+  await expect(page.getByTestId('slot-smile')).toHaveClass(/filled/);
+  await expect(page.getByTestId('slot-laugh')).toHaveClass(/filled/);
+  await expect(page.locator('.collar-edit .collar-ov')).toBeVisible(); // 選択中の画像に首輪の位置合わせ
+  // 再読み込みしても残る（IndexedDB に保存）
+  await page.getByLabel('閉じる').click();
+  await page.getByTestId('menu-記録').click();
+  await page.getByTestId('save-slot1').click();
+  await expect(page.getByRole('status')).toContainText('記録1に保存しました');
+  await page.reload();
+  await page.getByText('セーブ一覧').click();
+  await page.getByTestId('load-slot1').click();
+  await page.waitForFunction(() => !!(window as unknown as W).__scene?.player);
+  await page.getByTestId('menu-人物').click();
+  await expect(page.getByTestId('card-C013').locator('.portrait.real')).toBeVisible();
+});
+
+test('会話で感情に合う立ち絵・背景・首輪が表示され、命令に従う', async ({ page }) => {
+  await newGame(page);
+  const fac = await page.evaluate(() => (window as unknown as W).__store.state.characters.C013.position.facility);
+  await page.evaluate(() => { const s = (window as unknown as W).__store.state; s.clock.speed = 0; });
+  await page.getByTestId('menu-more').click();
+  await page.getByTestId('full-画像').click();
+  await page.getByTestId('img-char').selectOption('C013');
+  await page.getByTestId('slot-smile').locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(90, 120, [200, 60, 60]) });
+  await expect(page.getByTestId('slot-smile')).toHaveClass(/filled/);
+  await page.locator('.chip', { hasText: '背景' }).click();
+  await page.getByTestId(`bg-${fac}`).locator('input[type=file]').first().setInputFiles({ name: 'bg.png', mimeType: 'image/png', buffer: png(160, 90, [30, 90, 60]) });
+  await expect(page.getByTestId(`bg-${fac}`).locator('label.has')).toHaveCount(1);
+  await page.getByLabel('閉じる').click();
+  await talkTo(page, 'C013');
+  await expect(page.locator('.talk-portrait.real img')).toBeVisible();
+  await expect(page.locator('.talk-portrait .collar-ov')).toBeVisible();
+  await expect(page.getByTestId('talk-bg')).toHaveAttribute('style', /blob:/);
+  await page.getByTestId('talk-order-btn').click();
+  await expect(page.getByTestId('talk-order-btn')).toHaveText('命令する');
+  await page.getByTestId('order-follow').click();
+  await expect(page.getByTestId('talk-line')).toContainText('かしこまりました、ご主人様');
+  expect((await state(page)).characters.C013.order.kind).toBe('follow');
+  await expect(page.getByTestId('talk-order')).toContainText('ついて来い');
+});

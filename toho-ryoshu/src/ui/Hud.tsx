@@ -6,9 +6,9 @@ import { estateGrid, T } from '../systems/estate/grid';
 import { hasAnyRealArt } from '../systems/assets/resolve';
 import { calendar, formatDate, formatTime, season, timeBand } from '../systems/time/clock';
 
-export type MenuId = '人物' | '恋愛' | '人事' | '邸宅' | '財産' | '衣装' | '宝物庫' | '日誌' | 'アルバム' | '地図' | '設定' | '記録';
+export type MenuId = '人物' | '恋愛' | '人事' | '邸宅' | '財産' | '衣装' | '宝物庫' | '日誌' | 'アルバム' | '地図' | '画像' | '設定' | '記録';
 const PRIMARY: MenuId[] = ['人物', '人事', '財産', '日誌', '地図', '記録'];
-export const ALL_MENUS: MenuId[] = ['人物', '恋愛', '人事', '邸宅', '財産', '衣装', '宝物庫', '日誌', 'アルバム', '地図', '設定', '記録'];
+export const ALL_MENUS: MenuId[] = ['人物', '恋愛', '人事', '邸宅', '財産', '衣装', '宝物庫', '日誌', 'アルバム', '地図', '画像', '設定', '記録'];
 
 export function Hud({ onMenu, facility }: { onMenu: (m: MenuId | '目録') => void; facility: string | null }) {
   const s = useGame()!;
@@ -57,7 +57,7 @@ export function FullMenu({ onPick, onClose }: { onPick: (m: MenuId) => void; onC
   return (
     <div className="overlay" onClick={onClose}>
       <div className="full-menu" onClick={(e) => e.stopPropagation()}>
-        {ALL_MENUS.map((m) => <button key={m} onClick={() => onPick(m)}>{m}</button>)}
+        {ALL_MENUS.map((m) => <button key={m} onClick={() => onPick(m)} data-testid={`full-${m}`}>{m}</button>)}
       </div>
     </div>
   );
