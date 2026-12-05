@@ -4,7 +4,7 @@ import { useGame } from '../../core/store';
 import { FACILITIES } from '../../data/estate';
 import { EXPRESSIONS, EXPR_LABEL, type ExprId } from '../../systems/assets/expressions';
 import {
-  DEFAULT_COLLAR, bgKey, charKey, deleteUserImage, deleteUserImagesWithPrefix, moveUserImage, putUserImage, setCollarFit,
+  DEFAULT_COLLAR, bgKey, charKey, deleteUserImage, deleteUserImagesWithPrefix, moveUserImage, putUserImage, removeFlatBackground, setCollarFit,
   useUserImages, userImageMeta, userImageUrl, userImagesBytes, type CollarFit,
 } from '../../systems/assets/userImages';
 import { Panel } from '../Panel';
@@ -103,6 +103,7 @@ function SlotTools({ id, expr, setSel, guard, slave }: { id: string; expr: ExprI
           {EXPRESSIONS.map((e) => <option key={e.id} value={e.id}>表情を変更: {e.label}</option>)}
         </select>
         <button className="btn" onClick={() => guard(deleteUserImage(key), '削除しました').then(() => setSel(null))}>削除</button>
+        <button className="btn" data-testid="img-clear-bg" onClick={() => guard(removeFlatBackground(key).then((r) => { if (r < 0.03) throw new Error('白・明るい単色の背景が見つかりませんでした（暗い背景や、部屋などが描かれた背景は消せません）'); }), '背景を透明にしました（戻すには画像を読み込み直してください）')}>白い背景を消す</button>
       </div>
       {slave && (
         <div className="collar-edit">

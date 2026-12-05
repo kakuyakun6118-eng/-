@@ -8,6 +8,7 @@ import { resolveBackground } from '../systems/assets/resolve';
 import { useUserImages } from '../systems/assets/userImages';
 import { ORDER_LABEL, cancelOrder, giveOrder, isSlave, orderWord } from '../systems/orders/orders';
 import { remember } from '../systems/journal';
+import { drawnBackground, type Light } from '../game/backgrounds';
 import { timeBand } from '../systems/time/clock';
 import { Portrait } from './Portrait';
 
@@ -33,6 +34,14 @@ export function greeting(s: GameState, c: Character): string {
   }
 }
 
+const lightOf = (minute: number): Light => {
+  const h = minute / 60;
+  if (h < 5 || h >= 19.5) return 'night';
+  if (h < 7) return 'dawn';
+  if (h >= 17) return 'evening';
+  return 'day';
+};
+
 export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useGame()!;
   const c = s.characters[id];
@@ -44,54 +53,68 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   // 開いた瞬間の台詞を固定する
   const greet = useLine(s, c);
   const [reply, setReply] = useState<{ text: string; ctx: ExprContext } | null>(null);
-  const [menu, setMenu] = useState<null | 'order' | 'goto'>(null);
+  const [log, setLog] = useState<string[]>([]);
+  const [menu, setMenu] = useState<null | 'order' | 'goto' | 'log'>(null);
   const night = c.position.activity === '就寝';
   const ctx: ExprContext = reply?.ctx ?? (night ? 'night-visit' : 'greet');
   const expr = expressionFor(c, ctx);
-  const band = timeBand(s.clock.minute);
-  const bg = c.position.facility ? resolveBackground(c.position.facility, band === '夜' || band === '深夜' ? 'night' : 'day') : null;
+  const light = lightOf(s.clock.minute);
+  const user = c.position.facility ? resolveBackground(c.position.facility, light === 'night' ? 'night' : 'day') : null;
+  const bg = user ?? { src: drawnBackground(c.position.facility, light), dim: false };
   const word = orderWord(c);
   const o = c.order;
-  const doOrder = (kind: OrderKind, facility?: string) => {
-    setReply({ text: giveOrder(s, c, kind, facility), ctx: 'order' });
-    setMenu(null);
-    store.emit();
-  };
+  const say = (text: string, ctx: ExprContext) => { setLog((l) => [...l, `ご主人様：${ctx === 'thanks' ? 'いつもご苦労だな。' : '（' + word + '）'}`, `${c.name}：「${text}」`]); setReply({ text, ctx }); };
+  const doOrder = (kind: OrderKind, facility?: string) => { say(giveOrder(s, c, kind, facility), 'order'); setMenu(null); store.emit(); };
+  const place = c.position.facility ? FACILITY_BY_ID[c.position.facility]?.name : '庭';
   return (
-    <div className={`talk ${bg ? 'has-bg' : ''}`} role="dialog" aria-label={`${c.name}との会話`} data-testid="talk">
-      <div className={`talk-bg ${bg ? (bg.dim ? 'dim' : '') : 'none'}`} style={bg ? { backgroundImage: `url("${bg.src}")` } : undefined} data-testid="talk-bg" />
-      <div className="talk-veil" />
-      <Portrait c={c} className="talk-portrait" expr={expr} />
-      <span className="expr-tag" data-testid="talk-expr">{EXPR_LABEL[expr]}</span>
-      <div className="talk-box">
-        <div className="talk-name">
+    <div className="vn" role="dialog" aria-label={`${c.name}との会話`} data-testid="talk">
+      <div className={`vn-bg ${bg.dim ? 'dim' : ''}`} style={{ backgroundImage: `url("${bg.src}")` }} data-testid="talk-bg" data-user-bg={user ? '1' : '0'} />
+      <Portrait c={c} className="talk-portrait vn-portrait" expr={expr} />
+      <div className="vn-place">{place}<small>{EXPR_LABEL[expr]}</small><span className="sr" data-testid="talk-expr">{EXPR_LABEL[expr]}</span></div>
+
+      <nav className="vn-menu" aria-label="会話メニュー">
+        <button onClick={() => setMenu(menu === 'order' || menu === 'goto' ? null : 'order')} data-testid="talk-order-btn" className={isSlave(c) ? 'slave' : ''}>
+          <span>{word}する</span><i aria-hidden>{isSlave(c) ? '⛓' : '☞'}</i>
+        </button>
+        <button onClick={() => say(thanks(c), 'thanks')} data-testid="talk-thanks"><span>ねぎらう</span><i aria-hidden>❀</i></button>
+        <button onClick={() => setMenu(menu === 'log' ? null : 'log')} data-testid="talk-log-btn"><span>会話ログ</span><i aria-hidden>☰</i></button>
+        <button onClick={onClose} data-testid="talk-close"><span>会話を終える</span><i aria-hidden>✕</i></button>
+      </nav>
+
+      {menu === 'order' && (
+        <div className="vn-pop" data-testid="order-menu">
+          <b>{c.name}への{word}</b>
+          {(['follow', 'wait', 'work', 'rest', 'tea'] as OrderKind[]).map((k) => (
+            <button key={k} onClick={() => doOrder(k)} data-testid={`order-${k}`}>{ORDER_LABEL[k]}</button>
+          ))}
+          <button onClick={() => setMenu('goto')} data-testid="order-goto">〜へ行け</button>
+          {o && <button onClick={() => { say(cancelOrder(s, c), 'order'); setMenu(null); store.emit(); }} data-testid="order-cancel">{word}を解く</button>}
+        </div>
+      )}
+      {menu === 'goto' && (
+        <div className="vn-pop wide">
+          <b>どこへ行かせますか</b>
+          <div className="vn-pop-grid">{FACILITIES.filter((f) => f.id !== 'pond').map((f) => <button key={f.id} onClick={() => doOrder('goto', f.id)}>{f.name}</button>)}</div>
+        </div>
+      )}
+      {menu === 'log' && (
+        <div className="vn-pop wide log" data-testid="talk-log">
+          <b>会話ログ</b>
+          <p>{c.name}：「{greet}」</p>
+          {log.map((l, i) => <p key={i}>{l}</p>)}
+        </div>
+      )}
+
+      <div className="vn-box">
+        <div className="vn-name">
           <b>{c.name}</b>
-          <small>{c.legalStatus}{c.statusOrnament ? `（${c.statusOrnament.material}の首輪）` : ''}・{c.relationship.stage}・好感度 {Math.round(c.emotion.affection)}</small>
+          <small>{c.legalStatus}{c.statusOrnament ? `・${c.statusOrnament.material}の首輪` : ''}・{c.relationship.stage}・好感度 {Math.round(c.emotion.affection)}</small>
         </div>
-        <p className="talk-line" data-testid="talk-line">「{reply?.text ?? greet}」</p>
-        {o && <p className="dim small" data-testid="talk-order">いまの{word}: {o.kind === 'goto' ? `${FACILITY_BY_ID[o.facility!]?.name}へ行け` : ORDER_LABEL[o.kind]}</p>}
-        {menu === 'order' && (
-          <div className="talk-sub" data-testid="order-menu">
-            {(['follow', 'wait', 'work', 'rest', 'tea'] as OrderKind[]).map((k) => (
-              <button key={k} className="chip" onClick={() => doOrder(k)} data-testid={`order-${k}`}>{ORDER_LABEL[k]}</button>
-            ))}
-            <button className="chip" onClick={() => setMenu('goto')} data-testid="order-goto">〜へ行け</button>
-            {o && <button className="chip" onClick={() => { setReply({ text: cancelOrder(s, c), ctx: 'order' }); setMenu(null); store.emit(); }} data-testid="order-cancel">{word}を解く</button>}
-          </div>
-        )}
-        {menu === 'goto' && (
-          <div className="talk-sub">
-            {FACILITIES.filter((f) => f.id !== 'pond').map((f) => <button key={f.id} className="chip" onClick={() => doOrder('goto', f.id)}>{f.name}</button>)}
-          </div>
-        )}
-        <div className="talk-actions">
-          <button className={`btn ${isSlave(c) ? 'order' : ''}`} onClick={() => setMenu(menu ? null : 'order')} data-testid="talk-order-btn">{word}する</button>
-          <button className="btn" onClick={() => { setReply({ text: thanks(c), ctx: 'thanks' }); }} data-testid="talk-thanks">ねぎらう</button>
+        <div className="vn-text">
+          <p data-testid="talk-line">「{reply?.text ?? greet}」</p>
+          {o && <p className="vn-order" data-testid="talk-order">いまの{word}: {o.kind === 'goto' ? `${FACILITY_BY_ID[o.facility!]?.name}へ行け` : ORDER_LABEL[o.kind]}</p>}
         </div>
-        <div className="talk-input">
-          <input disabled placeholder="自由入力会話は次の版（Phase 2）で実装します" />
-          <button className="btn" onClick={onClose} data-testid="talk-close">会話を終える</button>
-        </div>
+        <i className="vn-corner tl" /><i className="vn-corner tr" /><i className="vn-corner bl" /><i className="vn-corner br" />
       </div>
     </div>
   );

@@ -132,3 +132,28 @@ describe('セーブ中にゲームが進んでも壊れない（v0.1.0 の不具
     expect(fromEnvelope(structuredClone(env)).clock.minute).not.toBe(s.clock.minute);
   });
 });
+
+describe('白い背景を消す', () => {
+  it('四辺からつながる白だけを透明にし、人物の内側の白は残す', async () => {
+    const { clearFromEdges } = await import('../../src/systems/assets/userImages');
+    const w = 20, h = 20, px = new Uint8ClampedArray(w * h * 4).fill(255);
+    // 中央に赤い四角（人物）、その中に白い点（瞳の白など）
+    for (let y = 5; y < 15; y++) for (let x = 5; x < 15; x++) { const i = (y * w + x) * 4; px[i] = 200; px[i + 1] = 40; px[i + 2] = 40; }
+    const inner = (10 * w + 10) * 4; px[inner] = px[inner + 1] = px[inner + 2] = 255;
+    const r = clearFromEdges(px, w, h, 30);
+    expect(r).toBeCloseTo(300 / 400, 2);
+    expect(px[3]).toBe(0);
+    expect(px[inner + 3]).toBe(255);
+    expect(px[((7 * w) + 7) * 4 + 3]).toBe(255);
+  });
+});
+
+describe('白い背景を消す（暗い背景）', () => {
+  it('暗い背景は黒髪を消してしまうので扱わない', async () => {
+    const { clearFromEdges } = await import('../../src/systems/assets/userImages');
+    const px = new Uint8ClampedArray(10 * 10 * 4);
+    for (let i = 0; i < 100; i++) px[i * 4 + 3] = 255;
+    expect(clearFromEdges(px, 10, 10, 30)).toBe(0);
+    expect(px[3]).toBe(255);
+  });
+});

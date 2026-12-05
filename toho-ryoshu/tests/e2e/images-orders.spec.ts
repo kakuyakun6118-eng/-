@@ -80,11 +80,30 @@ test('会話で感情に合う立ち絵・背景・首輪が表示され、命�
   await talkTo(page, 'C013');
   await expect(page.locator('.talk-portrait.real img')).toBeVisible();
   await expect(page.locator('.talk-portrait .collar-ov')).toBeVisible();
-  await expect(page.getByTestId('talk-bg')).toHaveAttribute('style', /blob:/);
+  await expect(page.getByTestId('talk-bg')).toHaveAttribute('data-user-bg', '1');
   await page.getByTestId('talk-order-btn').click();
-  await expect(page.getByTestId('talk-order-btn')).toHaveText('命令する');
+  await expect(page.getByTestId('talk-order-btn')).toContainText('命令する');
   await page.getByTestId('order-follow').click();
   await expect(page.getByTestId('talk-line')).toContainText('かしこまりました、ご主人様');
   expect((await state(page)).characters.C013.order.kind).toBe('follow');
   await expect(page.getByTestId('talk-order')).toContainText('ついて来い');
+});
+
+test('背景を読み込んでいない施設でも、描画した背景が表示され、会話ログが見られる', async ({ page }) => {
+  await newGame(page);
+  await talkTo(page, 'C001');
+  await expect(page.getByTestId('talk-bg')).toHaveAttribute('style', /data:image\/jpeg/);
+  await expect(page.getByTestId('talk-bg')).toHaveAttribute('data-user-bg', '0');
+  await page.getByTestId('talk-thanks').click();
+  await page.getByTestId('talk-log-btn').click();
+  await expect(page.getByTestId('talk-log')).toContainText('いつもご苦労だな');
+  // 会話画面の部品が画面からはみ出さない
+  const vp = page.viewportSize()!;
+  for (const sel of ['.vn-box', '.vn-menu', '.vn-name']) {
+    const b = (await page.locator(sel).boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 1);
+  }
 });
