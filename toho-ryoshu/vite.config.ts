@@ -17,7 +17,7 @@ export default defineConfig({
         short_name: '百花の館',
         lang: 'ja',
         display: 'fullscreen',
-        orientation: 'landscape',
+        orientation: 'portrait',
         background_color: '#0b0608',
         theme_color: '#0b0608',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],

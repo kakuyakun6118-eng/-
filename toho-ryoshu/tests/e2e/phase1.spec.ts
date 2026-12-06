@@ -133,10 +133,32 @@ test('画面がはみ出さず、ページ全体がスクロールしない', as
   const dims = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, w: innerWidth, h: innerHeight }));
   expect(dims.sw).toBeLessThanOrEqual(dims.w);
   expect(dims.sh).toBeLessThanOrEqual(dims.h);
-  // 上部の操作部品が互いに重ならない
-  const boxes = await page.evaluate(() => ['.hud-tl', '.hud-menu', '.hud-tr'].map((s) => document.querySelector(s)!.getBoundingClientRect()).map((r) => [r.left, r.right]));
-  expect(boxes[0][1]).toBeLessThanOrEqual(boxes[1][0]);
-  expect(boxes[1][1]).toBeLessThanOrEqual(boxes[2][0]);
+  // 上部の操作部品が互いに重ならない（縦・横どちらの配置でも）
+  const boxes = await page.evaluate(() => ['.crest', '.hud-time', '.speed', '.hud-menu', '.hud-tr'].map((s) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const [a, b] = [boxes[i], boxes[j]];
+    expect(a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5, `${i}と${j}が重なる`).toBe(false);
+    expect(Math.max(a[2], b[2])).toBeLessThanOrEqual(dims.w);
+  }
+});
+
+test('人物一覧が画面内に収まり、スクロールで30人目まで見られる', async ({ page }) => {
+  await newGame(page);
+  await page.getByTestId('menu-人物').click();
+  const r = await page.evaluate(() => { const pb = document.querySelector('.panel-body')!; const pn = document.querySelector('.panel')!.getBoundingClientRect(); return { bottom: pn.bottom, vh: innerHeight, sh: pb.scrollHeight, ch: pb.clientHeight }; });
+  expect(r.bottom).toBeLessThanOrEqual(r.vh);
+  expect(r.sh).toBeGreaterThan(r.ch);
+  // 指でなぞってスクロール
+  const box = (await page.locator('.panel-body').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2, y0 = box.y + box.height * 0.8;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+  for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 - i * box.height * 0.05 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.querySelector('.panel-body')!.scrollTop)).toBeGreaterThan(50);
+  await page.getByTestId('card-C030').scrollIntoViewIfNeeded();
+  await expect(page.getByTestId('card-C030')).toBeInViewport();
 });
 
 test('地面タップで経路移動できる', async ({ page }) => {

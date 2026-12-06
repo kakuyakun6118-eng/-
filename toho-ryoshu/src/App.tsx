@@ -17,7 +17,6 @@ export function App() {
       {screen === 'title' && <Title onNew={() => setScreen('create')} onStart={() => setScreen('game')} />}
       {screen === 'create' && <CreateHero onDone={() => setScreen('game')} onBack={() => setScreen('title')} />}
       {screen === 'game' && <GameView onQuit={() => { store.clear(); setScreen('title'); }} />}
-      <div className="rotate-hint">iPhone を横向きにしてお楽しみください</div>
     </>
   );
 }
