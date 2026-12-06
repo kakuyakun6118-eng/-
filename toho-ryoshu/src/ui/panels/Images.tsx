@@ -5,7 +5,7 @@ import { FACILITIES } from '../../data/estate';
 import { EXPRESSIONS, EXPR_LABEL, type ExprId } from '../../systems/assets/expressions';
 import {
   DEFAULT_COLLAR, bgKey, charKey, deleteUserImage, deleteUserImagesWithPrefix, moveUserImage, putUserImage, removeFlatBackground, setCollarFit,
-  defaultFace, setFaceFit, useUserImages, userImageMeta, userImageUrl, userImagesBytes, type CollarFit, type FaceFit,
+  defaultFace, exportImagePack, importImagePack, setFaceFit, useUserImages, userImageMeta, userImageUrl, userImagesBytes, type CollarFit, type FaceFit,
 } from '../../systems/assets/userImages';
 import { Panel } from '../Panel';
 import { CollarOverlay } from '../Portrait';
@@ -19,7 +19,7 @@ export function ImagesPanel({ onClose, initial }: { onClose: () => void; initial
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => { userImagesBytes().then(setBytes).catch(() => {}); }, [v]);
   const guard = async (p: Promise<unknown>, ok?: string) => {
-    try { setMsg('保存しています…'); await p; setMsg(ok ?? '保存しました'); }
+    try { setMsg('保存しています…'); const r = await p; setMsg(ok ?? (typeof r === 'string' ? r : '保存しました')); }
     catch (e) { setMsg(`保存できませんでした: ${(e as Error).message}`); }
   };
   return (
@@ -29,6 +29,16 @@ export function ImagesPanel({ onClose, initial }: { onClose: () => void; initial
         <small className="dim">使用量 {(bytes / 1048576).toFixed(1)}MB</small>
       </div>
       <p className="dim small">画像はこの端末の中（ブラウザの保存領域）だけに保存され、どこにも送信されません。セーブのファイル書き出しには含まれません。</p>
+      <div className="img-tools">
+        <label className="btn gold">画像セットを読み込む<input type="file" accept=".json,application/json" data-testid="pack-import"
+          onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) guard(importImagePack(f, (d, t) => setMsg(`読み込み中… ${d}/${t}枚`)).then((n) => { if (!n) throw new Error('画像が入っていません'); return `${n}枚の画像を読み込みました`; })); }} /></label>
+        <button className="btn" data-testid="pack-export" onClick={() => guard(exportImagePack().then(async (b) => {
+          const name = `百花の館_画像セット.json`;
+          const file = new File([b], name, { type: 'application/json' });
+          if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
+          else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+        }), '画像セットを書き出しました')}>画像セットを書き出す</button>
+      </div>
       {msg && <p className="small" role="status" data-testid="img-msg">{msg}</p>}
       {tab === '人物' ? <CharImages id={id} setId={setId} guard={guard} /> : <BgImages guard={guard} />}
     </Panel>

@@ -65,7 +65,7 @@ export function Portrait({ c, player, expr, className }: { c?: Character; player
   return (
     <div className={`portrait placeholder ${className ?? ''}`} data-expr={placeholderExpr(want)}>
       <canvas ref={ref} />
-      <span className="ph-badge">仮素材</span>
+      <span className="ph-badge">画像未設定</span>
     </div>
   );
 }

@@ -175,3 +175,28 @@ test('読み込んだ顔が人物一覧と地図に出て、未設定の人物�
   await page.evaluate(() => { const s = (window as unknown as W).__store.state; const t = s.characters.C005.position.tile; s.player.pos = { x: t.x * 32 + 16, y: t.y * 32 + 60 }; });
   await page.waitForFunction(() => /^npc_C005_free_f/.test((window as unknown as W).__scene.npcs.get('C005').sprite.texture.key));
 });
+
+test('画像セットを読み込むと、表情・顔の位置つきで一度に登録される（不正な項目は無視）', async ({ page }) => {
+  await newGame(page);
+  const data = (rgb: [number, number, number]) => 'data:image/png;base64,' + png(60, 90, rgb).toString('base64');
+  const pack = { format: 'toho-ryoshu-images', version: 1, images: [
+    { key: 'char:C010:normal', data: data([200, 100, 100]), face: { x: 0.5, y: 0.2, s: 0.3 } },
+    { key: 'char:C010:smile', data: data([100, 200, 100]) },
+    { key: '../evil', data: data([0, 0, 0]) },
+    { key: 'char:C011:normal', data: 'javascript:alert(1)' },
+  ] };
+  await page.getByTestId('menu-more').click();
+  await page.getByTestId('full-画像').click();
+  await page.getByTestId('pack-import').setInputFiles({ name: 'set.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
+  await expect(page.getByTestId('img-msg')).toContainText('2枚の画像を読み込みました');
+  await page.getByTestId('img-char').selectOption('C010');
+  await expect(page.getByTestId('slot-normal')).toHaveClass(/filled/);
+  await expect(page.getByTestId('slot-smile')).toHaveClass(/filled/);
+  await page.getByTestId('img-char').selectOption('C011');
+  await expect(page.getByTestId('slot-normal')).not.toHaveClass(/filled/);
+  // 画像の無い人物は、描いた顔ではなくヴェールの影で表示
+  await page.getByLabel('閉じる').click();
+  await page.getByTestId('menu-人物').click();
+  await expect(page.getByTestId('card-C010').locator('.face-thumb')).toBeVisible();
+  await expect(page.getByTestId('card-C011').locator('.ph-badge')).toHaveText('画像未設定');
+});

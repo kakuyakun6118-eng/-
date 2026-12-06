@@ -149,29 +149,22 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, w: number, h: number
   // 首・首輪
   ctx.fillStyle = pal.skin; ctx.fillRect(-18, -215, 36, 45);
   if (pal.collar) { ctx.fillStyle = pal.collar; ctx.fillRect(-24, -196, 48, 12); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-24, -186, 48, 2); }
-  // 顔
-  ctx.fillStyle = pal.skin;
-  ctx.beginPath(); ctx.ellipse(0, -275, 62, 74, 0, 0, Math.PI * 2); ctx.fill();
-  // 前髪・髪型
+  // 頭：顔は描かない（画像が無い人物は、薄布のヴェールをかぶった影の姿で表す）
   ctx.fillStyle = pal.hair;
-  ctx.beginPath(); ctx.ellipse(0, -318, 70, 45, 0, Math.PI, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-70, -318); ctx.quadraticCurveTo(-30, -280, 0, -300); ctx.quadraticCurveTo(30, -280, 70, -318); ctx.closePath(); ctx.fill();
-  if (pal.style === 'bun' || male) { ctx.beginPath(); ctx.arc(0, -372, 30, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = pal.trim; ctx.fillRect(18, -385, 40, 5); ctx.fillStyle = pal.hair; }
+  ctx.beginPath(); ctx.ellipse(0, -280, 66, 80, 0, 0, Math.PI * 2); ctx.fill();
+  if (pal.style === 'bun' || male) { ctx.beginPath(); ctx.arc(0, -372, 30, 0, Math.PI * 2); ctx.fill(); }
   if (pal.style === 'twin') { ctx.beginPath(); ctx.arc(-78, -330, 26, 0, Math.PI * 2); ctx.arc(78, -330, 26, 0, Math.PI * 2); ctx.fill(); }
-  if (pal.style === 'braid') { ctx.fillRect(48, -280, 22, 120); }
-  // 表情
-  ctx.fillStyle = '#2a1616'; ctx.strokeStyle = '#2a1616'; ctx.lineWidth = 4;
-  const eye = (x: number) => {
-    if (expr === 'smile' || expr === 'shy') { ctx.beginPath(); ctx.arc(x, -268, 10, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-    else if (expr === 'sleepy') { ctx.beginPath(); ctx.moveTo(x - 10, -266); ctx.lineTo(x + 10, -266); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.ellipse(x, -270, 8, expr === 'surprise' ? 12 : 10, 0, 0, Math.PI * 2); ctx.fill(); }
-  };
-  eye(-24); eye(24);
-  ctx.beginPath();
-  if (expr === 'sad') ctx.arc(0, -225, 12, Math.PI * 1.15, Math.PI * 1.85);
-  else if (expr === 'surprise') ctx.ellipse(0, -232, 6, 8, 0, 0, Math.PI * 2);
-  else ctx.arc(0, -242, 12, Math.PI * 0.15, Math.PI * 0.85);
-  ctx.stroke();
-  if (expr === 'shy') { ctx.fillStyle = 'rgba(230,90,110,0.45)'; ctx.beginPath(); ctx.ellipse(-36, -250, 14, 7, 0, 0, Math.PI * 2); ctx.ellipse(36, -250, 14, 7, 0, 0, Math.PI * 2); ctx.fill(); }
+  const shade = ctx.createRadialGradient(0, -280, 10, 0, -280, 90);
+  shade.addColorStop(0, 'rgba(0,0,0,0.55)'); shade.addColorStop(1, 'rgba(0,0,0,0.15)');
+  ctx.fillStyle = shade;
+  ctx.beginPath(); ctx.ellipse(0, -280, 66, 80, 0, 0, Math.PI * 2); ctx.fill();
+  // ヴェール
+  const veil = ctx.createLinearGradient(0, -380, 0, -150);
+  veil.addColorStop(0, 'rgba(255,240,210,0.30)'); veil.addColorStop(1, 'rgba(255,240,210,0.08)');
+  ctx.fillStyle = veil;
+  ctx.beginPath(); ctx.moveTo(0, -372); ctx.bezierCurveTo(-110, -360, -120, -230, -105, -150); ctx.lineTo(105, -150); ctx.bezierCurveTo(120, -230, 110, -360, 0, -372); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = pal.trim; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-88, -330); ctx.quadraticCurveTo(0, -360, 88, -330); ctx.stroke();
+  void expr;
   ctx.restore();
 }

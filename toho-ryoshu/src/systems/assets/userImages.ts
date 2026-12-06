@@ -235,3 +235,37 @@ export function registerUserImageForTest(key: string, url: string, collar?: Coll
   urls.set(key, url);
   emit();
 }
+
+// ── 画像セット（まとめて読み込み・書き出し）──
+// 1つのファイルに、画像と「どの人物のどの表情か」・顔の位置・首輪の位置をまとめたもの。
+// 端末の間（Safari とホーム画面のアプリなど）で画像を移すときや、表情を割り当て済みの画像を一度に読み込むときに使う。
+export const PACK_FORMAT = 'toho-ryoshu-images';
+export interface PackEntry { key: string; data: string; face?: FaceFit; collar?: CollarFit; clearBg?: boolean }
+export interface ImagePack { format: typeof PACK_FORMAT; version: 1; images: PackEntry[] }
+
+const toDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+
+export async function exportImagePack(): Promise<Blob> {
+  const all = await run<UserImage[]>('readonly', (s) => s.getAll() as IDBRequest<UserImage[]>);
+  const images: PackEntry[] = [];
+  for (const i of all) images.push({ key: i.key, data: await toDataUrl(i.blob), face: i.face, collar: i.collar });
+  return new Blob([JSON.stringify({ format: PACK_FORMAT, version: 1, images } satisfies ImagePack)], { type: 'application/json' });
+}
+
+/** 画像セットを読み込む。同じ人物・表情の画像は置き換える。読み込んだ枚数を返す */
+export async function importImagePack(file: Blob, onProgress?: (done: number, total: number) => void): Promise<number> {
+  let pack: ImagePack;
+  try { pack = JSON.parse(await file.text()); } catch { throw new Error('画像セットのファイルではありません'); }
+  if (pack?.format !== PACK_FORMAT || !Array.isArray(pack.images)) throw new Error('画像セットのファイルではありません');
+  const ok = /^(char:C\d{3}:[a-z]+|bg:[a-z_]+:(day|night))$/;
+  const list = pack.images.filter((e) => typeof e.key === 'string' && ok.test(e.key) && typeof e.data === 'string' && e.data.startsWith('data:image/'));
+  let n = 0;
+  for (const e of list) {
+    const blob = await (await fetch(e.data)).blob();
+    await putUserImage(e.key, blob, e.collar);
+    if (e.face) await setFaceFit(e.key, e.face);
+    if (e.clearBg) await removeFlatBackground(e.key).catch(() => 0);
+    onProgress?.(++n, list.length);
+  }
+  return n;
+}
