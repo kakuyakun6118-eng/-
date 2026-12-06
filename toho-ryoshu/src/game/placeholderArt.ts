@@ -37,7 +37,26 @@ export const FRAME_W = 32, FRAME_H = 48;
 export const DIRS: Dir[] = ['down', 'left', 'right', 'up'];
 
 /** マップ用キャラ1コマ（32×48）。frame: 0=待機,1,2=歩行 */
-export function drawMapFrame(ctx: CanvasRenderingContext2D, ox: number, oy: number, pal: Palette, dir: Dir, frame: number, male = false) {
+/** 地図上の人物の頭：読み込んだ画像の顔（丸く切り抜き）か、名前の一文字。描いた顔は使わない */
+export type MapHead = { img: CanvasImageSource; sx: number; sy: number; sd: number } | { initial: string; color?: string };
+
+function drawMedallion(ctx: CanvasRenderingContext2D, cx: number, cy: number, head: MapHead, ring: string) {
+  const R = 11;
+  ctx.fillStyle = ring;
+  ctx.beginPath(); ctx.arc(cx, cy, R + 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  if ('img' in head) ctx.drawImage(head.img, head.sx, head.sy, head.sd, head.sd, cx - R, cy - R, R * 2, R * 2);
+  else {
+    ctx.fillStyle = '#1a0a0c'; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.fillStyle = head.color ?? '#ecd27a';
+    ctx.font = 'bold 13px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(head.initial, cx, cy + 1);
+  }
+  ctx.restore();
+}
+
+export function drawMapFrame(ctx: CanvasRenderingContext2D, ox: number, oy: number, pal: Palette, dir: Dir, frame: number, male = false, head?: MapHead) {
   const cx = ox + 16;
   const bob = frame === 0 ? 0 : 1;
   const leg = frame === 1 ? 2 : frame === 2 ? -2 : 0;
@@ -70,35 +89,40 @@ export function drawMapFrame(ctx: CanvasRenderingContext2D, ox: number, oy: numb
   ctx.fillStyle = pal.skin;
   ctx.fillRect(cx - 2, oy + 19 + bob, 4, 4);
   if (pal.collar) { ctx.fillStyle = pal.collar; ctx.fillRect(cx - 4, oy + 20 + bob, 8, 2); }
-  // 頭
-  ctx.fillStyle = pal.skin;
-  ctx.beginPath(); ctx.arc(cx, oy + 12 + bob, 9, 0, Math.PI * 2); ctx.fill();
-  // 髪
-  ctx.fillStyle = pal.hair;
-  ctx.beginPath();
-  if (dir === 'up') ctx.arc(cx, oy + 12 + bob, 9.5, 0, Math.PI * 2);
-  else ctx.arc(cx, oy + 10 + bob, 9.5, Math.PI, Math.PI * 2);
-  ctx.fill();
-  if (dir === 'left' || dir === 'right') ctx.fillRect(dir === 'left' ? cx + 2 : cx - 9, oy + 6 + bob, 7, 10);
-  if (pal.style === 'bun' || male) { ctx.beginPath(); ctx.arc(cx, oy + 1 + bob, 4.5, 0, Math.PI * 2); ctx.fill(); }
-  if (pal.style === 'twin') { ctx.beginPath(); ctx.arc(cx - 10, oy + 8 + bob, 4, 0, Math.PI * 2); ctx.arc(cx + 10, oy + 8 + bob, 4, 0, Math.PI * 2); ctx.fill(); }
-  if (pal.style === 'braid' && dir === 'up') ctx.fillRect(cx - 2, oy + 18 + bob, 4, 16);
-  // 目
-  if (dir !== 'up') {
-    ctx.fillStyle = '#1a1010';
-    if (dir === 'down') { ctx.fillRect(cx - 4, oy + 12 + bob, 2, 3); ctx.fillRect(cx + 2, oy + 12 + bob, 2, 3); }
-    else ctx.fillRect(dir === 'left' ? cx - 5 : cx + 3, oy + 12 + bob, 2, 3);
+  if (head) {
+    drawMedallion(ctx, cx, oy + 11 + bob, head, pal.trim);
+    if (pal.collar) { ctx.fillStyle = pal.collar; ctx.fillRect(cx - 5, oy + 23 + bob, 10, 2); }
+  } else {
+    // 頭
+    ctx.fillStyle = pal.skin;
+    ctx.beginPath(); ctx.arc(cx, oy + 12 + bob, 9, 0, Math.PI * 2); ctx.fill();
+    // 髪
+    ctx.fillStyle = pal.hair;
+    ctx.beginPath();
+    if (dir === 'up') ctx.arc(cx, oy + 12 + bob, 9.5, 0, Math.PI * 2);
+    else ctx.arc(cx, oy + 10 + bob, 9.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+    if (dir === 'left' || dir === 'right') ctx.fillRect(dir === 'left' ? cx + 2 : cx - 9, oy + 6 + bob, 7, 10);
+    if (pal.style === 'bun' || male) { ctx.beginPath(); ctx.arc(cx, oy + 1 + bob, 4.5, 0, Math.PI * 2); ctx.fill(); }
+    if (pal.style === 'twin') { ctx.beginPath(); ctx.arc(cx - 10, oy + 8 + bob, 4, 0, Math.PI * 2); ctx.arc(cx + 10, oy + 8 + bob, 4, 0, Math.PI * 2); ctx.fill(); }
+    if (pal.style === 'braid' && dir === 'up') ctx.fillRect(cx - 2, oy + 18 + bob, 4, 16);
+    // 目
+    if (dir !== 'up') {
+      ctx.fillStyle = '#1a1010';
+      if (dir === 'down') { ctx.fillRect(cx - 4, oy + 12 + bob, 2, 3); ctx.fillRect(cx + 2, oy + 12 + bob, 2, 3); }
+      else ctx.fillRect(dir === 'left' ? cx - 5 : cx + 3, oy + 12 + bob, 2, 3);
+    }
   }
   if (male) { ctx.fillStyle = pal.trim; ctx.fillRect(cx - 1, oy + 24 + bob, 2, 4); }
   ctx.restore();
 }
 
 /** 4方向×3コマのスプライトシート（行=方向 down,left,right,up） */
-export function makeSheet(pal: Palette, male = false): HTMLCanvasElement {
+export function makeSheet(pal: Palette, male = false, head?: MapHead): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = FRAME_W * 3; cv.height = FRAME_H * 4;
   const ctx = cv.getContext('2d')!;
-  DIRS.forEach((d, r) => { for (let f = 0; f < 3; f++) drawMapFrame(ctx, f * FRAME_W, r * FRAME_H, pal, d, f, male); });
+  DIRS.forEach((d, r) => { for (let f = 0; f < 3; f++) drawMapFrame(ctx, f * FRAME_W, r * FRAME_H, pal, d, f, male, head); });
   return cv;
 }
 

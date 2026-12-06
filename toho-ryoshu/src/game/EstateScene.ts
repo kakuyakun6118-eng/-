@@ -8,7 +8,10 @@ import { estateGrid, T } from '../systems/estate/grid';
 import { fastTravel, followPath, movePlayer, nearestCharacter, playerTile, setPlayerDestination } from '../systems/player/movement';
 import { advance } from '../systems/sim';
 import { ambientLight, season, type Season } from '../systems/time/clock';
-import { DIRS, FRAME_H, FRAME_W, makeSheet, paletteOf, paletteOfPlayer } from './placeholderArt';
+import { DIRS, FRAME_H, FRAME_W, makeSheet, paletteOf, paletteOfPlayer, type MapHead } from './placeholderArt';
+import { resolveFace } from '../systems/assets/resolve';
+import { userImageVersion } from '../systems/assets/userImages';
+import type { Character } from '../core/types';
 
 const SEASON_GRASS: Record<Season, [string, string]> = {
   春: ['#4f7a3a', '#5d8a45'], 夏: ['#3f6e2e', '#4a7d36'], 秋: ['#7a6a32', '#8a7438'], 冬: ['#7f8a86', '#96a09b'],
@@ -48,15 +51,15 @@ export class EstateScene extends Phaser.Scene {
     // 人物スプライト
     for (const id of s.order) {
       const c = s.characters[id];
-      const key = `npc_${id}_${c.statusOrnament?.material ?? 'free'}`;
-      this.ensureSheet(key, () => makeSheet(paletteOf(c)));
+      const { key, head } = this.npcLook(c);
+      this.ensureSheet(key, () => makeSheet(paletteOf(c), false, head));
       const sprite = this.add.sprite(0, 0, key, 0).setOrigin(0.5, 1);
       sprite.setInteractive({ useHandCursor: true });
       sprite.on('pointerup', () => this.onNpcTap(id));
       const label = this.add.text(0, 0, c.name, { fontFamily: 'serif', fontSize: '11px', color: '#f3e6c4', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1);
       this.npcs.set(id, { sprite, label });
     }
-    this.ensureSheet('player', () => makeSheet(paletteOfPlayer(s.player), true));
+    this.ensureSheet('player', () => makeSheet(paletteOfPlayer(s.player), true, { initial: [...s.player.crest.symbol][0] ?? '主', color: s.player.crest.color }));
     this.player = this.add.sprite(s.player.pos.x, s.player.pos.y, 'player', 0).setOrigin(0.5, 1);
     for (const key of [...this.npcs.values()].map((n) => n.sprite.texture.key).concat('player')) this.makeAnims(key);
 
@@ -88,6 +91,37 @@ export class EstateScene extends Phaser.Scene {
     this.input.keyboard!.on('keydown-E', () => { input.inspectRequested = true; });
     // テスト・デバッグ用の参照
     (window as unknown as { __scene: EstateScene }).__scene = this;
+  }
+
+  // ── 地図上の人物の頭（読み込んだ顔写真／名前の一文字）──
+  private faceImgs = new Map<string, HTMLImageElement>();
+  private headSeen = -1;
+  private headKeys = new Map<string, { key: string; head: MapHead }>();
+  /** 人物ごとのスプライト名と頭。読み込み画像が変わったか、顔写真の読み込みが終わったら作り直す */
+  private npcLook(c: Character) {
+    if (this.headSeen !== userImageVersion()) { this.headSeen = userImageVersion(); this.headKeys.clear(); }
+    const base = `npc_${c.id}_${c.statusOrnament?.material ?? 'free'}`;
+    const cached = this.headKeys.get(c.id);
+    if (cached && cached.key.startsWith(base)) return cached;
+    let look = { key: base, head: { initial: [...c.name.replace(/\s/g, '')][0] } as MapHead };
+    const f = resolveFace(c.id);
+    if (f) {
+      let img = this.faceImgs.get(f.src);
+      if (!img) {
+        img = new Image();
+        img.onload = () => { this.headKeys.delete(c.id); };
+        img.src = f.src;
+        this.faceImgs.set(f.src, img);
+      }
+      if (img.complete && img.naturalWidth) {
+        const nw = img.naturalWidth, nh = img.naturalHeight, sd = f.face.s * nw;
+        const sig = [f.src, f.face.x, f.face.y, f.face.s].join('|');
+        let h = 0; for (const ch of sig) h = (h * 31 + ch.charCodeAt(0)) | 0;
+        look = { key: `${base}_f${(h >>> 0).toString(36)}`, head: { img, sx: f.face.x * nw - sd / 2, sy: f.face.y * nh - sd / 2, sd } };
+      } else return look; // 読み込み待ち：一文字で表示し、次のフレームで再確認
+    }
+    this.headKeys.set(c.id, look);
+    return look;
   }
 
   private ensureSheet(key: string, make: () => HTMLCanvasElement) {
@@ -313,9 +347,9 @@ export class EstateScene extends Phaser.Scene {
       n.sprite.setVisible(visible);
       n.label.setVisible(visible && showNames && Math.hypot(x - pp.x, y - pp.y) < TILE * 6);
       if (!visible) continue;
-      // 首輪の有無が変わったら（解放）スプライトを作り直す
-      const key = `npc_${id}_${c.statusOrnament?.material ?? 'free'}`;
-      if (n.sprite.texture.key !== key) { this.ensureSheet(key, () => makeSheet(paletteOf(c))); this.makeAnims(key); n.sprite.setTexture(key, 0); }
+      // 首輪の有無（解放）や顔写真が変わったらスプライトを作り直す
+      const { key, head } = this.npcLook(c);
+      if (n.sprite.texture.key !== key) { this.ensureSheet(key, () => makeSheet(paletteOf(c), false, head)); this.makeAnims(key); n.sprite.setTexture(key, 0); }
       n.sprite.setPosition(x, y).setDepth(y);
       n.label.setPosition(x, y - FRAME_H - 2).setDepth(y + 1);
       if (p.path.length && !store.paused) n.sprite.anims.play(`${key}_walk_${p.dir}`, true);

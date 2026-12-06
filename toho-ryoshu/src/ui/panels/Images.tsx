@@ -5,7 +5,7 @@ import { FACILITIES } from '../../data/estate';
 import { EXPRESSIONS, EXPR_LABEL, type ExprId } from '../../systems/assets/expressions';
 import {
   DEFAULT_COLLAR, bgKey, charKey, deleteUserImage, deleteUserImagesWithPrefix, moveUserImage, putUserImage, removeFlatBackground, setCollarFit,
-  useUserImages, userImageMeta, userImageUrl, userImagesBytes, type CollarFit,
+  defaultFace, setFaceFit, useUserImages, userImageMeta, userImageUrl, userImagesBytes, type CollarFit, type FaceFit,
 } from '../../systems/assets/userImages';
 import { Panel } from '../Panel';
 import { CollarOverlay } from '../Portrait';
@@ -105,6 +105,7 @@ function SlotTools({ id, expr, setSel, guard, slave }: { id: string; expr: ExprI
         <button className="btn" onClick={() => guard(deleteUserImage(key), '削除しました').then(() => setSel(null))}>削除</button>
         <button className="btn" data-testid="img-clear-bg" onClick={() => guard(removeFlatBackground(key).then((r) => { if (r < 0.03) throw new Error('白・明るい単色の背景が見つかりませんでした（暗い背景や、部屋などが描かれた背景は消せません）'); }), '背景を透明にしました（戻すには画像を読み込み直してください）')}>白い背景を消す</button>
       </div>
+      <FaceEditor key={key} imgKey={key} guard={guard} />
       {slave && (
         <div className="collar-edit">
           <div className="portrait real">
@@ -160,6 +161,35 @@ function BgImages({ guard }: { guard: Guard }) {
             )}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** 顔の位置合わせ：一覧の顔写真と地図上の人物の顔に使う範囲を、丸い枠で指定する */
+function FaceEditor({ imgKey, guard }: { imgKey: string; guard: Guard }) {
+  const m = userImageMeta(imgKey)!;
+  const [f, setF] = useState<FaceFit>(m.face ?? defaultFace(m.w, m.h));
+  const url = userImageUrl(imgKey)!;
+  const slider = (k: keyof FaceFit, label: string, min: number, max: number) => (
+    <><span>{label}</span><input type="range" min={min} max={max} step={0.005} value={f[k]} data-testid={`face-${k}`} onChange={(e) => setF({ ...f, [k]: Number(e.target.value) })} /></>
+  );
+  const P = 56, k = P / (f.s * m.w);
+  return (
+    <div className="face-edit">
+      <div className="fe-img">
+        <img src={url} alt="" />
+        <div className="fe-ring" style={{ left: `${(f.x - f.s / 2) * 100}%`, top: `calc(${f.y * 100}% - ${(f.s / 2) * 100 * (m.w / m.h)}%)`, width: `${f.s * 100}%`, aspectRatio: '1' }} />
+      </div>
+      <div className="sliders collar-edit-sliders">
+        <b style={{ gridColumn: '1 / 3' }}>顔の位置（一覧の顔写真・地図の人物に使います）</b>
+        {slider('x', '横', 0, 1)}
+        {slider('y', '縦', 0, 1)}
+        {slider('s', '大きさ', 0.08, 0.8)}
+        <span>見え方</span>
+        <div className="fe-prev" style={{ backgroundImage: `url("${url}")`, backgroundSize: `${m.w * k}px auto`, backgroundPosition: `${P / 2 - f.x * m.w * k}px ${P / 2 - f.y * m.h * k}px` }} />
+        <span />
+        <div className="img-tools"><button className="btn" data-testid="face-save" onClick={() => guard(setFaceFit(imgKey, f), '顔の位置を保存しました')}>顔の位置を保存</button></div>
       </div>
     </div>
   );

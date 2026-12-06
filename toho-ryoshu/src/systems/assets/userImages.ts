@@ -4,12 +4,20 @@ import { useSyncExternalStore } from 'react';
 import type { ExprId } from './expressions';
 
 export interface CollarFit { x: number; y: number; w: number; rot: number } // 画像に対する割合（0..1）と角度
-export interface UserImage { key: string; blob: Blob; w: number; h: number; addedAt: number; collar?: CollarFit }
+/** 顔の位置（一覧の顔写真・地図上の人物に使う）。x・y は中心（画像の幅・高さに対する割合）、s は顔の直径（幅に対する割合） */
+export interface FaceFit { x: number; y: number; s: number }
+export interface UserImage { key: string; blob: Blob; w: number; h: number; addedAt: number; collar?: CollarFit; face?: FaceFit }
 export type BgBand = 'day' | 'night';
 
 export const charKey = (id: string, expr: ExprId) => `char:${id}:${expr}`;
 export const bgKey = (facility: string, band: BgBand) => `bg:${facility}:${band}`;
 export const DEFAULT_COLLAR: CollarFit = { x: 0.52, y: 0.42, w: 0.14, rot: 0 };
+/** 顔の位置の初期値。上半身〜全身の立ち絵で、顔が中央上寄りにある前提（画像ごとに調整できる） */
+export function defaultFace(w: number, h: number): FaceFit {
+  const r = w / h; // 縦長ほど顔は上に小さく写る
+  return { x: 0.5, y: r < 0.8 ? 0.2 : 0.26, s: r < 0.8 ? 0.3 : 0.26 };
+}
+export const userImageVersion = () => version;
 const MAX_EDGE = 1600;
 
 const DB = 'toho-ryoshu-images';
@@ -79,7 +87,7 @@ export async function putUserImage(key: string, file: Blob, collar?: CollarFit) 
   // Safari は WebP で書き出せないことがあるので PNG に切り替える
   if (!blob || blob.type !== 'image/webp') blob = await toBlob(cv, 'image/png');
   if (!blob) throw new Error('画像を変換できませんでした');
-  const img: UserImage = { key, blob, w, h, addedAt: Date.now(), collar: collar ?? meta.get(key)?.collar };
+  const img: UserImage = { key, blob, w, h, addedAt: Date.now(), collar: collar ?? meta.get(key)?.collar, face: meta.get(key)?.face };
   await run('readwrite', (s) => s.put(img));
   remember(img);
   emit();
@@ -91,6 +99,15 @@ export async function setCollarFit(key: string, collar: CollarFit) {
   img.collar = collar;
   await run('readwrite', (s) => s.put(img));
   meta.set(key, { ...meta.get(key)!, collar });
+  emit();
+}
+
+export async function setFaceFit(key: string, face: FaceFit) {
+  const img = await run<UserImage | undefined>('readonly', (s) => s.get(key) as IDBRequest<UserImage | undefined>);
+  if (!img) return;
+  img.face = face;
+  await run('readwrite', (s) => s.put(img));
+  meta.set(key, { ...meta.get(key)!, face });
   emit();
 }
 
@@ -213,8 +230,8 @@ export function clearFromEdges(px: Uint8ClampedArray, w: number, h: number, tol:
 }
 
 /** 単体テスト用: IndexedDB とキャンバスを使わずに画像を登録する */
-export function registerUserImageForTest(key: string, url: string, collar?: CollarFit) {
-  meta.set(key, { key, w: 300, h: 400, addedAt: 0, collar });
+export function registerUserImageForTest(key: string, url: string, collar?: CollarFit, face?: FaceFit) {
+  meta.set(key, { key, w: 300, h: 400, addedAt: 0, collar, face });
   urls.set(key, url);
   emit();
 }

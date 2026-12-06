@@ -2,7 +2,7 @@
 // 優先順: 端末で読み込んだ画像 → 同梱画像（public/assets）→ 仮素材。
 // 実在する画像の一覧は scripts/check-assets.mjs が public/assets/manifest.json に書き出す。
 import { EXPR_FALLBACK, EXPRESSIONS, type ExprId } from './expressions';
-import { bgKey, charKey, userImageMeta, userImageUrl, type BgBand, type CollarFit } from './userImages';
+import { bgKey, charKey, defaultFace, userImageMeta, userImageUrl, type BgBand, type CollarFit, type FaceFit } from './userImages';
 
 let available = new Set<string>();
 
@@ -52,6 +52,15 @@ export function resolveArt(charId: string, outfit = 'default', expr: ExprId = 'n
   for (const e of list) {
     const b = bundledPortrait(charId, outfit, e);
     if (b) return { src: b, expr: e, user: false };
+  }
+  return null;
+}
+/** 顔写真に使う画像：その人物の読み込み画像のうち「通常」を優先。無ければ null（地図では顔を描かない） */
+export function resolveFace(charId: string, expr: ExprId = 'normal'): { src: string; w: number; h: number; face: FaceFit; key: string } | null {
+  for (const e of [...new Set([expr, 'normal' as ExprId, ...EXPR_FALLBACK[expr], ...EXPRESSIONS.map((x) => x.id)])]) {
+    const key = charKey(charId, e);
+    const u = userImageUrl(key), m = userImageMeta(key);
+    if (u && m) return { src: u, w: m.w, h: m.h, face: m.face ?? defaultFace(m.w, m.h), key };
   }
   return null;
 }

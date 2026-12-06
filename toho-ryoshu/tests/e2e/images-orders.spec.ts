@@ -150,3 +150,28 @@ test('会話中の立ち絵は全身が画面に収まり、文字と重なら�
     await page.getByLabel('閉じる').click();
   }
 });
+
+test('読み込んだ顔が人物一覧と地図に出て、未設定の人物は地図で描いた顔を使わない', async ({ page }) => {
+  await newGame(page);
+  await page.evaluate(() => { (window as unknown as W).__store.state.clock.speed = 0; });
+  // 未設定：地図上は名前の一文字の丸（描いた顔なし）
+  expect(await page.evaluate(() => (window as unknown as W).__scene.npcs.get('C005').sprite.texture.key)).toBe('npc_C005_free');
+  await page.getByTestId('menu-more').click();
+  await page.getByTestId('full-画像').click();
+  await page.getByTestId('img-char').selectOption('C005');
+  await page.getByTestId('slot-normal').locator('input[type=file]').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: png(200, 300, [200, 160, 150]) });
+  await expect(page.getByTestId('slot-normal')).toHaveClass(/filled/);
+  // 顔の位置を調整して保存
+  await page.getByTestId('slot-normal').click();
+  await page.getByTestId('face-y').fill('0.3');
+  await page.getByTestId('face-save').click();
+  await expect(page.getByTestId('img-msg')).toContainText('顔の位置を保存しました');
+  await page.getByLabel('閉じる').click();
+  await page.getByTestId('menu-人物').click();
+  await expect(page.getByTestId('card-C005').locator('.face-thumb')).toBeVisible();
+  await expect(page.getByTestId('card-C001').locator('.face-thumb')).toHaveCount(0);
+  await page.getByLabel('閉じる').click();
+  // 地図：朴の近くへ行くと、顔写真入りのスプライトに切り替わる
+  await page.evaluate(() => { const s = (window as unknown as W).__store.state; const t = s.characters.C005.position.tile; s.player.pos = { x: t.x * 32 + 16, y: t.y * 32 + 60 }; });
+  await page.waitForFunction(() => /^npc_C005_free_f/.test((window as unknown as W).__scene.npcs.get('C005').sprite.texture.key));
+});

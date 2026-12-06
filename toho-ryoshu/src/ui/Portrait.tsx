@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Character, Player } from '../core/types';
 import { drawPortrait, paletteOf, paletteOfPlayer } from '../game/placeholderArt';
 import { expressionFor, placeholderExpr, type ExprId } from '../systems/assets/expressions';
-import { resolveArt } from '../systems/assets/resolve';
+import { resolveArt, resolveFace } from '../systems/assets/resolve';
 import { DEFAULT_COLLAR, useUserImages, type CollarFit } from '../systems/assets/userImages';
 
 const COLLAR_COLOR: Record<string, [string, string]> = { 革製: ['#5a3220', '#c9a227'], 銀製: ['#c8ccd4', '#6b7a8c'], 金細工: ['#d4af37', '#8a5a10'] };
@@ -41,6 +41,16 @@ export function Portrait({ c, player, expr, className }: { c?: Character; player
     ctx.scale(ratio, ratio);
     drawPortrait(ctx, w, h, c ? paletteOf(c) : paletteOfPlayer(player!), placeholderExpr(want), !c);
   });
+  // 一覧の小さな枠では、読み込んだ画像から顔と肩のあたりを切り出して見せる
+  const face = c && art?.user && className?.split(' ').includes('thumb') ? resolveFace(c.id, art.expr) : null;
+  if (face) {
+    const W = 64, k = W / (face.face.s * 1.7 * face.w);
+    return (
+      <div className={`portrait real face-thumb ${className ?? ''}`} data-expr={art!.expr} role="img" aria-label={c!.name}
+        style={{ backgroundImage: `url("${face.src}")`, backgroundSize: `${face.w * k}px auto`,
+          backgroundPosition: `${W / 2 - face.face.x * face.w * k}px ${34 - face.face.y * face.h * k}px` }} />
+    );
+  }
   if (art) {
     const collar = c!.statusOrnament?.kind === 'collar' ? c!.statusOrnament.material : null;
     return (
