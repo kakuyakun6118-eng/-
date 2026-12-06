@@ -325,3 +325,21 @@ img.portrait { object-fit: contain; }
 .face-edit .fe-ring { position: absolute; border: 2px solid var(--gold-l); border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.45); pointer-events: none; }
 .face-edit .fe-prev { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--gold); background-repeat: no-repeat; background-color: #120708; }
 @media (orientation: portrait) { .face-edit { flex-direction: column; } .face-edit .fe-img { width: min(100%, 220px); } }
+
+/* ── 自由入力会話（v0.1.7）── */
+@media (orientation: landscape) { .vn-box { height: 44%; } }
+.vn-text { bottom: 52px; }
+.vn-input { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex; gap: 6px; align-items: center; z-index: 2; }
+.vn-input input { flex: 1; min-width: 0; height: 38px; border: 1px solid #b8921e; border-radius: 19px; padding: 0 14px; background: rgba(255,255,255,.85); color: #1e140c; font-size: 16px; }
+.vn-input button { height: 38px; flex: none; border-radius: 19px; border: 1px solid #7a5a10; padding: 0 14px; font-weight: 700; font-size: 14px;
+  background: linear-gradient(#fff1b8, #e8c050 45%, #b88a18 55%, #e6c25a); color: #3a2208; }
+.vn-input button:disabled { opacity: .5; }
+.vn-input .vn-topics { padding: 0 10px; background: linear-gradient(#fffaf0, #efe2c2); }
+.vn.kb .vn-portrait, .vn.kb .vn-place { display: none; }
+.vn.kb .vn-box { top: 40px; height: auto; bottom: calc(8px + var(--vn-menu, 0px)); }
+@media (orientation: portrait) {
+  .vn { --boxH: 27%; }
+  .vn-box { height: var(--boxH); min-height: 170px; }
+  .vn.kb .vn-menu { display: none; }
+  .vn.kb .vn-box { top: 36px; bottom: 6px; }
+}

@@ -3,7 +3,7 @@ import type { Character, Player } from '../core/types';
 import { drawPortrait, paletteOf, paletteOfPlayer } from '../game/placeholderArt';
 import { expressionFor, placeholderExpr, type ExprId } from '../systems/assets/expressions';
 import { resolveArt, resolveFace } from '../systems/assets/resolve';
-import { DEFAULT_COLLAR, useUserImages, type CollarFit } from '../systems/assets/userImages';
+import { useUserImages, type CollarFit } from '../systems/assets/userImages';
 
 const COLLAR_COLOR: Record<string, [string, string]> = { 革製: ['#5a3220', '#c9a227'], 銀製: ['#c8ccd4', '#6b7a8c'], 金細工: ['#d4af37', '#8a5a10'] };
 
@@ -57,7 +57,7 @@ export function Portrait({ c, player, expr, className }: { c?: Character; player
       <div className={`portrait real ${className ?? ''}`} data-expr={art.expr}>
         <div className="art-box" style={{ ['--r' as string]: ratio }}>
           <img src={art.src} alt={c!.name} draggable={false} onLoad={(e) => { const i = e.currentTarget; if (i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }} />
-          {collar && art.user && <CollarOverlay material={collar} fit={art.collar ?? DEFAULT_COLLAR} />}
+          {collar && art.user && art.collar && <CollarOverlay material={collar} fit={art.collar} />}
         </div>
       </div>
     );

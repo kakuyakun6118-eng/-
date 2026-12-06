@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { store, useGame } from '../core/store';
 import type { Character, GameState } from '../core/types';
 import { FACILITIES, FACILITY_BY_ID } from '../data/estate';
 import type { OrderKind } from '../core/types';
-import { EXPR_LABEL, expressionFor, type ExprContext } from '../systems/assets/expressions';
+import { EXPR_LABEL, expressionFor, type ExprContext, type ExprId } from '../systems/assets/expressions';
+import { respond } from '../systems/talk/engine';
 import { resolveBackground } from '../systems/assets/resolve';
 import { useUserImages } from '../systems/assets/userImages';
 import { ORDER_LABEL, cancelOrder, giveOrder, isSlave, orderWord } from '../systems/orders/orders';
@@ -12,10 +13,7 @@ import { drawnBackground, type Light } from '../game/backgrounds';
 import { timeBand } from '../systems/time/clock';
 import { Portrait } from './Portrait';
 
-/**
- * Phase 1 の簡易な挨拶。自由入力会話は Phase 2 で実装する。
- * ここでは人物固有の口調例と、今していることに沿った一言だけを返す。
- */
+/** 話しかけた時の最初の一言：その日初めてなら人物固有の口調例、以後は今していることに沿った一言 */
 export function greeting(s: GameState, c: Character): string {
   const met = c.memory.shortTerm.some((m) => m.kind === '挨拶' && m.day === s.clock.day);
   if (!met) return c.sampleLine;
@@ -52,12 +50,12 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   }, []);
   // 開いた瞬間の台詞を固定する
   const greet = useLine(s, c);
-  const [reply, setReply] = useState<{ text: string; ctx: ExprContext } | null>(null);
+  const [reply, setReply] = useState<{ text: string; ctx: ExprContext; expr?: ExprId } | null>(null);
   const [log, setLog] = useState<string[]>([]);
-  const [menu, setMenu] = useState<null | 'order' | 'goto' | 'log'>(null);
+  const [menu, setMenu] = useState<null | 'order' | 'goto' | 'log' | 'topics'>(null);
   const night = c.position.activity === '就寝';
   const ctx: ExprContext = reply?.ctx ?? (night ? 'night-visit' : 'greet');
-  const expr = expressionFor(c, ctx);
+  const expr = reply?.expr ?? expressionFor(c, ctx);
   const light = lightOf(s.clock.minute);
   const user = c.position.facility ? resolveBackground(c.position.facility, light === 'night' ? 'night' : 'day') : null;
   const bg = user ?? { src: drawnBackground(c.position.facility, light), dim: false };
@@ -66,8 +64,33 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   const say = (text: string, ctx: ExprContext) => { setLog((l) => [...l, `ご主人様：${ctx === 'thanks' ? 'いつもご苦労だな。' : '（' + word + '）'}`, `${c.name}：「${text}」`]); setReply({ text, ctx }); };
   const doOrder = (kind: OrderKind, facility?: string) => { say(giveOrder(s, c, kind, facility), 'order'); setMenu(null); store.emit(); };
   const place = c.position.facility ? FACILITY_BY_ID[c.position.facility]?.name : '庭';
+  // 自由入力：変換中の Enter では送らない・連続送信を防ぐ
+  const [text, setText] = useState('');
+  const composing = useRef(false);
+  const lastSend = useRef({ t: '', at: 0 });
+  const send = (raw?: string) => {
+    const t = (raw ?? text).trim().slice(0, 100);
+    if (!t) return;
+    const now = Date.now();
+    if (lastSend.current.t === t && now - lastSend.current.at < 800) return;
+    lastSend.current = { t, at: now };
+    const r = respond(s, c, t);
+    setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${r.text}」`]);
+    setReply({ text: r.text, ctx: 'greet', expr: r.expr });
+    setText(''); setMenu(null);
+    store.emit();
+  };
+  // iPhone でキーボードが開いたら、見えている高さに会話画面を合わせる
+  const [vh, setVh] = useState<number | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const on = () => setVh(vv.height < window.innerHeight - 80 ? vv.height : null);
+    vv.addEventListener('resize', on);
+    return () => vv.removeEventListener('resize', on);
+  }, []);
   return (
-    <div className="vn" role="dialog" aria-label={`${c.name}との会話`} data-testid="talk">
+    <div className={`vn ${vh ? 'kb' : ''}`} role="dialog" aria-label={`${c.name}との会話`} data-testid="talk" style={vh ? { height: vh, bottom: 'auto' } : undefined}>
       <div className={`vn-bg ${bg.dim ? 'dim' : ''}`} style={{ backgroundImage: `url("${bg.src}")` }} data-testid="talk-bg" data-user-bg={user ? '1' : '0'} />
       <Portrait c={c} className="talk-portrait vn-portrait" expr={expr} />
       <div className="vn-place">{place}<small>{EXPR_LABEL[expr]}</small><span className="sr" data-testid="talk-expr">{EXPR_LABEL[expr]}</span></div>
@@ -97,6 +120,12 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="vn-pop-grid">{FACILITIES.filter((f) => f.id !== 'pond').map((f) => <button key={f.id} onClick={() => doOrder('goto', f.id)}>{f.name}</button>)}</div>
         </div>
       )}
+      {menu === 'topics' && (
+        <div className="vn-pop" data-testid="talk-topics">
+          <b>話題の例</b>
+          {['元気か？', '今日も綺麗だな', '好きな食べ物は？', '一緒に散歩しよう', '故郷はどこだ？', '夢はあるか？', 'いつもありがとう', '無理するなよ'].map((t) => <button key={t} onClick={() => send(t)}>{t}</button>)}
+        </div>
+      )}
       {menu === 'log' && (
         <div className="vn-pop wide log" data-testid="talk-log">
           <b>会話ログ</b>
@@ -114,6 +143,14 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
           <p data-testid="talk-line">「{reply?.text ?? greet}」</p>
           {o && <p className="vn-order" data-testid="talk-order">いまの{word}: {o.kind === 'goto' ? `${FACILITY_BY_ID[o.facility!]?.name}へ行け` : ORDER_LABEL[o.kind]}</p>}
         </div>
+        <form className="vn-input" onSubmit={(e) => { e.preventDefault(); if (!composing.current) send(); }}>
+          <button type="button" className="vn-topics" onClick={() => setMenu(menu === 'topics' ? null : 'topics')} aria-label="話題の例" data-testid="talk-topics-btn">話題</button>
+          <input value={text} maxLength={100} placeholder={`${c.name}に話しかける`} enterKeyHint="send" data-testid="talk-input" aria-label="話しかける言葉"
+            onChange={(e) => setText(e.target.value)}
+            onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
+            onBlur={() => window.scrollTo(0, 0)} />
+          <button type="submit" disabled={!text.trim()} data-testid="talk-send">話す</button>
+        </form>
         <i className="vn-corner tl" /><i className="vn-corner tr" /><i className="vn-corner bl" /><i className="vn-corner br" />
       </div>
     </div>

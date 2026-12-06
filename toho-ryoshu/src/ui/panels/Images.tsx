@@ -126,6 +126,7 @@ function SlotTools({ id, expr, setSel, guard, slave }: { id: string; expr: ExprI
           </div>
           <div className="sliders">
             <b style={{ gridColumn: '1 / 3' }}>首輪の位置（{slave}）</b>
+            <small className="dim" style={{ gridColumn: '1 / 3' }}>位置を保存した画像にだけ、ゲームが首輪を描き足します（解放すると消えます）。首輪が描かれた画像はそのままで構いません。</small>
             <label style={{ gridColumn: '1 / 3' }}><input type="checkbox" data-testid="collar-baked" checked={fit.w <= 0}
               onChange={(e) => setFit(e.target.checked ? { ...fit, w: 0 } : { ...DEFAULT_COLLAR })} /> 首輪が画像に描かれている（ゲームでは重ねない）</label>
             {fit.w > 0 && <>

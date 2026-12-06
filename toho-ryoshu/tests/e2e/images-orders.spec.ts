@@ -73,6 +73,10 @@ test('会話で感情に合う立ち絵・背景・首輪が表示され、命�
   await page.getByTestId('img-char').selectOption('C013');
   await page.getByTestId('slot-smile').locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png(90, 120, [200, 60, 60]) });
   await expect(page.getByTestId('slot-smile')).toHaveClass(/filled/);
+  // 首輪の位置を保存した画像にだけ、ゲームが首輪を描き足す
+  await page.getByTestId('slot-smile').click();
+  await page.getByRole('button', { name: 'この画像に保存' }).click();
+  await expect(page.getByTestId('img-msg')).toContainText('首輪の位置を保存しました');
   await page.locator('.chip', { hasText: '背景' }).click();
   await page.getByTestId(`bg-${fac}`).locator('input[type=file]').first().setInputFiles({ name: 'bg.png', mimeType: 'image/png', buffer: png(160, 90, [30, 90, 60]) });
   await expect(page.getByTestId(`bg-${fac}`).locator('label.has')).toHaveCount(1);
@@ -119,12 +123,10 @@ test('会話中の立ち絵は全身が画面に収まり、文字と重なら�
     await slot.locator('input[type=file]').first().setInputFiles({ name: `p${w}.png`, mimeType: 'image/png', buffer: png(w, h, [180, 120, 140]) });
     await expect(slot).toHaveClass(/filled/);
     const baked = w === 1024; // 首輪が描き込まれた画像：ゲームの首輪を重ねない
-    if (baked) {
-      await slot.click();
-      await page.getByTestId('collar-baked').check();
-      await page.getByRole('button', { name: 'この画像に保存' }).click();
-      await expect(page.getByTestId('img-msg')).toContainText('保存しました');
-    }
+    await slot.click();
+    if (baked) await page.getByTestId('collar-baked').check();
+    await page.getByRole('button', { name: 'この画像に保存' }).click();
+    await expect(page.getByTestId('img-msg')).toContainText('保存しました');
     await page.getByLabel('閉じる').click();
     await talkTo(page, 'C023');
     await expect(page.locator('.vn-portrait .collar-ov')).toHaveCount(baked ? 0 : 1);
@@ -176,6 +178,19 @@ test('読み込んだ顔が人物一覧と地図に出て、未設定の人物�
   await page.waitForFunction(() => /^npc_C005_free_f/.test((window as unknown as W).__scene.npcs.get('C005').sprite.texture.key));
 });
 
+test('首輪の位置を保存していない画像には、ゲームが首輪を描き足さない', async ({ page }) => {
+  await newGame(page);
+  await page.getByTestId('menu-more').click();
+  await page.getByTestId('full-画像').click();
+  await page.getByTestId('img-char').selectOption('C023');
+  await page.getByTestId('img-bulk').setInputFiles([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: png(80, 120, [150, 20 * i, 90]) })));
+  await expect(page.getByTestId('slot-sleepy')).toHaveClass(/filled/);
+  await page.getByLabel('閉じる').click();
+  await talkTo(page, 'C023');
+  await expect(page.locator('.vn-portrait .art-box img')).toBeVisible();
+  await expect(page.locator('.vn-portrait .collar-ov')).toHaveCount(0);
+});
+
 test('画像セットを読み込むと、表情・顔の位置つきで一度に登録される（不正な項目は無視）', async ({ page }) => {
   await newGame(page);
   const data = (rgb: [number, number, number]) => 'data:image/png;base64,' + png(60, 90, rgb).toString('base64');
@@ -199,4 +214,32 @@ test('画像セットを読み込むと、表情・顔の位置つきで一度�
   await page.getByTestId('menu-人物').click();
   await expect(page.getByTestId('card-C010').locator('.face-thumb')).toBeVisible();
   await expect(page.getByTestId('card-C011').locator('.ph-badge')).toHaveText('画像未設定');
+});
+
+test('会話は文字を入力して話しかけられ、返事とログが残る（変換中の Enter では送らない）', async ({ page }) => {
+  await newGame(page);
+  await talkTo(page, 'C009');
+  const input = page.getByTestId('talk-input');
+  await input.fill('今日も綺麗だな');
+  await page.getByTestId('talk-send').click();
+  await expect(page.getByTestId('talk-line')).toContainText('ご主人様');
+  await expect(input).toHaveValue('');
+  const first = await page.getByTestId('talk-line').textContent();
+  // 変換中（compositionstart〜end）の Enter では送信しない
+  await input.fill('好きな食べ物は');
+  await input.dispatchEvent('compositionstart');
+  await input.press('Enter');
+  await expect(input).toHaveValue('好きな食べ物は');
+  await input.dispatchEvent('compositionend');
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(page.getByTestId('talk-line')).not.toHaveText(first!);
+  // 話題の例から選んでも話しかけられる
+  await page.getByTestId('talk-topics-btn').click();
+  await page.getByTestId('talk-topics').getByRole('button', { name: '一緒に散歩しよう' }).click();
+  await page.getByTestId('talk-log-btn').click();
+  await expect(page.getByTestId('talk-log')).toContainText('ご主人様：今日も綺麗だな');
+  await expect(page.getByTestId('talk-log')).toContainText('ご主人様：一緒に散歩しよう');
+  // 会話は記憶に残る
+  expect((await state(page)).characters.C009.memory.longTerm.some((m: { kind: string }) => m.kind === '会話')).toBe(true);
 });
