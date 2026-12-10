@@ -306,3 +306,40 @@ test('設定画面にAI会話の欄があり、APIキーではなくURLと合言
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('toho-ryoshu-ai')!));
   expect(saved).toEqual({ enabled: true, url: 'https://relay.example/', pass: 'aikotoba' });
 });
+
+test('内蔵AI（模擬モデル）を有効にすると、オフラインの返事を言い直して使い、決まりに合わない言い直しは使わない', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__localOut = 'ご主人様、お声をかけていただき、まことに嬉しゅうございます。ご主人様はいかがでございますか？';
+    w.__localPrompts = [];
+    w.__tohoLocalFactory = async (_id: string, onP: (p: number, t: string) => void) => {
+      onP(0.4, 'ダウンロード中'); onP(1, '完了');
+      return { complete: async (p: string) => { w.__localPrompts.push(p); return w.__localOut; } };
+    };
+  });
+  await newGame(page);
+  // 設定画面で有効にして準備する
+  await page.getByRole('button', { name: '目録' }).click();
+  await page.getByRole('button', { name: /設定/ }).first().click();
+  await page.getByTestId('local-enabled').check();
+  await page.getByTestId('local-model').selectOption('qwen05');
+  await page.getByTestId('local-prepare').click();
+  await expect(page.getByTestId('local-status')).toContainText('準備できました');
+  await page.getByTestId('local-test').click();
+  await expect(page.getByTestId('local-msg')).toContainText('動きました');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toho-ryoshu-local-ai')!))).toEqual({ enabled: true, model: 'qwen05' });
+  await page.getByLabel('閉じる').click();
+  await talkTo(page, 'C010');
+  const input = page.getByTestId('talk-input');
+  await input.fill('元気か'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('まことに嬉しゅうございます');
+  const prompt = await page.evaluate(() => (window as any).__localPrompts.at(-1));
+  expect(prompt).toContain('下書き：「');
+  expect(prompt).toContain('ご主人様の言葉：「元気か」');
+  await page.waitForTimeout(900);
+  // くだけた言い直しは捨てて、オフラインの返事を出す
+  await page.evaluate(() => { (window as any).__localOut = 'ご主人様、まあまあだよ！'; });
+  await input.fill('今日は何をしていた'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('ご主人様');
+  await expect(page.getByTestId('talk-line')).not.toContainText('まあまあだよ');
+});

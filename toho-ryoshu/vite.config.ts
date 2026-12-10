@@ -22,7 +22,13 @@ export default defineConfig({
         theme_color: '#0b0608',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'], maximumFileSizeToCacheInBytes: 8 * 1024 * 1024 },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
+        // 内蔵AIの部品（約12MB）は、使う人だけが初回に取得して保存する
+        globIgnores: ['**/lib-*.js', '**/localWorker-*.js'],
+        runtimeCaching: [{ urlPattern: /\/assets\/(lib|localWorker)-[^/]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'local-ai-code', expiration: { maxEntries: 6 } } }],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+      },
     }),
   ],
   build: { chunkSizeWarningLimit: 2000 },

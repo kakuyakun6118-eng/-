@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { input, store, useGame } from '../../core/store';
 import { FACILITIES, type Zone } from '../../data/estate';
 import { dailyBreakdown } from '../../systems/finance/finance';
@@ -8,6 +8,7 @@ import { setAgeMode } from '../../systems/sim';
 import { formatDate, formatTime } from '../../systems/time/clock';
 import { Panel } from '../Panel';
 import { AI_ERROR, aiReply, loadAi, saveAi, type AiSettings } from '../../systems/talk/ai';
+import { LOCAL_MODELS, deleteLocalModel, ensureLocal, loadLocal, localRephrase, localStatus, saveLocal, subscribeLocal, unloadLocal, webgpuAvailable, type LocalModel, type LocalSettings } from '../../systems/talk/local';
 
 const yen = (n: number) => Math.floor(n).toLocaleString();
 
@@ -92,6 +93,7 @@ export function SettingsPanel({ onClose, onSave }: { onClose: () => void; onSave
           <button className={`chip ${s.ageMode === 'aging' ? 'on' : ''}`} onClick={() => { setAgeMode(s, 'aging'); store.emit(); }}>年齢進行</button>
           <small className="dim">切り替えても年齢は巻き戻りません</small>
         </dd>
+        <dt>内蔵AI</dt><dd><LocalAiForm /></dd>
         <dt>会話エンジン</dt><dd><AiSettingsForm /></dd>
         <dt>ホーム画面</dt><dd>{standalone ? 'ホーム画面から起動中' : 'Safari の共有ボタン →「ホーム画面に追加」で、全画面・オフラインで遊べ、保存データも消えにくくなります'}</dd>
         <dt>セーブ</dt><dd><button className="btn" onClick={onSave}>セーブ・ロード・書き出し</button></dd>
@@ -179,6 +181,43 @@ function AiSettingsForm() {
       <div><button className="btn" onClick={test} disabled={!a.url || !a.pass} data-testid="ai-test">接続を確かめる</button></div>
       {msg && <small data-testid="ai-msg">{msg}</small>}
       <small className="dim">APIキーはここには入れません（中継サーバー側に保管します）。AIが使えない時は、自動でオフラインの会話になります。AIの利用料は Anthropic の API 契約に従量で請求されます。</small>
+    </div>
+  );
+}
+
+/** 内蔵AI（端末の中で動く）の設定：モデルを選んでダウンロードし、会話の言い回しに使う */
+function LocalAiForm() {
+  const [a, setA] = useState(loadLocal);
+  const st = useSyncExternalStore(subscribeLocal, localStatus);
+  const [msg, setMsg] = useState('');
+  const upd = (p: Partial<LocalSettings>) => { const n = { ...a, ...p }; setA(n); saveLocal(n); setMsg(''); if (!n.enabled) void unloadLocal(); };
+  const prepare = () => { setMsg(''); void ensureLocal({ ...a, enabled: true }); };
+  const test = async () => {
+    const s = store.state!;
+    const c = s.characters[s.order[0]];
+    setMsg('試しています…');
+    const r = await localRephrase(c, '調子はどうだ', 'はい、元気でございます。ご主人様のおかげで、心身ともに健やかに過ごしております。');
+    setMsg(r.used ? `動きました：「${r.text}」` : `言い直しを使えませんでした（${r.why === 'timeout' ? '時間切れ' : r.why === 'rejected' ? '検査で不合格' : '未準備'}）。下書き：「${r.text}」`);
+  };
+  const gpu = webgpuAvailable();
+  return (
+    <div className="ai-form" data-testid="local-ai">
+      <label><input type="checkbox" checked={a.enabled} onChange={(e) => upd({ enabled: e.target.checked })} data-testid="local-enabled" style={{ width: 'auto' }} /> 内蔵AIで会話の言い回しを自然にする（端末の中で動作・無料・試作）</label>
+      <select value={a.model} onChange={(e) => { upd({ model: e.target.value as LocalModel }); void unloadLocal(); }} data-testid="local-model">
+        {(Object.keys(LOCAL_MODELS) as LocalModel[]).map((k) => <option key={k} value={k}>{LOCAL_MODELS[k].label}／{LOCAL_MODELS[k].size}</option>)}
+      </select>
+      <div className="row wrap">
+        <button className="btn" onClick={prepare} disabled={!a.enabled || st.state === 'loading' || (st.state === 'ready' && st.model === a.model)} data-testid="local-prepare">{st.state === 'ready' && st.model === a.model ? '準備済み' : 'ダウンロードして準備'}</button>
+        <button className="btn" onClick={test} disabled={st.state !== 'ready'} data-testid="local-test">試す</button>
+        <button className="btn ghost" onClick={async () => { await deleteLocalModel(a.model); setMsg('端末に保存したモデルを消しました'); }} data-testid="local-delete">保存分を消す</button>
+      </div>
+      {st.state === 'loading' && <progress max={1} value={st.progress} data-testid="local-progress" style={{ width: '100%' }} />}
+      {st.state !== 'off' && <small data-testid="local-status">{st.state === 'loading' ? `${Math.round(st.progress * 100)}%　` : ''}{st.text}</small>}
+      {msg && <small data-testid="local-msg">{msg}</small>}
+      <small className="dim">
+        {gpu ? '' : 'このブラウザは WebGPU に対応していないため使えません（iOS 26 以降の Safari が必要です）。'}
+        初回だけモデルをダウンロードします（Wi‑Fi 推奨）。返事の中身（気持ち・好み・記憶）はこれまでどおりゲームが決め、内蔵AIは言い回しだけを直します。敬語でない・決まりに合わない言い直しは使わず、元の返事を出します。会話の内容は端末の外に送られません。
+      </small>
     </div>
   );
 }

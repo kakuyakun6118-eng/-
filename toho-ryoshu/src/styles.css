@@ -349,4 +349,4 @@ img.portrait { object-fit: contain; }
 @keyframes vn-think { 50% { opacity: .25; } }
 .vn-ai-note { font-size: 11px; color: #e8c28a; margin: 2px 0 0; }
 .ai-form { display: grid; gap: 6px; }
-.ai-form input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #6b5a3a; background: #1c1214; color: #f3e6c4; width: 100%; box-sizing: border-box; }
+.ai-form input, .ai-form select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #6b5a3a; background: #1c1214; color: #f3e6c4; width: 100%; box-sizing: border-box; }

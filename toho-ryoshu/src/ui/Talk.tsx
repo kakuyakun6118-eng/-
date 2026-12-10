@@ -6,6 +6,7 @@ import type { OrderKind } from '../core/types';
 import { EXPR_LABEL, expressionFor, type ExprContext, type ExprId } from '../systems/assets/expressions';
 import { respond } from '../systems/talk/engine';
 import { AI_ERROR, aiReady, aiReply, type Turn } from '../systems/talk/ai';
+import { ensureLocal, loadLocal, localReady, localRephrase, localStatus } from '../systems/talk/local';
 import { resolveBackground } from '../systems/assets/resolve';
 import { useUserImages } from '../systems/assets/userImages';
 import { ORDER_LABEL, cancelOrder, giveOrder, isSlave, orderWord } from '../systems/orders/orders';
@@ -79,30 +80,39 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
     const r = respond(s, c, t);
     setText(''); setMenu(null);
     store.emit();
-    if (!aiReady()) {
-      setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${r.text}」`]);
-      setReply({ text: r.text, ctx: 'greet', expr: r.expr });
-      return;
-    }
-    // AI会話：返事が来るまで考え中の表示。失敗したらオフラインの返事を使う
+    const finish = (line: string, ex: ExprId | undefined, note: string | null) => {
+      if (ex === 'sultry' && c.legalStatus === '奴隷') ex = 'shy';
+      turns.current = [...turns.current, { role: 'user' as const, text: t }, { role: 'assistant' as const, text: line }].slice(-12);
+      setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${line}」`]);
+      setReply({ text: line, ctx: 'greet', expr: ex });
+      setAiNote(note);
+      setWaiting(false);
+    };
+    // 内蔵AI：オフラインの返事を下書きにして、言い回しだけを直す
+    const viaLocal = (note: string | null) => {
+      if (!localReady()) {
+        const st = localStatus();
+        finish(r.text, r.expr, note ?? (loadLocal().enabled && st.state === 'loading' ? `内蔵AIを準備中です（${Math.round(st.progress * 100)}%）。それまではオフラインで返事します` : null));
+        return;
+      }
+      setWaiting(true);
+      setReply({ text: '……', ctx: 'greet', expr: reply?.expr });
+      void localRephrase(c, t, r.text).then((o) => finish(o.text, r.expr, note));
+    };
+    if (!aiReady()) { viaLocal(null); return; }
+    // AI会話（中継サーバー）：返事が来るまで考え中の表示。失敗したら内蔵AIかオフラインの返事を使う
     setWaiting(true);
     setReply({ text: '……', ctx: 'greet', expr: reply?.expr });
-    const hist = turns.current;
-    void aiReply(s, c, t, hist).then((a) => {
-      const ok = 'text' in a;
-      let expr = ok ? a.expr : r.expr;
-      if (expr === 'sultry' && c.legalStatus === '奴隷') expr = 'shy';
-      const line = ok ? a.text : r.text;
-      turns.current = [...hist, { role: 'user' as const, text: t }, { role: 'assistant' as const, text: line }].slice(-12);
-      setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${line}」`]);
-      setReply({ text: line, ctx: 'greet', expr });
-      setAiNote(ok ? null : `AIに届かなかったため、オフラインで返事しました（${AI_ERROR[a.error] ?? a.error}）`);
-      setWaiting(false);
+    void aiReply(s, c, t, turns.current).then((a) => {
+      if ('text' in a) finish(a.text, a.expr, null);
+      else viaLocal(`AIに届かなかったため、${localReady() ? "内蔵AI" : "オフライン"}で返事しました（${AI_ERROR[a.error] ?? a.error}）`);
     });
   };
   const [waiting, setWaiting] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
   const turns = useRef<Turn[]>([]);
+  // 内蔵AIを有効にしていれば、会話を開いた時に準備を始める（2回目からは端末の保存分を読む）
+  useEffect(() => { if (loadLocal().enabled) void ensureLocal(); }, []);
   // iPhone でキーボードが開いたら、見えている高さに会話画面を合わせる
   const [vh, setVh] = useState<number | null>(null);
   useEffect(() => {
