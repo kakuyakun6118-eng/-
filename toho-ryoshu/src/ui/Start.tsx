@@ -35,7 +35,7 @@ export function Title({ onNew, onStart }: { onNew: () => void; onStart: () => vo
           }} />
         </div>
         {err && <p className="error">{err}</p>}
-        <p className="dim small">開発版 v0.1.11 ／ 画像は「目録→画像」から読み込めます（画像セットのファイルもそのまま読み込めます）</p>
+        <p className="dim small">開発版 v0.1.12 ／ 画像は「目録→画像」から読み込めます（画像セットのファイルもそのまま読み込めます）</p>
       </div>
       {saves && <SavePanel onClose={() => setSaves(false)} onLoaded={onStart} />}
     </div>

@@ -74,8 +74,26 @@ describe('内蔵AIの準備と言い直し（模擬モデル）', () => {
   });
   it('メモリ不足で準備に失敗したら、軽いモデルを勧める', async () => {
     g.__tohoLocalFactory = async () => { throw new Error('Device was lost: out of memory'); };
-    expect(await ensureLocal({ enabled: true, model: 'jpn' })).toBeNull();
+    expect(await ensureLocal({ enabled: true, model: 'qwen05' })).toBeNull();
     expect(localStatus().state).toBe('error');
     expect(localStatus().text).toContain('軽いモデル');
+    // 16bit計算に対応しない端末では、重いモデルを読み込む前に止める
+    expect(await ensureLocal({ enabled: true, model: 'jpn' })).toBeNull();
+    expect(localStatus().text).toContain('最軽量');
+  });
+});
+
+describe('準備中にページが落ちた時の保護', () => {
+  it('前回の準備中に落ちていたら、内蔵AIを止めて案内し、自動では準備しない', async () => {
+    const mem: Record<string, string> = { 'toho-ryoshu-local-ai2': JSON.stringify({ enabled: true, model: 'jpn' }), 'toho-ryoshu-local-ai-guard': JSON.stringify({ model: 'jpn', at: 1 }) };
+    g.localStorage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; }, removeItem: (k: string) => { delete mem[k]; } };
+    let called = 0;
+    g.__tohoLocalFactory = async () => { called++; return { complete: async () => '' }; };
+    expect(await ensureLocal()).toBeNull();
+    expect(called).toBe(0);
+    expect(localStatus().text).toContain('ページが落ちました');
+    expect(JSON.parse(mem['toho-ryoshu-local-ai2']).enabled).toBe(false);
+    expect(mem['toho-ryoshu-local-ai-guard']).toBeUndefined();
+    delete g.__tohoLocalFactory; delete g.localStorage;
   });
 });

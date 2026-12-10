@@ -6,7 +6,7 @@ import type { OrderKind } from '../core/types';
 import { EXPR_LABEL, expressionFor, type ExprContext, type ExprId } from '../systems/assets/expressions';
 import { respond } from '../systems/talk/engine';
 import { AI_ERROR, aiReady, aiReply, type Turn } from '../systems/talk/ai';
-import { ensureLocal, loadLocal, localReady, localRephrase, localStatus } from '../systems/talk/local';
+import { checkLocalCrash, ensureLocal, loadLocal, localReady, localRephrase, localStatus } from '../systems/talk/local';
 import { resolveBackground } from '../systems/assets/resolve';
 import { useUserImages } from '../systems/assets/userImages';
 import { ORDER_LABEL, cancelOrder, giveOrder, isSlave, orderWord } from '../systems/orders/orders';
@@ -112,7 +112,7 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   const [aiNote, setAiNote] = useState<string | null>(null);
   const turns = useRef<Turn[]>([]);
   // 内蔵AIを有効にしていれば、会話を開いた時に準備を始める（2回目からは端末の保存分を読む）
-  useEffect(() => { if (loadLocal().enabled) void ensureLocal(); }, []);
+  useEffect(() => { checkLocalCrash(); if (loadLocal().enabled) void ensureLocal(); }, []);
   // iPhone でキーボードが開いたら、見えている高さに会話画面を合わせる
   const [vh, setVh] = useState<number | null>(null);
   useEffect(() => {

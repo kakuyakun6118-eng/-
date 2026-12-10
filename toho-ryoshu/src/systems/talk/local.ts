@@ -8,21 +8,39 @@ import { pName } from '../../data/personalities';
 
 export type LocalModel = 'jpn' | 'qwen15' | 'qwen05';
 export const LOCAL_MODELS: Record<LocalModel, { label: string; size: string; ids: [f16: string, f32: string] }> = {
-  jpn: { label: '日本語向け（Gemma 2 2B 日本語版）', size: '約1.4GB', ids: ['gemma-2-2b-jpn-it-q4f16_1-MLC', 'gemma-2-2b-jpn-it-q4f32_1-MLC'] },
+  jpn: { label: '日本語向け（Gemma 2 2B 日本語版・メモリを多く使う）', size: '約1.4GB', ids: ['gemma-2-2b-jpn-it-q4f16_1-MLC', 'gemma-2-2b-jpn-it-q4f32_1-MLC'] },
   qwen15: { label: '軽量（Qwen 2.5 1.5B）', size: '約0.9GB', ids: ['Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC'] },
   qwen05: { label: '最軽量（Qwen 2.5 0.5B・質は低め）', size: '約0.3GB', ids: ['Qwen2.5-0.5B-Instruct-q4f16_1-MLC', 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC'] },
 };
 
 export interface LocalSettings { enabled: boolean; model: LocalModel }
-const KEY = 'toho-ryoshu-local-ai';
+const KEY = 'toho-ryoshu-local-ai2'; // v0.1.11 の設定は引き継がない（重いモデルで落ちた状態から再開しないため）
 export function loadLocal(): LocalSettings {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (v && v.model in LOCAL_MODELS) return { enabled: !!v.enabled, model: v.model };
   } catch { /* 壊れていたら初期値 */ }
-  return { enabled: false, model: 'jpn' };
+  return { enabled: false, model: 'qwen05' };
 }
 export function saveLocal(a: LocalSettings) { localStorage.setItem(KEY, JSON.stringify(a)); }
+
+// 準備中にブラウザごと落ちた（メモリ不足でページが強制終了された）ことを、次に開いた時に検出する
+const GUARD = 'toho-ryoshu-local-ai-guard';
+let inFlight = false; // この画面で準備・言い直しをしている最中
+/** 前回の準備中にページが落ちていたら、自動の準備を止めて案内する。落ちていたモデルを返す */
+export function checkLocalCrash(): LocalModel | null {
+  if (inFlight) return null;
+  try {
+    const g = JSON.parse(localStorage.getItem(GUARD) ?? 'null') as { model: LocalModel } | null;
+    if (!g) return null;
+    localStorage.removeItem(GUARD);
+    const a = loadLocal();
+    saveLocal({ ...a, enabled: false });
+    set({ state: 'error', text: `前回、${LOCAL_MODELS[g.model]?.label ?? 'モデル'}の準備中にページが落ちました（端末のメモリ不足と思われます）。内蔵AIを止めました。より軽いモデルでお試しください`, model: g.model });
+    return g.model;
+  } catch { return null; }
+}
+const guard = (m: LocalModel | null) => { inFlight = !!m; try { if (m) localStorage.setItem(GUARD, JSON.stringify({ model: m, at: Date.now() })); else localStorage.removeItem(GUARD); } catch { /* 任意 */ } };
 
 export const webgpuAvailable = () => typeof navigator !== 'undefined' && 'gpu' in navigator;
 
@@ -47,6 +65,7 @@ async function pickId(m: LocalModel) {
     const ad = await (navigator as unknown as { gpu: { requestAdapter(): Promise<{ features: Set<string> } | null> } }).gpu.requestAdapter();
     f16 = !!ad?.features.has('shader-f16');
   } catch { /* 取得できなければ f32 */ }
+  if (!f16 && m !== 'qwen05') throw new Error('nof16');
   return LOCAL_MODELS[m].ids[f16 ? 0 : 1];
 }
 
@@ -55,7 +74,7 @@ const webllmFactory: Factory = async (modelId, onProgress) => {
   const worker = new Worker(new URL('./localWorker.ts', import.meta.url), { type: 'module' });
   const eng = await w.CreateWebWorkerMLCEngine(worker, modelId, {
     initProgressCallback: (r) => onProgress(r.progress, r.text),
-  }, { context_window_size: 2048 });
+  }, { context_window_size: 1024 });
   return {
     async complete(prompt, opt) {
       const res = await eng.chat.completions.create({ messages: [{ role: 'user', content: prompt }], temperature: opt.temperature, max_tokens: opt.maxTokens });
@@ -72,7 +91,7 @@ function factory(): Factory {
 
 /** モデルを準備する（初回はダウンロード、2回目からは端末の保存分を読む） */
 export function ensureLocal(a = loadLocal()): Promise<LocalEngine | null> {
-  if (!a.enabled) return Promise.resolve(null);
+  if (checkLocalCrash() || !a.enabled) return Promise.resolve(null);
   if (engine && status.model === a.model) return Promise.resolve(engine);
   if (loading && status.model === a.model) return loading;
   const g = globalThis as unknown as { __tohoLocalFactory?: Factory };
@@ -84,12 +103,16 @@ export function ensureLocal(a = loadLocal()): Promise<LocalEngine | null> {
       if (engine?.unload) await engine.unload();
       engine = null;
       const id = await pickId(a.model);
+      guard(a.model);
       const e = await factory()(id, (p, text) => set({ progress: p, text }));
+      guard(null);
       engine = e;
       set({ state: 'ready', progress: 1, text: '準備できました' });
       return e;
     } catch (err) {
+      guard(null);
       const m = String((err as Error)?.message ?? err);
+      if (m === 'nof16') { set({ state: 'error', text: 'この端末では、このモデルは重すぎるため使えません。「最軽量」をお選びください' }); return null; }
       set({ state: 'error', text: /memory|OOM|allocation|Device was lost/i.test(m) ? '端末のメモリが足りませんでした。より軽いモデルをお選びください' : /fetch|network|Failed to fetch/i.test(m) ? 'ダウンロードできませんでした（通信をご確認ください）' : `準備に失敗しました：${m.slice(0, 80)}` });
       return null;
     } finally { loading = null; }
@@ -154,14 +177,17 @@ export function acceptLocal(out: string, draft: string): string | null {
 export async function localRephrase(c: Character, input: string, draft: string, timeoutMs = 25000): Promise<{ text: string; used: boolean; why?: string }> {
   if (!engine) return { text: draft, used: false, why: 'notReady' };
   const e = engine;
+  guard(status.model ?? null);
   try {
     const out = await Promise.race([
       e.complete(rephrasePrompt(c, input, draft), { temperature: 0.7, maxTokens: 160 }),
       new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs)),
     ]);
+    guard(null);
     const ok = acceptLocal(out, draft);
     return ok ? { text: ok, used: true } : { text: draft, used: false, why: 'rejected' };
   } catch (err) {
+    guard(null);
     return { text: draft, used: false, why: (err as Error).message === 'timeout' ? 'timeout' : 'error' };
   }
 }

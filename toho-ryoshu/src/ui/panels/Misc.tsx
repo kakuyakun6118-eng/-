@@ -8,7 +8,7 @@ import { setAgeMode } from '../../systems/sim';
 import { formatDate, formatTime } from '../../systems/time/clock';
 import { Panel } from '../Panel';
 import { AI_ERROR, aiReply, loadAi, saveAi, type AiSettings } from '../../systems/talk/ai';
-import { LOCAL_MODELS, deleteLocalModel, ensureLocal, loadLocal, localRephrase, localStatus, saveLocal, subscribeLocal, unloadLocal, webgpuAvailable, type LocalModel, type LocalSettings } from '../../systems/talk/local';
+import { checkLocalCrash, LOCAL_MODELS, deleteLocalModel, ensureLocal, loadLocal, localRephrase, localStatus, saveLocal, subscribeLocal, unloadLocal, webgpuAvailable, type LocalModel, type LocalSettings } from '../../systems/talk/local';
 
 const yen = (n: number) => Math.floor(n).toLocaleString();
 
@@ -187,7 +187,7 @@ function AiSettingsForm() {
 
 /** 内蔵AI（端末の中で動く）の設定：モデルを選んでダウンロードし、会話の言い回しに使う */
 function LocalAiForm() {
-  const [a, setA] = useState(loadLocal);
+  const [a, setA] = useState(() => { checkLocalCrash(); return loadLocal(); });
   const st = useSyncExternalStore(subscribeLocal, localStatus);
   const [msg, setMsg] = useState('');
   const upd = (p: Partial<LocalSettings>) => { const n = { ...a, ...p }; setA(n); saveLocal(n); setMsg(''); if (!n.enabled) void unloadLocal(); };

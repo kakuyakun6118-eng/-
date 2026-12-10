@@ -327,7 +327,7 @@ test('内蔵AI（模擬モデル）を有効にすると、オフラインの返
   await expect(page.getByTestId('local-status')).toContainText('準備できました');
   await page.getByTestId('local-test').click();
   await expect(page.getByTestId('local-msg')).toContainText('動きました');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toho-ryoshu-local-ai')!))).toEqual({ enabled: true, model: 'qwen05' });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('toho-ryoshu-local-ai2')!))).toEqual({ enabled: true, model: 'qwen05' });
   await page.getByLabel('閉じる').click();
   await talkTo(page, 'C010');
   const input = page.getByTestId('talk-input');
@@ -342,4 +342,16 @@ test('内蔵AI（模擬モデル）を有効にすると、オフラインの返
   await input.fill('今日は何をしていた'); await input.press('Enter');
   await expect(page.getByTestId('talk-line')).toContainText('ご主人様');
   await expect(page.getByTestId('talk-line')).not.toContainText('まあまあだよ');
+});
+
+test('内蔵AIの準備中にページが落ちていたら、次に開いた時に止めて案内する', async ({ page }) => {
+  await newGame(page);
+  await page.evaluate(() => {
+    localStorage.setItem('toho-ryoshu-local-ai2', JSON.stringify({ enabled: true, model: 'jpn' }));
+    localStorage.setItem('toho-ryoshu-local-ai-guard', JSON.stringify({ model: 'jpn', at: Date.now() }));
+  });
+  await page.getByRole('button', { name: '目録' }).click();
+  await page.getByRole('button', { name: /設定/ }).first().click();
+  await expect(page.getByTestId('local-status')).toContainText('ページが落ちました');
+  await expect(page.getByTestId('local-enabled')).not.toBeChecked();
 });
