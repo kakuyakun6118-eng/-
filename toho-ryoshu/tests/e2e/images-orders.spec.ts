@@ -243,3 +243,21 @@ test('会話は文字を入力して話しかけられ、返事とログが残�
   // 会話は記憶に残る
   expect((await state(page)).characters.C009.memory.longTerm.some((m: { kind: string }) => m.kind === '会話')).toBe(true);
 });
+
+test('会話は直前の流れを受けて続く（問いかけ→答え→好みを覚える）', async ({ page }) => {
+  await newGame(page);
+  await talkTo(page, 'C010');
+  const input = page.getByTestId('talk-input');
+  await input.fill('元気か'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('お変わりございませんか');
+  await page.waitForTimeout(900);
+  await input.fill('少し疲れた'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('お持ちいたしましょうか');
+  await page.waitForTimeout(900);
+  await input.fill('頼む'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText(/お持ちいたします|お淹れいたします/);
+  await page.waitForTimeout(900);
+  await input.fill('俺は桃が好きだ'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('桃');
+  expect((await state(page)).flags['playerLike:C010']).toBe('桃');
+});

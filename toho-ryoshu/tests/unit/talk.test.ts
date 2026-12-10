@@ -3,7 +3,7 @@ import { classify, resetTalkMemory, respond, type Intent } from '../../src/syste
 import { setup } from './helpers';
 
 // 文末が丁寧な形で終わっているか（最上級敬語の簡易検査）
-const POLITE = /(ます|ません|ませ|ございます|ございません|存じます|ございました|いたしました|ましょう|ですわ|でございますね|でございますよ|いますか|ますか|ませんか|ございますか|しょうか|ませぬ|ございますか？|のです|ください|くださいませ|ませぬよう|わ)[。！？…」]*$/;
+const POLITE = /(ます|ません|ませ|ございます|ございません|存じます|ございました|いたしました|ましょう|ですわ|でございますね|でございますよ|いますか|ますか|ませんか|ございますか|しょうか|ましたか|ませぬ|ございますか？|のです|ください|くださいませ|ませぬよう|わ)[。！？…」]*$/;
 
 const SAMPLES: [string, Intent][] = [
   ['おはよう', 'greet'], ['元気か？', 'howare'], ['今日も綺麗だな', 'praiseLook'], ['いつもありがとう', 'praiseWork'],
@@ -93,5 +93,81 @@ describe('自由入力会話エンジン', () => {
     s.clock.day += 1;
     const texts = Array.from({ length: 3 }, (_, i) => respond(s, c, 'こんにちは', () => i / 3 + 0.05).text);
     expect(texts.some((t) => t.includes('先日は'))).toBe(true);
+  });
+});
+
+describe('会話の流れ', () => {
+  beforeEach(() => resetTalkMemory());
+
+  it('彼女の問いかけに答えると、その答えを受けて返事をし、好みを覚える', () => {
+    const s = setup();
+    const c = s.characters.C010;
+    const a = respond(s, c, '好きなものは何だ？', () => 0.1);
+    expect(a.text).toContain('何がお好き');
+    const b = respond(s, c, '甘いものかな', () => 0.1);
+    expect(b.intent).toBe('statePref');
+    expect(b.text).toContain('甘いもの');
+    expect(s.flags['playerLike:C010']).toBe('甘いもの');
+    // 後の会話でも覚えている
+    const m = respond(s, c, 'お茶にしよう', () => 0.99);
+    expect(m.text).toContain('甘いもの');
+  });
+
+  it('「元気か」→「疲れた」の流れで、気遣ってお茶を勧め、「頼む」で応じる', () => {
+    const s = setup();
+    const c = s.characters.C005;
+    const a = respond(s, c, '元気か', () => 0.1);
+    expect(a.text).toContain('お変わりございませんか');
+    const b = respond(s, c, '少し疲れた', () => 0.1);
+    expect(b.intent).toBe('playerTired');
+    expect(b.text).toContain('お茶');
+    const y = respond(s, c, '頼む', () => 0.1);
+    expect(y.intent).toBe('yes');
+    expect(y.text).toMatch(/お持ちいたします|お淹れいたします/);
+  });
+
+  it('「なぜ？」「本当か？」「なるほど」は直前の話題を受けて答える', () => {
+    const s = setup();
+    const c = s.characters.C012;
+    respond(s, c, '故郷はどこだ', () => 0.9);
+    const w = respond(s, c, 'なぜ？', () => 0.1);
+    expect(w.intent).toBe('why');
+    expect(w.text).toContain(c.origin);
+    const k = respond(s, c, 'なるほど', () => 0.1);
+    expect(k.intent).toBe('ack');
+    expect(k.text).toContain('故郷');
+    const r = respond(s, c, '本当か？', () => 0.1);
+    expect(r.intent).toBe('really');
+  });
+
+  it('自分の好みを言えば告白ではなく好みとして受け取り、彼女の名前なら告白として扱う', () => {
+    const s = setup();
+    const c = s.characters.C005;
+    expect(respond(s, c, '俺は桃が好きだ', () => 0.1).intent).toBe('statePref');
+    const own = c.name.split(/\s+/)[1] ?? c.name;
+    expect(respond(s, c, `${own}が好きだ`, () => 0.1).intent).toBe('love');
+    expect(respond(s, c, 'お前が好きだ', () => 0.1).intent).toBe('love');
+  });
+
+  it('別れの挨拶で流れが区切られ、間が空くと話題は持ち越さない', () => {
+    const s = setup();
+    const c = s.characters.C005;
+    respond(s, c, '元気か', () => 0.1);
+    respond(s, c, 'また来る', () => 0.1);
+    expect(respond(s, c, 'そうか', () => 0.99).intent).not.toBe('ack');
+    respond(s, c, '故郷はどこだ', () => 0.9);
+    s.clock.minute += 200;
+    expect(respond(s, c, 'なぜ？', () => 0.1).intent).toBe('question');
+  });
+
+  it('流れのある返事も、全員が最上級敬語で「ご主人様」と呼ぶ', () => {
+    const s = setup();
+    const seq = ['元気か', '疲れた', 'いや', '好きな物は？', '酒だな', 'なぜ？', 'なるほど', '散歩はどうだ', 'うん', '今日は暑いな', 'いいよ'];
+    for (const id of s.order) for (const t of seq) {
+      const r = respond(s, s.characters[id], t, () => 0.1);
+      expect(r.text, `${id}:${t}`).toContain('ご主人様');
+      expect(r.text, `${id}:${t} → ${r.text}`).toMatch(POLITE);
+      expect(r.text).not.toMatch(/undefined|NaN|\{|\}/);
+    }
   });
 });

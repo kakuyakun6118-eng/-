@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { input, store } from '../core/store';
 import type { GameState } from '../core/types';
 import { uiBus } from '../core/uiBus';
-import { FACILITIES, TILE, type FurnitureKind } from '../data/estate';
+import { TILE } from '../data/estate';
+import { bakeEstate, doorTexture, glowTexture } from './estateArt';
 import { estateGrid, T } from '../systems/estate/grid';
 import { fastTravel, followPath, movePlayer, nearestCharacter, playerTile, setPlayerDestination } from '../systems/player/movement';
 import { advance } from '../systems/sim';
@@ -13,16 +14,10 @@ import { resolveFace } from '../systems/assets/resolve';
 import { userImageVersion } from '../systems/assets/userImages';
 import type { Character } from '../core/types';
 
-const SEASON_GRASS: Record<Season, [string, string]> = {
-  春: ['#4f7a3a', '#5d8a45'], 夏: ['#3f6e2e', '#4a7d36'], 秋: ['#7a6a32', '#8a7438'], 冬: ['#7f8a86', '#96a09b'],
-};
-
-// タイルセットの並び（インデックス）
-const TS = { grass: 0, stone: 1, wood: 2, marble: 3, wall: 4, wallTop: 5, door: 6, doorOpen: 7, water: 8, gate: 9, tatami: 10 };
-
 export class EstateScene extends Phaser.Scene {
   private grid = estateGrid();
-  private layer!: Phaser.Tilemaps.TilemapLayer;
+  private mapImage: Phaser.GameObjects.Image | null = null;
+  private doorSprites = new Map<number, { img: Phaser.GameObjects.Image; kind: 'h' | 'v'; glow: Phaser.GameObjects.Image }>();
   private player!: Phaser.GameObjects.Sprite;
   private npcs = new Map<string, { sprite: Phaser.GameObjects.Sprite; label: Phaser.GameObjects.Text }>();
   private light!: Phaser.GameObjects.Rectangle;
@@ -40,13 +35,9 @@ export class EstateScene extends Phaser.Scene {
 
   create() {
     const s = store.state!;
-    this.buildTileset(season(s.clock.day));
-    const map = this.make.tilemap({ data: this.tileData(), tileWidth: TILE, tileHeight: TILE });
-    const ts = map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0)!;
-    this.layer = map.createLayer(0, ts, 0, 0)!;
-    this.layer.setDepth(0);
-    this.drawFurniture();
-    this.drawLabels();
+    this.bakeMap(season(s.clock.day));
+    this.mapImage = this.add.image(0, 0, 'estate_map').setOrigin(0).setDepth(0);
+    this.placeDoors();
 
     // 人物スプライト
     for (const id of s.order) {
@@ -141,79 +132,30 @@ export class EstateScene extends Phaser.Scene {
 
   private layoutLight() { this.light.setSize(this.scale.width, this.scale.height); }
 
-  // ── タイルセット（仮素材を自動描画） ──
-  private buildTileset(se: Season) {
+  // ── 地図（estateArt で1枚の絵に焼き込む） ──
+  private bakeMap(se: Season) {
     this.currentSeason = se;
-    const cv = document.createElement('canvas');
-    cv.width = TILE * 11; cv.height = TILE;
-    const g = cv.getContext('2d')!;
-    const tile = (i: number, draw: (x: number) => void) => draw(i * TILE);
-    const [g1, g2] = SEASON_GRASS[se];
-    tile(TS.grass, (x) => { g.fillStyle = g1; g.fillRect(x, 0, TILE, TILE); g.fillStyle = g2; for (let k = 0; k < 6; k++) g.fillRect(x + ((k * 13) % 28) + 2, ((k * 7) % 26) + 3, 2, 3); });
-    tile(TS.stone, (x) => { g.fillStyle = '#8d8679'; g.fillRect(x, 0, TILE, TILE); g.strokeStyle = '#6f695e'; g.strokeRect(x + 0.5, 0.5, 15, 15); g.strokeRect(x + 16.5, 16.5, 15, 15); g.strokeRect(x + 16.5, 0.5, 15, 15); g.strokeRect(x + 0.5, 16.5, 15, 15); });
-    tile(TS.wood, (x) => { g.fillStyle = '#7a4a2a'; g.fillRect(x, 0, TILE, TILE); g.fillStyle = '#6a3e22'; for (let k = 0; k < 4; k++) g.fillRect(x, k * 8 + 7, TILE, 1); });
-    tile(TS.marble, (x) => { g.fillStyle = '#e8e2d6'; g.fillRect(x, 0, TILE, TILE); g.strokeStyle = '#c9a227'; g.globalAlpha = 0.35; g.strokeRect(x + 0.5, 0.5, TILE - 1, TILE - 1); g.globalAlpha = 1; g.strokeStyle = '#cfc6b5'; g.beginPath(); g.moveTo(x + 4, 8); g.lineTo(x + 20, 22); g.stroke(); });
-    tile(TS.wall, (x) => { g.fillStyle = '#5c1418'; g.fillRect(x, 0, TILE, TILE); g.fillStyle = '#3a0c10'; g.fillRect(x, 24, TILE, 8); g.fillStyle = '#c9a227'; g.fillRect(x, 22, TILE, 2); g.fillRect(x, 2, TILE, 1); });
-    tile(TS.wallTop, (x) => { g.fillStyle = '#2a0a0c'; g.fillRect(x, 0, TILE, TILE); });
-    tile(TS.door, (x) => { g.fillStyle = '#7a1c1c'; g.fillRect(x, 0, TILE, TILE); g.fillStyle = '#c9a227'; g.fillRect(x + 15, 2, 2, 28); g.beginPath(); g.arc(x + 11, 17, 2, 0, 7); g.arc(x + 21, 17, 2, 0, 7); g.fill(); });
-    tile(TS.doorOpen, (x) => { g.fillStyle = '#3a2a1a'; g.fillRect(x, 0, TILE, TILE); g.fillStyle = '#7a1c1c'; g.fillRect(x, 0, 5, TILE); g.fillRect(x + 27, 0, 5, TILE); });
-    tile(TS.water, (x) => { g.fillStyle = '#2f6f86'; g.fillRect(x, 0, TILE, TILE); g.fillStyle = '#5aa0b6'; g.fillRect(x + 4, 10, 10, 2); g.fillRect(x + 18, 22, 9, 2); });
-    tile(TS.gate, (x) => { g.fillStyle = '#8b1a1a'; g.fillRect(x, 0, TILE, TILE); g.fillStyle = '#c9a227'; g.fillRect(x, 0, TILE, 4); });
-    tile(TS.tatami, (x) => { g.fillStyle = '#b9b27a'; g.fillRect(x, 0, TILE, TILE); });
-    if (this.textures.exists('tiles')) this.textures.remove('tiles');
-    this.textures.addCanvas('tiles', cv);
+    const cv = bakeEstate(this.grid, se);
+    if (this.textures.exists('estate_map')) this.textures.remove('estate_map');
+    this.textures.addCanvas('estate_map', cv);
+    if (this.mapImage) this.mapImage.setTexture('estate_map');
   }
 
-  private tileData(): number[][] {
-    const { w, h, tiles } = this.grid;
-    const floorIdx: Record<string, number> = { grass: TS.grass, stone: TS.stone, wood: TS.wood, marble: TS.marble, tatami: TS.tatami };
-    const rows: number[][] = [];
-    for (let y = 0; y < h; y++) {
-      const row: number[] = [];
-      for (let x = 0; x < w; x++) {
-        const t = tiles[y * w + x];
-        switch (t) {
-          case T.Grass: row.push(TS.grass); break;
-          case T.Stone: row.push(TS.stone); break;
-          case T.Wood: row.push(TS.wood); break;
-          case T.Marble: row.push(TS.marble); break;
-          case T.Tatami: row.push(TS.tatami); break;
-          case T.Wall: row.push(y + 1 < h && tiles[(y + 1) * w + x] === T.Wall ? TS.wallTop : TS.wall); break;
-          case T.Door: row.push(TS.door); break;
-          case T.Water: row.push(TS.water); break;
-          case T.Gate: row.push(TS.gate); break;
-          default: row.push(floorIdx[this.grid.facilityAt(x, y)?.floor ?? 'grass'] ?? TS.grass); // 家具の下の床
-        }
-      }
-      rows.push(row);
+  private placeDoors() {
+    const { w, tiles } = this.grid;
+    for (const k of ['h', 'v'] as const) for (const open of [false, true]) {
+      const key = `door_${k}_${open ? 'o' : 'c'}`;
+      if (!this.textures.exists(key)) this.textures.addCanvas(key, doorTexture(k, open));
     }
-    return rows;
-  }
-
-  private drawFurniture() {
-    const g = this.add.graphics().setDepth(1);
-    const style: Record<FurnitureKind, [number, number]> = {
-      bed: [0x8b1a1a, 0xc9a227], table: [0x5a3a22, 0xc9a227], shelf: [0x4a2e1a, 0x9a7a4a], bath: [0x6fa8b8, 0xe8e2d6], stage: [0x8b1a1a, 0xc9a227],
-      carpet: [0x7a1c2c, 0xc9a227], stove: [0x3a3a3a, 0xd26a2a], chest: [0x6a4a22, 0xc9a227], flowerbed: [0x4a6a2a, 0xe87a9a], fountain: [0xb8c4c8, 0x5aa0b6],
-      stall: [0x6a4a2a, 0x3a2a1a], desk: [0x5a3a22, 0xc9a227], wardrobe: [0x5a2a1a, 0xc9a227], instrument: [0x7a5a2a, 0xc9a227],
-    };
-    for (const f of FACILITIES)
-      for (const fu of f.furniture ?? []) {
-        const [fill, accent] = style[fu.kind];
-        const x = fu.x * TILE, y = fu.y * TILE, w = fu.w * TILE, h = fu.h * TILE;
-        g.fillStyle(fill, fu.kind === 'carpet' ? 0.8 : 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 4);
-        g.lineStyle(2, accent, 1).strokeRoundedRect(x + 3, y + 3, w - 6, h - 6, 4);
-        if (fu.kind === 'bed') g.fillStyle(0xf3e6c4, 1).fillRect(x + 6, y + 6, w - 12, 10);
-        if (fu.kind === 'flowerbed') for (let k = 0; k < fu.w * fu.h * 3; k++) g.fillStyle(accent, 1).fillCircle(x + 6 + ((k * 11) % (w - 12)), y + 6 + ((k * 7) % (h - 12)), 2);
-        if (fu.kind === 'fountain') g.fillStyle(accent, 1).fillCircle(x + w / 2, y + h / 2, w / 4);
-      }
-  }
-
-  private drawLabels() {
-    for (const f of FACILITIES) {
-      if (f.id === 'pond') continue;
-      const cx = (f.rect.x + f.rect.w / 2) * TILE, cy = (f.rect.y + (f.outdoor ? 0.5 : 1.2)) * TILE;
-      this.add.text(cx, cy, f.name, { fontFamily: 'serif', fontSize: '13px', color: '#f3e6c4', backgroundColor: 'rgba(20,8,10,0.55)', padding: { x: 4, y: 1 } }).setOrigin(0.5, 0).setDepth(2).setAlpha(0.85);
+    if (!this.textures.exists('glow')) this.textures.addCanvas('glow', glowTexture());
+    for (let i = 0; i < tiles.length; i++) {
+      if (tiles[i] !== T.Door) continue;
+      const x = i % w, y = Math.floor(i / w);
+      const wallAt = (xx: number, yy: number) => tiles[yy * w + xx] === T.Wall;
+      const kind = wallAt(x - 1, y) || wallAt(x + 1, y) ? 'h' : 'v';
+      const img = this.add.image(x * TILE, y * TILE, `door_${kind}_c`).setOrigin(0).setDepth(1);
+      const glow = this.add.image(x * TILE + TILE / 2, y * TILE + TILE, 'glow').setDepth(2).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      this.doorSprites.set(i, { img, kind, glow });
     }
   }
 
@@ -269,7 +211,9 @@ export class EstateScene extends Phaser.Scene {
     const [color, alpha] = ambientLight(s.clock.minute);
     this.light.setFillStyle(color, alpha);
     const se = season(s.clock.day);
-    if (se !== this.currentSeason) { this.buildTileset(se); this.layer.tileset[0].setImage(this.textures.get('tiles')); }
+    if (se !== this.currentSeason) this.bakeMap(se);
+    const night = alpha > 0.25;
+    for (const d of this.doorSprites.values()) d.glow.setAlpha(night ? 0.55 : 0);
 
     // 現在いる施設の通知
     const pt = playerTile(s);
@@ -369,8 +313,9 @@ export class EstateScene extends Phaser.Scene {
     const pt = playerTile(s);
     mark(pt.x, pt.y);
     for (const id of s.order) mark(s.characters[id].position.tile.x, s.characters[id].position.tile.y);
-    for (const k of near) if (!this.openDoors.has(k)) this.layer.putTileAt(TS.doorOpen, k % this.grid.w, Math.floor(k / this.grid.w));
-    for (const k of this.openDoors) if (!near.has(k)) this.layer.putTileAt(TS.door, k % this.grid.w, Math.floor(k / this.grid.w));
+    const set = (k: number, open: boolean) => { const d = this.doorSprites.get(k); if (d) d.img.setTexture(`door_${d.kind}_${open ? 'o' : 'c'}`); };
+    for (const k of near) if (!this.openDoors.has(k)) set(k, true);
+    for (const k of this.openDoors) if (!near.has(k)) set(k, false);
     this.openDoors = near;
   }
 
