@@ -261,3 +261,48 @@ test('会話は直前の流れを受けて続く（問いかけ→答え→好�
   await expect(page.getByTestId('talk-line')).toContainText('桃');
   expect((await state(page)).flags['playerLike:C010']).toBe('桃');
 });
+
+test('AI会話を有効にすると中継サーバーの返事を使い、つながらない時はオフラインで返事する', async ({ page }) => {
+  const bodies: any[] = [];
+  let fail = false;
+  await page.route('https://relay.example/**', async (r) => {
+    const req = r.request();
+    if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' } });
+    bodies.push({ pass: req.headers()['x-relay-pass'], body: req.postDataJSON() });
+    if (fail) return r.fulfill({ status: 502, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"error":"network"}' });
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ text: 'ご主人様、星がきれいな夜でございますね。', expr: 'shy' }) });
+  });
+  await newGame(page);
+  // 設定画面から URL と合言葉を入れる（APIキーの欄はない）
+  await page.evaluate(() => localStorage.setItem('toho-ryoshu-ai', JSON.stringify({ enabled: true, url: 'https://relay.example/', pass: 'aikotoba' })));
+  await talkTo(page, 'C010');
+  const input = page.getByTestId('talk-input');
+  await input.fill('今夜は星が見えるな'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('星がきれいな夜');
+  expect(bodies[0].pass).toBe('aikotoba');
+  expect(bodies[0].body.input).toBe('今夜は星が見えるな');
+  expect(bodies[0].body.character.名前).toBeTruthy();
+  expect(JSON.stringify(bodies[0])).not.toMatch(/sk-ant|apiKey|api_key/);
+  await page.waitForTimeout(900);
+  // 2回目は直前のやりとりを履歴として渡す
+  await input.fill('そうだな'); await input.press('Enter');
+  await expect(page.getByTestId('talk-line')).toContainText('星がきれいな夜');
+  expect(bodies[1].body.history).toEqual([{ role: 'user', text: '今夜は星が見えるな' }, { role: 'assistant', text: 'ご主人様、星がきれいな夜でございますね。' }]);
+  await page.waitForTimeout(900);
+  fail = true;
+  await input.fill('元気か'); await input.press('Enter');
+  await expect(page.getByTestId('talk-ai-note')).toContainText('オフライン');
+  await expect(page.getByTestId('talk-line')).toContainText('ご主人様');
+  await expect(page.getByTestId('talk-line')).not.toContainText('星がきれい');
+});
+
+test('設定画面にAI会話の欄があり、APIキーではなくURLと合言葉を保存する', async ({ page }) => {
+  await newGame(page);
+  await page.getByRole('button', { name: '目録' }).click();
+  await page.getByRole('button', { name: /設定/ }).first().click();
+  await page.getByTestId('ai-enabled').check();
+  await page.getByTestId('ai-url').fill('https://relay.example/');
+  await page.getByTestId('ai-pass').fill('aikotoba');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('toho-ryoshu-ai')!));
+  expect(saved).toEqual({ enabled: true, url: 'https://relay.example/', pass: 'aikotoba' });
+});

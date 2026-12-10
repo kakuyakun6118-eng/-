@@ -7,6 +7,7 @@ import { MANUAL_SLOTS, exportToFile, importFromFile, listSlots, readSlot, writeS
 import { setAgeMode } from '../../systems/sim';
 import { formatDate, formatTime } from '../../systems/time/clock';
 import { Panel } from '../Panel';
+import { AI_ERROR, aiReply, loadAi, saveAi, type AiSettings } from '../../systems/talk/ai';
 
 const yen = (n: number) => Math.floor(n).toLocaleString();
 
@@ -91,10 +92,10 @@ export function SettingsPanel({ onClose, onSave }: { onClose: () => void; onSave
           <button className={`chip ${s.ageMode === 'aging' ? 'on' : ''}`} onClick={() => { setAgeMode(s, 'aging'); store.emit(); }}>年齢進行</button>
           <small className="dim">切り替えても年齢は巻き戻りません</small>
         </dd>
-        <dt>会話エンジン</dt><dd>オフライン（Phase 2 で実装）／外部API（任意・後日）</dd>
+        <dt>会話エンジン</dt><dd><AiSettingsForm /></dd>
         <dt>ホーム画面</dt><dd>{standalone ? 'ホーム画面から起動中' : 'Safari の共有ボタン →「ホーム画面に追加」で、全画面・オフラインで遊べ、保存データも消えにくくなります'}</dd>
         <dt>セーブ</dt><dd><button className="btn" onClick={onSave}>セーブ・ロード・書き出し</button></dd>
-        <dt>版</dt><dd>v{__APP_VERSION__}（Phase 1）</dd>
+        <dt>版</dt><dd>v{__APP_VERSION__}</dd>
       </dl>
     </Panel>
   );
@@ -155,5 +156,29 @@ export function ComingSoon({ title, phase, onClose }: { title: string; phase: st
     <Panel title={title} onClose={onClose}>
       <p>この画面は <b>{phase}</b> で実装予定です（未実装）。</p>
     </Panel>
+  );
+}
+
+/** AI会話の設定：中継サーバーのURLと合言葉だけを保存する（APIキーは入れない） */
+function AiSettingsForm() {
+  const [a, setA] = useState(loadAi);
+  const [msg, setMsg] = useState('');
+  const upd = (p: Partial<AiSettings>) => { const n = { ...a, ...p }; setA(n); saveAi(n); setMsg(''); };
+  const test = async () => {
+    const s = store.state!;
+    const c = s.characters[s.order[0]];
+    setMsg('確かめています…');
+    const r = await aiReply(s, c, '調子はどうだ', [], { ...a, enabled: true });
+    setMsg('text' in r ? `つながりました：「${r.text}」` : `つながりません：${AI_ERROR[r.error] ?? r.error}`);
+  };
+  return (
+    <div className="ai-form" data-testid="ai-settings">
+      <label><input type="checkbox" checked={a.enabled} onChange={(e) => upd({ enabled: e.target.checked })} data-testid="ai-enabled" style={{ width: 'auto' }} /> AI会話を使う（Claude Haiku 5.5・中継サーバー経由）</label>
+      <input placeholder="中継サーバーのURL（https://…workers.dev）" value={a.url} onChange={(e) => upd({ url: e.target.value.trim() })} data-testid="ai-url" inputMode="url" autoCapitalize="off" autoCorrect="off" />
+      <input placeholder="合言葉（中継サーバーに登録したもの）" type="password" value={a.pass} onChange={(e) => upd({ pass: e.target.value })} data-testid="ai-pass" autoCapitalize="off" autoCorrect="off" />
+      <div><button className="btn" onClick={test} disabled={!a.url || !a.pass} data-testid="ai-test">接続を確かめる</button></div>
+      {msg && <small data-testid="ai-msg">{msg}</small>}
+      <small className="dim">APIキーはここには入れません（中継サーバー側に保管します）。AIが使えない時は、自動でオフラインの会話になります。AIの利用料は Anthropic の API 契約に従量で請求されます。</small>
+    </div>
   );
 }

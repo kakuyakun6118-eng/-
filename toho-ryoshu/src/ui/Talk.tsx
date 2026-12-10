@@ -5,6 +5,7 @@ import { FACILITIES, FACILITY_BY_ID } from '../data/estate';
 import type { OrderKind } from '../core/types';
 import { EXPR_LABEL, expressionFor, type ExprContext, type ExprId } from '../systems/assets/expressions';
 import { respond } from '../systems/talk/engine';
+import { AI_ERROR, aiReady, aiReply, type Turn } from '../systems/talk/ai';
 import { resolveBackground } from '../systems/assets/resolve';
 import { useUserImages } from '../systems/assets/userImages';
 import { ORDER_LABEL, cancelOrder, giveOrder, isSlave, orderWord } from '../systems/orders/orders';
@@ -70,16 +71,38 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
   const lastSend = useRef({ t: '', at: 0 });
   const send = (raw?: string) => {
     const t = (raw ?? text).trim().slice(0, 100);
-    if (!t) return;
+    if (!t || waiting) return;
     const now = Date.now();
     if (lastSend.current.t === t && now - lastSend.current.at < 800) return;
     lastSend.current = { t, at: now };
+    // 感情・好感度・記憶の変化は、AIを使う場合もオフラインエンジンで計算する
     const r = respond(s, c, t);
-    setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${r.text}」`]);
-    setReply({ text: r.text, ctx: 'greet', expr: r.expr });
     setText(''); setMenu(null);
     store.emit();
+    if (!aiReady()) {
+      setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${r.text}」`]);
+      setReply({ text: r.text, ctx: 'greet', expr: r.expr });
+      return;
+    }
+    // AI会話：返事が来るまで考え中の表示。失敗したらオフラインの返事を使う
+    setWaiting(true);
+    setReply({ text: '……', ctx: 'greet', expr: reply?.expr });
+    const hist = turns.current;
+    void aiReply(s, c, t, hist).then((a) => {
+      const ok = 'text' in a;
+      let expr = ok ? a.expr : r.expr;
+      if (expr === 'sultry' && c.legalStatus === '奴隷') expr = 'shy';
+      const line = ok ? a.text : r.text;
+      turns.current = [...hist, { role: 'user' as const, text: t }, { role: 'assistant' as const, text: line }].slice(-12);
+      setLog((l) => [...l, `ご主人様：${t}`, `${c.name}：「${line}」`]);
+      setReply({ text: line, ctx: 'greet', expr });
+      setAiNote(ok ? null : `AIに届かなかったため、オフラインで返事しました（${AI_ERROR[a.error] ?? a.error}）`);
+      setWaiting(false);
+    });
   };
+  const [waiting, setWaiting] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const turns = useRef<Turn[]>([]);
   // iPhone でキーボードが開いたら、見えている高さに会話画面を合わせる
   const [vh, setVh] = useState<number | null>(null);
   useEffect(() => {
@@ -140,16 +163,17 @@ export function Talk({ id, onClose }: { id: string; onClose: () => void }) {
           <small>{c.legalStatus}{c.statusOrnament ? `・${c.statusOrnament.material}の首輪` : ''}・{c.relationship.stage}・好感度 {Math.round(c.emotion.affection)}</small>
         </div>
         <div className="vn-text">
-          <p data-testid="talk-line">「{reply?.text ?? greet}」</p>
+          <p data-testid="talk-line" className={waiting ? 'thinking' : ''}>「{reply?.text ?? greet}」</p>
+          {aiNote && <p className="vn-ai-note" data-testid="talk-ai-note">{aiNote}</p>}
           {o && <p className="vn-order" data-testid="talk-order">いまの{word}: {o.kind === 'goto' ? `${FACILITY_BY_ID[o.facility!]?.name}へ行け` : ORDER_LABEL[o.kind]}</p>}
         </div>
-        <form className="vn-input" onSubmit={(e) => { e.preventDefault(); if (!composing.current) send(); }}>
+        <form className="vn-input" onSubmit={(e) => { e.preventDefault(); if (!composing.current && !waiting) send(); }}>
           <button type="button" className="vn-topics" onClick={() => setMenu(menu === 'topics' ? null : 'topics')} aria-label="話題の例" data-testid="talk-topics-btn">話題</button>
           <input value={text} maxLength={100} placeholder={`${c.name}に話しかける`} enterKeyHint="send" data-testid="talk-input" aria-label="話しかける言葉"
             onChange={(e) => setText(e.target.value)}
             onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
             onBlur={() => window.scrollTo(0, 0)} />
-          <button type="submit" disabled={!text.trim()} data-testid="talk-send">話す</button>
+          <button type="submit" disabled={!text.trim() || waiting} data-testid="talk-send">話す</button>
         </form>
         <i className="vn-corner tl" /><i className="vn-corner tr" /><i className="vn-corner bl" /><i className="vn-corner br" />
       </div>

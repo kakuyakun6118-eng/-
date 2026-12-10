@@ -26,6 +26,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm ci --prefix relay --omit=dev
       - run: npm test
       - name: Build
         env:

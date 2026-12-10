@@ -343,3 +343,10 @@ img.portrait { object-fit: contain; }
   .vn.kb .vn-menu { display: none; }
   .vn.kb .vn-box { top: 36px; bottom: 6px; }
 }
+
+/* ── AI会話（v0.1.9）── */
+.vn-text .thinking { opacity: .6; animation: vn-think 1.2s ease-in-out infinite; }
+@keyframes vn-think { 50% { opacity: .25; } }
+.vn-ai-note { font-size: 11px; color: #e8c28a; margin: 2px 0 0; }
+.ai-form { display: grid; gap: 6px; }
+.ai-form input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #6b5a3a; background: #1c1214; color: #f3e6c4; width: 100%; box-sizing: border-box; }

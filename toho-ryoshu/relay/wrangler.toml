@@ -1,0 +1,12 @@
+# 『東方領主』会話の中継サーバー（Cloudflare Workers）
+# APIキーはここには書きません。`npx wrangler secret put ANTHROPIC_API_KEY` で登録します。
+name = "toho-ryoshu-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# ゲームを置いているサイト（これ以外のページからの呼び出しは断る）
+ALLOWED_ORIGIN = "https://kakuyakun6118-eng.github.io"
+# 1日あたりの会話回数の上限（使いすぎ防止の目安。Workerの再起動で数え直しになるため、確実な上限は Anthropic Console の利用上限で設定してください）
+DAILY_LIMIT = "500"
