@@ -3,7 +3,7 @@ import { classify, resetTalkMemory, respond, type Intent } from '../../src/syste
 import { setup } from './helpers';
 
 // 文末が丁寧な形で終わっているか（最上級敬語の簡易検査）
-const POLITE = /(ます|ません|ませ|ございます|ございません|存じます|ございました|いたしました|ましょう|ですわ|でございますね|でございますよ|いますか|ますか|ませんか|ございますか|しょうか|ましたか|ませぬ|ございますか？|のです|ください|くださいませ|ませぬよう|わ)[。！？…」]*$/;
+const POLITE = /(ます|ません|ませ|ございます|ございません|存じます|ございました|いたしました|ましょう|ですわ|でございますね|でございますよ|いますか|ますか|ませんか|ございますか|しょうか|ましたか|ました|ませぬ|ございますか？|のです|ください|くださいませ|ませぬよう|わ)[。！？…」]*$/;
 
 const SAMPLES: [string, Intent][] = [
   ['おはよう', 'greet'], ['元気か？', 'howare'], ['今日も綺麗だな', 'praiseLook'], ['いつもありがとう', 'praiseWork'],
@@ -169,5 +169,171 @@ describe('会話の流れ', () => {
       expect(r.text, `${id}:${t} → ${r.text}`).toMatch(POLITE);
       expect(r.text).not.toMatch(/undefined|NaN|\{|\}/);
     }
+  });
+});
+
+describe('自由な会話（言い換え・人物の好み・彼女からの話題）', () => {
+  beforeEach(() => resetTalkMemory());
+  const FREE = ['今日は市場に行ってきた', '珍しい果物を見つけたんだ', '酒は好きか', '海を見たことはあるか', '料理は得意か', '踊りは得意か', 'どんな本が好きだ', '雨の日は何をしている？',
+    '君は本を読むのか', '昨日、湖で釣りをした', '大きな魚が釣れた', 'すごいだろう', '今度一緒に遠乗りしよう', '友人と喧嘩をしてしまった', '向こうが悪いんだ', '腹が立つ', 'ありがとう、少し楽になった',
+    '退屈だな', 'ははは', '……', '猫はどう思う？', '明日は狩りに行くつもりだ', '何か欲しいものはあるか', '最近どうだ', '腹が減った', '星がきれいだな', 'ああ', '殴るぞ', '甘いものが食べたい',
+    'ただいま', '書斎で書類を片付けていた', '不安だ', '明日が楽しみだ', '虫は苦手か', '何を考えている？', 'おやすみ',
+    'おはよう、よく眠れたか', '朝食は済ませたか', '今日は何をする予定だ', '庭の薔薇が咲いていたぞ', '首輪は苦しくないか', '自由になったら何がしたい', '俺は海が好きだ', '一緒に見に行きたいな',
+    'お前のことをもっと知りたい', '家族はいるのか', '会いたいか', 'お前も来るか', '弓は引けるのか', '傘はあるか', '好きな季節は', '俺は冬だな', 'そろそろ寝る', 'じゃあ、また明日'];
+
+  it('ご主人様の行いを尊敬語で言い換えて受け止める', () => {
+    const s = setup();
+    const c = s.characters.C005;
+    expect(respond(s, c, '今日は市場に行ってきた', () => 0.9).text).toContain('市場へお出かけ');
+    expect(respond(s, c, '珍しい果物を見つけたんだ', () => 0.9).text).toContain('珍しい果物をお見つけになった');
+    expect(respond(s, c, '書斎で書類を片付けていた', () => 0.9).text).toContain('書斎でお務め');
+    expect(respond(s, c, '甘いものが食べたい', () => 0.9).text).toContain('甘いものを召し上がりたい');
+  });
+
+  it('好き嫌い・経験・得意不得意は人物ごとに決まっていて、同じことを聞けば同じ答え', () => {
+    const s = setup();
+    for (const q of ['酒は好きか', '馬に乗ったことはあるか', '料理は得意か']) {
+      const a = respond(s, s.characters.C010, q, () => 0.1).text; resetTalkMemory();
+      const b = respond(s, s.characters.C010, q, () => 0.1).text; resetTalkMemory();
+      expect(a, q).toBe(b);
+    }
+    // 人物によって答えが分かれる
+    const ans = new Set(s.order.map((id) => { resetTalkMemory(); return respond(s, s.characters[id], '酒は好きか', () => 0.1).text.replace(/^.*?ご主人様、?/, '').slice(0, 6); }));
+    expect(ans.size).toBeGreaterThan(1);
+    // 得意不得意は技能の値に従う
+    const c = s.characters.C010;
+    c.skills.dance = 90; resetTalkMemory();
+    expect(respond(s, c, '踊りは得意か', () => 0.1).text).toContain('自信がございます');
+    c.skills.dance = 10; resetTalkMemory();
+    expect(respond(s, c, '踊りは得意か', () => 0.1).text).toContain('不得手');
+  });
+
+  it('「なぜ？」には直前の答えの理由を返す', () => {
+    const s = setup();
+    const c = s.characters.C010;
+    c.skills.dance = 10;
+    respond(s, c, '踊りは得意か', () => 0.1);
+    expect(respond(s, c, 'なぜ？', () => 0.1).text).toContain('機会');
+  });
+
+  it('出来事から気持ちを汲み、事情を聞いてから慰める', () => {
+    const s = setup();
+    const c = s.characters.C012;
+    const a = respond(s, c, '友人と喧嘩をしてしまった', () => 0.1);
+    expect(a.text).toContain('喧嘩をなさった');
+    expect(a.text).toMatch(/何がございましたか|お聞かせくださいませ/);
+    const b = respond(s, c, '向こうが悪いんだ', () => 0.1);
+    expect(b.text).toMatch(/お辛う|お心/);
+    const r = respond(s, c, 'ありがとう、少し楽になった', () => 0.1);
+    expect(r.text).toMatch(/お役に立て|救われる/);
+  });
+
+  it('荒い言葉には従わず、丁寧にたしなめる', () => {
+    const s = setup();
+    const c = s.characters.C012;
+    const r = respond(s, c, '殴るぞ', () => 0.1);
+    expect(r.text).toContain('恐ろしいこと');
+    expect(r.text).not.toContain('かしこまりました');
+  });
+
+  it('景色への感嘆を、彼女への褒め言葉と取り違えない', () => {
+    const s = setup();
+    const r = respond(s, s.characters.C005, '星がきれいだな', () => 0.1);
+    expect(r.intent).toBe('free');
+    expect(r.text).not.toContain('顔が熱う');
+  });
+
+  it('奴隷身分の人物に「酒は好きか」→「好きだ」と答えても、告白として扱わない', () => {
+    const s = setup();
+    const c = Object.values(s.characters).find((x) => x.legalStatus === '奴隷')!;
+    respond(s, c, '酒は好きか', () => 0.95);
+    const before = c.emotion.love;
+    const r = respond(s, c, 'そうだな、好きだ', () => 0.1);
+    expect(r.intent).not.toBe('love');
+    expect(c.emotion.love).toBe(before);
+  });
+
+  it('短い相づちには、彼女のほうから話題を出す', () => {
+    const s = setup();
+    const r = respond(s, s.characters.C005, 'ああ', () => 0.1);
+    expect(r.intent).toBe('herTopic');
+  });
+
+  it('30人すべてが、自由な入力にも最上級敬語で「ご主人様」と答える', () => {
+    const s = setup();
+    for (const id of s.order) {
+      resetTalkMemory();
+      for (const t of FREE) {
+        for (const k of [0.1, 0.6]) {
+          const r = respond(s, s.characters[id], t, () => k);
+          expect(r.text, `${id}:${t}`).toContain('ご主人様');
+          expect(r.text, `${id}:${t} → ${r.text}`).toMatch(POLITE);
+          expect(r.text, `${id}:${t} → ${r.text}`).not.toMatch(/undefined|NaN|null|\{|\}|。。|、、|……………/);
+        }
+      }
+    }
+  });
+});
+
+describe('身の上と暮らしの会話', () => {
+  beforeEach(() => resetTalkMemory());
+  it('挨拶は、ご主人様の言葉に合わせて返し、「よく眠れたか」にも答える', () => {
+    const s = setup();
+    const c = s.characters.C003;
+    expect(respond(s, c, 'こんばんは', () => 0.1).text).toContain('こんばんは');
+    resetTalkMemory();
+    const r = respond(s, c, 'おはよう、よく眠れたか', () => 0.1).text;
+    expect(r).toContain('おはようございます');
+    expect(r).not.toContain('お帰りなさいませ');
+  });
+  it('「また明日」「そろそろ寝る」は別れの挨拶', () => {
+    const s = setup();
+    expect(respond(s, s.characters.C003, 'じゃあ、また明日', () => 0.1).intent).toBe('bye');
+    expect(respond(s, s.characters.C004, 'そろそろ寝る', () => 0.1).intent).toBe('bye');
+  });
+  it('家族の話は人物ごとに一貫し、その後の「会いたいか」「自由になったら」と矛盾しない', () => {
+    const s = setup();
+    for (const id of s.order) {
+      resetTalkMemory();
+      const c = s.characters[id];
+      const fam = respond(s, c, '家族はいるのか', () => 0.1).text;
+      const again = (resetTalkMemory(), respond(s, c, '家族はいるのか', () => 0.1).text);
+      expect(again).toBe(fam);
+      const miss = respond(s, c, '会いたいか', () => 0.1).text;
+      if (/亡くなり/.test(fam)) expect(miss).not.toMatch(/会えると信じて/);
+      if (/亡くなり/.test(fam) && c.legalStatus === '奴隷') { resetTalkMemory(); respond(s, c, '家族はいるのか', () => 0.1); expect(respond(s, c, '自由になったら何がしたい', () => 0.1).text).not.toContain('家族の顔'); }
+    }
+  });
+  it('予定・食事・持ち物を尋ねると、具体的に答える（決まり文句に逃げない）', () => {
+    const s = setup();
+    const c = s.characters.C006;
+    for (const [q, re] of [['今日は何をする予定だ', /予定|つもり/], ['朝食は済ませたか', /いただきました|済ませました/], ['傘はあるか', /傘/], ['会いたいか', /会い|お話し|お声|お待ち/]] as const) {
+      resetTalkMemory();
+      const r = respond(s, c, q, () => 0.1).text;
+      expect(r, q).toMatch(re);
+      expect(r, q).not.toMatch(/時々いたしております|難しいお尋ね|お答えしかねる/);
+    }
+  });
+  it('「庭の薔薇が咲いていたぞ」は知らせとして受け止め、「俺は海が好きだ」には自分の好みで応える', () => {
+    const s = setup();
+    const c = s.characters.C007;
+    expect(respond(s, c, '庭の薔薇が咲いていたぞ', () => 0.1).text).toContain('薔薇が');
+    resetTalkMemory();
+    const r = respond(s, c, '俺は海が好きだ', () => 0.1);
+    expect(r.intent).toBe('statePref');
+    expect(r.text).toContain('海');
+    expect(r.text).not.toMatch(/お好きなのですか？/);
+  });
+  it('好きな季節を答えたあと、ご主人様の答えに同じ季節なら「お揃い」と喜ぶ', () => {
+    const s = setup();
+    const c = s.characters.C008;
+    const mine = respond(s, c, '好きな季節は', () => 0.1).text.match(/(春|夏|秋|冬)でございます/)![1];
+    expect(respond(s, c, `俺は${mine}だな`, () => 0.1).text).toContain('お揃い');
+  });
+  it('首輪を気遣う問いには、奴隷の人物が率直に答える（服従を美化しない）', () => {
+    const s = setup();
+    const c = Object.values(s.characters).find((x) => x.legalStatus === '奴隷')!;
+    const r = respond(s, c, '首輪は苦しくないか', () => 0.1).text;
+    expect(r).toContain('重う');
   });
 });

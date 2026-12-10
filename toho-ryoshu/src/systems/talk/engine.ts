@@ -12,13 +12,17 @@ import { FACILITY_BY_ID } from '../../data/estate';
 import type { ExprId } from '../assets/expressions';
 import { remember } from '../journal';
 import { calendar, season, timeBand } from '../time/clock';
+import { aboutHer, freeTalk, herTopic, opinionAnswer, reflect, stance, type FreeOut } from './free';
+import { HARSH, TOPICS, parse, type Feeling } from './understand';
 
 export type Intent =
   | 'greet' | 'howare' | 'praiseLook' | 'praiseWork' | 'likeQ' | 'dreamQ' | 'originQ' | 'workQ' | 'nameQ' | 'ageQ'
   | 'inviteWalk' | 'inviteMeal' | 'askPerform' | 'love' | 'intimate' | 'apology' | 'comfort' | 'worryQ' | 'weather'
   | 'freedom' | 'aboutOther' | 'bye' | 'question' | 'chat'
   // 会話の流れ（直前の話題・彼女からの問いかけへの受け答え）
-  | 'statePref' | 'playerTired' | 'playerGlad' | 'why' | 'really' | 'ack' | 'answer' | 'yes' | 'no';
+  | 'statePref' | 'playerTired' | 'playerGlad' | 'why' | 'really' | 'ack' | 'answer' | 'yes' | 'no'
+  // 入力の言い換え・人物の好み／経験・彼女からの話題
+  | 'free' | 'opinionAns' | 'herTopic';
 
 /** 入力の正規化：全角英数・空白・記号ゆれをそろえる */
 export function normalize(text: string) {
@@ -27,16 +31,16 @@ export function normalize(text: string) {
 
 // 上から順に判定する（先に当たったものを採用）
 const RULES: [Intent, RegExp][] = [
-  ['bye', /(また(ね|な|あとで|後で|来る)|おやすみ|さらば|じゃあな|行ってくる|失礼する)/],
+  ['bye', /((そろそろ|もう)(寝る|休む|戻る|行く|部屋に)|寝るとする|休むとする|また(ね|な|あとで|後で|来る|明日|あした|今度)|明日また|(じゃあ|では|それじゃ)、?また|おやすみ|さらば|じゃあな|行ってくる|失礼する)/],
   ['intimate', /(抱(き|か|け|こう)|脱(い|が|げ)|一緒に寝|寝よう|夜伽|よとぎ|キス|口づけ|接吻|触(ら|れ|り)|身体を|体を見)/],
   ['freedom', /(自由|解放|故郷へ帰|首輪)/],
-  ['likeQ', /(好きな(もの|物|食べ物|花|宝石|色|こと|事)|好物|趣味|何が好き|なにが好き)/],
+  ['likeQ', /(好きな(もの|物|食べ物|花|宝石|こと|事)|好物|趣味|何が好き|なにが好き)/],
   ['statePref', /^(?:俺|おれ|私|わたし|わし|僕|ぼく|余|自分)?(?:は|も)?(?!お前|おまえ|君|きみ|そなた|あなた|貴女|貴方)(.{1,12}?)が(?:大)?好き(?:だ|です|なんだ|なのだ|だな|だよ)?[。！]*$/],
   ['love', /(好きだ|好きです|大好き|愛して|愛おし|惚れ|お前が好き|君が好き|そなたが好き|そばにいて|側にいて|嫁に|妻に)/],
   ['apology', /(すまな|すまん|ごめん|悪かった|申し訳)/],
   ['praiseLook', /(綺麗|きれい|美し|可愛|かわい|素敵|似合|美人|艶やか|麗し|いい匂い)/],
   ['praiseWork', /(よくやった|偉い|えらい|助か|ありがと|有難|感謝|ご苦労|お疲れ|上手|見事|さすが|流石|頼りに)/],
-  ['comfort', /(無理(する|をする)?な|休(んで|め|みなさい)|ゆっくり|大事に|心配する|安心し)/],
+  ['comfort', /(無理(する|をする)?な|休(んで|め|みなさい)|ゆっくり(しろ|して|休)|(体|身体)を大事に|お大事に|心配する(な|こと)|安心し(ろ|て|なさい))/],
   ['worryQ', /(悲し|寂し|さみし|辛い|つらい|悩み|困って|泣)/],
   ['playerTired', /^(?:今日は|今日も|俺は|私は|少し|ちょっと|もう)*(疲れた|くたびれた|眠い|ねむい|しんどい|だるい|へとへと)/],
   ['playerGlad', /^(?:今日は|今日も)*(嬉しい|楽しい|楽しかった|良い日|いい日|うまくいった|上手くいった)/],
@@ -45,7 +49,7 @@ const RULES: [Intent, RegExp][] = [
   ['originQ', /(出身|故郷|生まれ|ふるさと|どこから来)/],
   ['askPerform', /(踊(っ|り|る)|舞(っ|い|う)|歌(っ|い|う)|演奏|弾いて|聴かせ|琵琶|楽を)/],
   ['inviteWalk', /(散歩|歩こう|出かけ|一緒に(行|来|庭))/],
-  ['inviteMeal', /(お茶|茶を|食事|一緒に食べ|夕餉|夕食|晩餐|お腹|腹が減)/],
+  ['inviteMeal', /(お茶|茶を|食事|一緒に食べ|夕餉|夕食|晩餐)/],
   ['workQ', /(仕事|務め|職務|何をして|何してる|なにしてる|忙し)/],
   ['nameQ', /(名前|名は)/],
   ['ageQ', /(歳|年齢|いくつ)/],
@@ -82,7 +86,7 @@ export const voiceOf = (c: Character): Voice => VOICE_OF[c.personality.main] ?? 
 
 const OPEN: Record<Voice, string[]> = {
   shy: ['あ、あの……', '……はい。', 'その……'],
-  bright: ['まあ！', 'ふふっ、', 'はいっ、'],
+  bright: ['まあ！ ', 'ふふっ、', ''],
   alluring: ['あら、', 'ふふ……', 'まあ、'],
   noble: ['', '恐れながら、', ''],
   sweet: ['えへへ……', 'ご主人様ぁ……', 'まあ……'],
@@ -107,8 +111,8 @@ export interface TalkReply { text: string; intent: Intent; expr: ExprId; delta: 
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 // ── 会話の流れ（人物ごと。しばらく間が空くと話題はリセット）──
-type Pending = 'askLike' | 'askOrigin' | 'askDay' | 'askHowAre' | 'offerTea' | 'askWalk' | null;
-interface Flow { last: Intent | null; pending: Pending; at: number; other?: string }
+type Pending = 'askLike' | 'askOrigin' | 'askDay' | 'askHowAre' | 'offerTea' | 'askWalk' | 'askWhy' | 'askMore' | 'askOpinion' | null;
+interface Flow { last: Intent | null; pending: Pending; at: number; other?: string; feel?: Feeling | null; noun?: string | null; why?: string | null; verb?: string | null }
 const flows = new Map<string, Flow>();
 const clockMin = (s: GameState) => s.clock.day * 1440 + s.clock.minute;
 
@@ -133,8 +137,28 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
   const t = normalize(raw);
   let flow = flows.get(c.id);
   if (!flow || clockMin(s) - flow.at > 90) flow = { last: null, pending: null, at: 0 };
+  const pz = parse(raw);
   const cls = classify(s, c, raw);
   let intent: Intent = cls.intent;
+  // 荒い言葉は、流れに関係なく丁寧にたしなめる
+  const harsh = HARSH.test(t);
+  // 問いかけへの答えとしての「好きだ」は告白ではない
+  if (intent === 'love' && (flow.pending === 'askOpinion' || flow.pending === 'askLike') && !/(お前|おまえ|君|きみ|そなた|あなた|貴女)/.test(t)) intent = flow.pending === 'askOpinion' ? 'chat' : 'statePref';
+  // 話題の最中の「好きだ」だけ（相手を示す言葉なし）は、その話題が好きという意味
+  if (intent === 'love' && flow.noun && /^(そうだな|ああ|うん|まあ|俺も|私も)?[、,]?(大)?好きだ/.test(t) && !/(お前|おまえ|君|きみ|そなた|あなた|貴女)/.test(t)) { intent = 'opinionAns'; }
+  // 「星がきれいだな」は景色への感嘆（彼女への褒め言葉ではない）
+  // 「踊りは得意か」「馬に乗ったことはあるか」は、誘いではなく彼女自身への問い
+  if (pz.question && pz.qtype && ['can', 'experience', 'like', 'dislike', 'whatDoing'].includes(pz.qtype) && !['likeQ', 'aboutOther', 'love', 'intimate', 'freedom', 'nameQ', 'ageQ'].includes(intent) && (pz.qtype !== 'whatDoing' || pz.topic)) intent = 'question';
+  if (pz.invite && !pz.question && ['chat', 'question'].includes(intent)) intent = 'chat';
+  // 「少し散歩してくる」は誘いではなく、ご主人様の予定
+  if (intent === 'inviteWalk' && pz.tense === 'plan' && !pz.invite) intent = 'chat';
+  // 「今日の夕食は何だ」は献立の問い
+  if (intent === 'inviteMeal' && pz.question && /(何|なに)/.test(t)) intent = 'question';
+  if (pz.feeling === 'sleepless' || pz.feeling === 'weary') intent = 'chat';
+  if (/^(ただいま|戻った|帰った|今戻)/.test(t)) intent = 'greet';
+  if (/好きな(季節|色|場所|動物|時間|言葉|歌|曲|天気|遊び|料理|飲み物)/.test(t)) intent = 'free';
+  if (/(楽になった|気が晴れ|元気が出た|救われ|ほっとした|すっきりした)/.test(t)) intent = 'free';
+  if (intent === 'praiseLook' && pz.topic && pz.topic.cat !== 'thing' && !/(お前|おまえ|君|きみ|そなた|あなた|貴女)/.test(t)) intent = 'chat';
   let other = cls.other;
   const likeKey = `playerLike:${c.id}`;
   const playerLike = s.flags[likeKey] as string | undefined;
@@ -146,23 +170,45 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
   }
   // 直前の流れを踏まえた受け答え（はっきりした別の話題が来たら、そちらを優先）
   const loose = intent === 'chat' || intent === 'question' || intent === 'statePref' || intent === 'greet' || intent === 'howare' || intent === 'playerTired' || intent === 'playerGlad';
-  const followUp = flow.last && (intent === 'chat' || intent === 'question') && t.length <= 8 && (WHY.test(t) || REALLY.test(t) || (ACK.test(t) && !flow.pending));
-  if (flow.pending && loose && !followUp) {
+  const followUp = flow.last && (intent === 'chat' || intent === 'question') && t.length <= 8 && (WHY.test(t) || REALLY.test(t) || (ACK.test(t) && t.length <= 5));
+  // 彼女の問いかけの最中でも、新しい問いは問いとして扱う
+  const newQuestion = flow.pending !== null && !YES.test(t) && !NO.test(t) && (((pz.question && t.length > 3 && !/(かな|かしら)$/.test(t)) || pz.invite || pz.brag) || (flow.pending === 'askLike' && !!pz.verb && pz.tense === 'past'));
+  if (harsh) intent = 'free';
+  else if (flow.pending === 'askWhy' && !['bye', 'intimate', 'apology', 'love', 'praiseWork', 'comfort'].includes(intent) && !pz.question) intent = 'free';
+  else if (flow.pending && loose && !followUp && !newQuestion) {
     const pd = flow.pending;
     if (pd === 'askHowAre') intent = TIRED.test(t) || NO.test(t) ? 'playerTired' : FINE.test(t) || YES.test(t) ? 'yes' : 'answer';
     else if (pd === 'offerTea' || pd === 'askWalk') intent = NO.test(t) ? 'no' : YES.test(t) ? 'yes' : intent === 'statePref' ? 'statePref' : 'answer';
     else if (pd === 'askLike') intent = 'statePref';
-    else if (intent !== 'playerTired' && intent !== 'playerGlad') intent = 'answer';
-  } else if (flow.pending && (flow.pending === 'askDay' || flow.pending === 'askOrigin' || flow.pending === 'askLike') && !STRONG.includes(intent) && !/(？|か)$/.test(t)) {
+    else if (pd === 'askOpinion') intent = /^(うん|はい|ああ|好き|大好き|もちろん|そうだ|まあな|割と|わりと|いや|嫌い|苦手|あまり|別に|そうでもな|俺も|私も)/.test(t) || t.length <= 4 ? 'opinionAns' : intent;
+    else if (pd === 'askWhy') intent = 'free';
+    else if (intent !== 'playerTired' && intent !== 'playerGlad' && !(intent === 'statePref' && extractLike(t))) intent = 'answer';
+  } else if (flow.pending && (['askDay', 'askOrigin', 'askLike', 'askMore', 'askWhy', 'askOpinion'] as Pending[]).includes(flow.pending) && !STRONG.includes(intent) && !/(？|か)$/.test(t) && !newQuestion) {
     // 「今日はどう過ごされましたか」への「書斎で仕事をしていた」など、話題語を含む答え
-    intent = flow.pending === 'askLike' ? 'statePref' : 'answer';
+    intent = flow.pending === 'askLike' ? 'statePref' : flow.pending === 'askOpinion' ? (t.length <= 8 ? 'opinionAns' : intent) : flow.pending === 'askWhy' ? 'free' : 'answer';
   } else if (flow.last && (intent === 'chat' || intent === 'question')) {
     if (WHY.test(t)) intent = 'why';
     else if (REALLY.test(t)) intent = 'really';
-    else if (ACK.test(t)) intent = 'ack';
+    else if (ACK.test(t) && t.length <= 5) intent = 'ack';
   }
   // 「書斎で仕事をしていた」のような自分の話は、話題への質問ではなく報告として受け取る
   if ((intent === 'workQ' || intent === 'chat') && !/(？|か)$/.test(t) && /(た|ていた|だった|てきた|てる)[。！]*$/.test(t) && t.length >= 4) intent = 'answer';
+  // 文の読み取り：決まった話題に当てはまらない入力は、言い換え・人物の好み・彼女からの話題で答える
+  const nounKey = `talkNoun:${c.id}`;
+  const lastN = s.flags[nounKey] as { n: string; day: number } | undefined;
+  let fo: FreeOut | null = null;
+  const tryFree = () => freeTalk({ s, c, p: pz, rnd, pending: flow!.pending, feel: flow!.feel ?? null, lastNoun: lastN?.n ?? null, prevVerb: flow!.verb ?? null });
+  // 彼女の身の上・暮らしへの問い（家族・予定・眠り・食事・会いたいか など）
+  const her = harsh || ['bye', 'intimate', 'apology', 'love'].includes(intent) ? null : aboutHer(s, c, pz, lastN?.n ?? null);
+  if (her) intent = 'free';
+  if (intent === 'worryQ' && !pz.question) intent = 'free';
+  if (intent === 'playerGlad') intent = 'free';
+  if (intent === 'free') { fo = her ?? tryFree(); if (!fo) intent = 'answer'; }
+  else if (intent === 'chat' || intent === 'question' || (intent === 'answer' && (flow.pending === 'askDay' || flow.pending === 'askMore' || !flow.pending || reflect(pz)))) {
+    fo = tryFree();
+    if (fo) intent = 'free';
+    else if (intent === 'chat' && (t.length <= 6 || YES.test(t) || ACK.test(t))) intent = 'herTopic';
+  }
   const prevLast = flow.last;
   const prevPending = flow.pending;
   if (intent === 'aboutOther' && other) flow.other = other.id;
@@ -194,17 +240,48 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
       askHowAre: 'ご主人様こそ、お変わりございませんか？',
       offerTea: `よろしければ、${/暑/.test(t) || se === '夏' ? '冷たいお飲み物' : '温かいお茶'}をお持ちいたしましょうか？`,
       askWalk: `よろしければ、${band === '夜' || band === '深夜' ? '月を眺めに' : '少しお庭を'}ご一緒いたしませんか？`,
+      askWhy: '何がございましたか？',
+      askMore: 'もう少し、お聞かせくださいませ。',
+      askOpinion: 'ご主人様は、いかがでございますか？',
     }[k],
   });
 
+  // 組み立てた返事（free / opinionAns / herTopic）を当てはめる
+  const useFree = (o: FreeOut) => {
+    lines = o.lines; expr = o.expr; Object.assign(d, o.d);
+    if (o.mem) mem = o.mem;
+    if (o.ask) ask = o.ask.q ? { q: o.ask.q, pending: o.ask.pending } : o.ask.pending === 'askWhy' && o.lines.some((l) => /[？]/.test(l)) ? { q: '', pending: 'askWhy' } : askFor(o.ask.pending);
+    if (o.feel !== undefined) flow!.feel = o.feel;
+    flow!.why = o.why ?? null;
+    if (o.noun) { flow!.noun = o.noun; s.flags[nounKey] = { n: o.noun, day: s.clock.day }; }
+  };
+
   switch (intent) {
+    case 'free':
+      useFree(fo!);
+      break;
+    case 'opinionAns':
+      useFree(opinionAnswer(pz, flow.noun ?? 'それ'));
+      break;
+    case 'herTopic':
+      useFree(herTopic(s, c, rnd, lastN && lastN.day < s.clock.day ? lastN.n : null));
+      break;
     case 'greet':
-      lines = [
-        `ご主人様、${band}のご挨拶を申し上げます。お目にかかれて嬉しゅうございます。`,
-        `ご主人様、お帰りなさいませ。お待ち申し上げておりました。`,
-        lastTalk ? `ご主人様、先日は${lastTalk.text.replace(/^ご主人様に/, '')}こと、今も胸に残っております。` : `ご主人様、ご機嫌麗しゅうございます。`,
-      ];
-      if (playerLike) lines.push(`ご主人様、お好きな${playerLike}のこと、ちゃんと覚えておりますよ。`);
+      if (/^(ただいま|戻った|帰った|今戻)/.test(t)) {
+        lines = ['お帰りなさいませ、ご主人様。ご無事のお戻り、何よりでございます。', 'お帰りなさいませ。お待ち申し上げておりました。'];
+        d.loneliness = -3; ask = askFor('askDay');
+        break;
+      }
+      const gw = /おはよ/.test(t) ? 'おはようございます' : /こんにち/.test(t) ? 'こんにちは' : /こんばん/.test(t) ? 'こんばんは' : null;
+      {
+        const g = gw ? `${gw}、ご主人様。` : 'ご主人様、';
+        lines = [
+          gw ? `${g}お目にかかれて嬉しゅうございます。` : `ご主人様、${band}のご挨拶を申し上げます。お目にかかれて嬉しゅうございます。`,
+          gw ? `${g}今日もお健やかなご様子で、何よりでございます。` : 'ご主人様、ようこそお越しくださいました。お待ち申し上げておりました。',
+          lastTalk ? `${g}先日は${lastTalk.text.replace(/^ご主人様に/, '')}こと、今も胸に残っております。` : `${g}ご機嫌麗しゅうございます。`,
+        ];
+        if (playerLike) lines.push(`${g}お好きな${playerLike}のこと、ちゃんと覚えておりますよ。`);
+      }
       d.loneliness = -3;
       if (rnd() < 0.6) ask = askFor('askDay');
       break;
@@ -316,9 +393,9 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
       expr = c.emotion.loneliness >= 60 ? 'worried' : 'smile'; d.loneliness = -6; d.trust = 2;
       break;
     case 'weather':
-      lines = /暑/.test(t) ? ['本当に、今日は暑うございますね。どうか日陰でお休みくださいませ。'] : /寒|冷え/.test(t) ? ['ええ、今日は冷えますね。お身体を冷やされませぬよう。'] : /雨/.test(t) ? ['雨音を聞きながら過ごすのも、風情がございますね。'] : [`${se}の${band}らしい、良い空模様でございますね。`, `${calendar(s.clock.day).month}月は${p.flower}の頃でございます。季節の移ろいを、ご主人様と感じられて嬉しゅうございます。`];
+      lines = /暑/.test(t) ? ['本当に、今日は暑うございますね。どうか日陰でお休みくださいませ。'] : /寒|冷え/.test(t) ? ['ええ、今日は冷えますね。お身体を冷やされませぬよう。'] : /雨/.test(t) ? ['雨音を聞きながら過ごすのも、風情がございますね。', '雨になってまいりましたね。お召し物は濡れませんでしたか？'] : [`${se}の${band}らしい、良い空模様でございますね。`, `${calendar(s.clock.day).month}月は${p.flower}の頃でございます。季節の移ろいを、ご主人様と感じられて嬉しゅうございます。`];
       expr = 'smile';
-      ask = askFor(se === '冬' || /寒|暑/.test(t) ? 'offerTea' : 'askWalk');
+      ask = askFor(se === '冬' || /寒|暑|雨|雪|風|嵐/.test(t) ? 'offerTea' : 'askWalk');
       break;
     case 'freedom':
       if (slave) {
@@ -339,6 +416,8 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
       break;
     }
     case 'bye':
+      if (/(おやすみ|寝る|休む)/.test(t)) { lines = ['おやすみなさいませ、ご主人様。どうか、良い夢をご覧くださいませ。', 'おやすみなさいませ。明日もご主人様にとって良い一日となりますよう、お祈りしております。']; expr = 'smile'; break; }
+      if (/(明日|あした)/.test(t)) { lines = ['はい、また明日。お目にかかれるのを、楽しみにお待ち申し上げております。', 'また明日でございますね。どうか、ゆっくりお休みくださいませ。']; expr = 'smile'; break; }
       lines = ['かしこまりました。またいつでもお声をおかけくださいませ。', `お名残惜しゅうございます。${band === '夜' || band === '深夜' ? 'どうか、良い夢を。' : 'お気をつけていってらっしゃいませ。'}`];
       expr = 'smile';
       break;
@@ -350,8 +429,15 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
       const like = extractLike(t);
       if (like) {
         s.flags[likeKey] = like;
+        s.flags[`talkNoun:${c.id}`] = { n: like, day: s.clock.day };
         const same = [p.food, p.flower, p.hobby, p.gem].some((x) => x && (x.includes(like) || like.includes(x)));
-        lines = same
+        const tp = TOPICS.find((x) => x.re.test(like)) ?? null;
+        const st = tp && !same ? stance(c, like, tp) : null;
+        lines = st === 'love'
+          ? [`まあ、${like}でございますか！ わたくしも大好きでございます。${tp!.note}。ご主人様とお揃いだなんて、嬉しゅうございます。`]
+          : st === 'dislike'
+          ? [`ご主人様は${like}がお好きなのですね。実はわたくし、少々苦手でございまして……。けれど、ご主人様とご一緒なら、好きになれそうな気がいたします。`]
+          : same
           ? [`まあ、${like}でございますか！ わたくしも大好きなのでございます。ご主人様とお揃いだなんて、嬉しゅうございます。`]
           : [`${like}でございますね。しかと覚えておきます。今度、ご主人様のためにご用意いたします。`, `ご主人様は${like}がお好きなのですね。ひとつ、ご主人様のことを知ることができて嬉しゅうございます。`];
         expr = same ? 'laugh' : 'smile';
@@ -366,10 +452,6 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
         : ['お疲れさまでございます、ご主人様。今日も一日、館のためにありがとうございます。', 'まあ、それはいけません。少しお休みになってくださいませ。'];
       expr = 'worried'; d.trust = 1;
       ask = askFor('offerTea');
-      break;
-    case 'playerGlad':
-      lines = ['ご主人様が嬉しそうだと、わたくしまで嬉しくなってしまいます。', 'まあ、それは何よりでございます。よろしければ、わたくしにもお聞かせくださいませ。'];
-      expr = 'laugh'; d.happiness = 3;
       break;
     case 'yes':
       if (prevPending === 'askHowAre') { lines = ['安心いたしました。ご主人様がお元気でいらっしゃることが、わたくしの何よりの喜びでございます。']; expr = 'laugh'; }
@@ -393,7 +475,7 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
           : walk ? ['まあ、お庭を。今の季節は風が心地ようございますものね。', '良うございました。次は、わたくしもお供させてくださいませ。']
           : [`まあ、${short}でございましたか。お話しくださって嬉しゅうございます。`, 'ご主人様のお一日を伺えるのは、わたくしの楽しみでございます。'];
       }
-      else lines = [`${short === 'そう' ? '左様' : short}でございますか。ご主人様のお考え、しかと承りました。`];
+      else { lines = ['まあ、そうでございましたか。お話しくださって嬉しゅうございます。', 'そうでございましたか……。それで、どうなさいましたか？', 'ご主人様のお話を伺えるのは、わたくしの楽しみでございます。']; if (prevPending === 'askMore' && rnd() < 0.5) ask = askFor('askMore'); }
       expr = 'smile'; d.loneliness = -2; d.trust = 1;
       break;
     }
@@ -408,7 +490,7 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
         aboutOther: other ? [`${other.name}様とは、日頃からお顔を合わせておりますので……自然と目に入るのでございます。`] : [],
         love: ['理由など……ご主人様がご主人様でいらっしゃるから、としか申し上げられませぬ。'],
       };
-      lines = ex[prevLast!]?.length ? ex[prevLast!]! : ['なぜ、と仰いますと……うまく言葉にできませぬが、心からそう思っているのでございます。'];
+      lines = flow.why ? [flow.why] : ex[prevLast!]?.length ? ex[prevLast!]! : ['なぜ、と仰いますと……うまく言葉にできませぬが、心からそう思っているのでございます。'];
       expr = 'shy'; d.trust = 1;
       break;
     }
@@ -426,16 +508,17 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
         aboutOther: other ? [`ええ。${other.name}様には、わたくしも何かと助けていただいております。`] : [],
         weather: [`ええ。${se}の風は、どこか懐かしい匂いがいたします。`],
       };
-      lines = more[prevLast!]?.length ? more[prevLast!]! : ['ええ、そうなのでございます。', 'はい。ご主人様にお話しできて、胸のつかえがとれました。'];
+      lines = more[prevLast!]?.length ? more[prevLast!]! : ['ええ、そうなのでございます。', 'ふふ、ご主人様が相槌を打ってくださると、つい話が弾んでしまいます。'];
       expr = 'smile';
       const next: Exclude<Pending, null>[] = [!playerLike ? 'askLike' : 'askWalk', 'askDay', 'offerTea'];
       ask = askFor(prevLast === 'originQ' ? 'askOrigin' : prevLast === 'likeQ' && !playerLike ? 'askLike' : pick(next, rnd));
       break;
     }
     default:
-      lines = ['左様でございますか。ご主人様のお話は、いつも興味深うございます。', 'はい、ご主人様。しかと承りました。', 'ふふ、ご主人様とお話ししていると、時が経つのを忘れてしまいます。', 'なるほど……。もっとお聞かせくださいませ。'];
+      lines = ['左様でございますか。ご主人様のお話は、いつも興味深うございます。', 'ふふ、ご主人様とお話ししていると、時が経つのを忘れてしまいます。', 'なるほど……。もっとお聞かせくださいませ。'];
       expr = 'normal'; d.loneliness = -1;
       if (rnd() < 0.3) ask = askFor(pick<Exclude<Pending, null>>([!playerLike ? 'askLike' : 'askDay', 'askDay', 'offerTea'], rnd));
+      else if (rnd() < 0.6) useFree(herTopic(s, c, rnd, null));
   }
 
   // 同じ返事を続けて繰り返さない
@@ -446,21 +529,21 @@ export function respond(s: GameState, c: Character, raw: string, rnd: () => numb
   let body = chosen;
   // 「まあ」「はい」などで始まる返事には、言い出しを重ねない
   const inter = body.match(/^(まあ|はい|ええ|あら|ふふ)(……|、|。|！)?/);
-  let open = inter ? '' : rnd() < 0.55 ? pick(OPEN[v], rnd) : '';
-  if (!body.includes('ご主人様')) body = inter ? `${inter[0]}${/[。！]$/.test(inter[0]) ? '' : '……'}ご主人様、${body.slice(inter[0].length)}`.replace('、……', '……') : `ご主人様、${body}`;
+  let open = inter || body.startsWith('……') || intent === 'bye' || intent === 'greet' || (v === 'proud' && !['praiseLook', 'praiseWork', 'love'].includes(intent)) || ['worried', 'sad'].includes(expr as string) ? '' : rnd() < 0.55 ? pick(OPEN[v], rnd) : '';
+  if (!body.includes('ご主人様')) body = inter ? `${inter[0]}${/[。！…]$/.test(inter[0]) ? '' : '……'}ご主人様、${body.slice(inter[0].length)}`.replace('、……', '……') : body.startsWith('……') ? `ご主人様${body}` : `ご主人様、${body}`;
   if (open.includes('ご主人様')) body = body.replace(/^ご主人様、/, '');
   if (open && body.startsWith(open.replace(/[、…！]+$/, ''))) open = '';
-  const warm = ['praiseLook', 'praiseWork', 'love', 'inviteWalk', 'inviteMeal', 'comfort'].includes(intent);
+  const warm = (v === 'alluring' ? ['praiseLook', 'love'] : ['praiseLook', 'praiseWork', 'love', 'inviteWalk', 'inviteMeal', 'comfort']).includes(intent);
   const tail = !ask && warm && rnd() < 0.35 ? pick(CLOSE[v], rnd) : '';
-  const text = `${open}${body}${tail}${ask ? ask.q : ''}`;
+  const text = `${open}${body}${tail}${ask && !body.includes(ask.q) && !/？/.test(body) ? ask.q : ''}`;
   recent.set(c.id, [...used.slice(-5), chosen]);
   // 会話の流れを記録（別れの挨拶で区切る）
   if (intent === 'bye') flows.delete(c.id);
-  else flows.set(c.id, { last: ['why', 'really', 'ack', 'answer', 'yes', 'no'].includes(intent) ? prevLast : intent, pending: ask?.pending ?? null, at: clockMin(s), other: flow.other });
+  else flows.set(c.id, { last: ['why', 'really', 'ack', 'answer', 'yes', 'no'].includes(intent) ? prevLast : intent, pending: ask?.pending ?? null, at: clockMin(s), other: flow.other, feel: flow.feel, noun: flow.noun, why: intent === 'free' ? flow.why : intent === 'why' || intent === 'ack' || intent === 'really' ? flow.why : null, verb: pz.verb });
 
   // 感情に反映（好感度は1日あたり+5まで）
   for (const [k, dv] of Object.entries(d) as [keyof Emotion, number][]) c.emotion[k] = clamp(c.emotion[k] + dv);
-  const positive = ['praiseLook', 'praiseWork', 'comfort', 'inviteWalk', 'inviteMeal', 'love', 'likeQ', 'worryQ', 'statePref', 'answer', 'yes'].includes(intent);
+  const positive = ['praiseLook', 'praiseWork', 'comfort', 'inviteWalk', 'inviteMeal', 'love', 'likeQ', 'worryQ', 'statePref', 'answer', 'yes', 'opinionAns'].includes(intent) || (intent === 'free' && (d.trust ?? 0) > 0);
   const capKey = `talkAff:${c.id}:${s.clock.day}`;
   const gained = (s.flags[capKey] as number) ?? 0;
   if (positive && gained < 5) { c.emotion.affection = clamp(c.emotion.affection + 1); s.flags[capKey] = gained + 1; }
