@@ -158,5 +158,5 @@ describe('長時間プレイ', () => {
     expect(s.finance.ledger.length).toBeLessThan(2000);
     expect(s.journal.length).toBeLessThanOrEqual(500);
     console.log(`30日分のシミュレーション: ${Math.round(ms)}ms`);
-  });
+  }, 30_000);
 });

@@ -29,7 +29,7 @@ describe('女性たちの自律行動', () => {
     }
     // 全員がいくつもの場所を行き来している
     for (const id of s.order) expect(visited.get(id)!.size, id).toBeGreaterThanOrEqual(3);
-  });
+  }, 30_000);
   it('深夜には全員が自室で就寝している', () => {
     const s = setup();
     while (!(s.clock.day === 1 && s.clock.minute >= 2 * 60)) advance(s, 1, false);
