@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-raise: var(--raise);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-sub: var(--sub);
+  --color-gold: var(--gold);
+  --color-ongold: var(--ongold);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0b; --card: #191919; --raise: #262626; --line: #333333;
+  --ink: #f2f2f2; --sub: #b0b0b0; --gold: #d8b871; --ongold: #14110a;
+  --good: #53c556; --warn: #fbb315; --bad: #ff7b78;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+}
+:root[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f5f3ee; --card: #ffffff; --raise: #efece4; --line: #dad5c8;
+  --ink: #191919; --sub: #5c5a55; --gold: #7d5e17; --ongold: #ffffff;
+  --good: #006c10; --warn: #8a5a00; --bad: #b52527;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg); color: var(--ink); margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
+}
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* 16px 未満だと iPhone が入力時に勝手に拡大する */
+.input {
+  width: 100%; min-width: 0; font-size: 16px; padding: 10px 12px; min-height: 44px; border-radius: 10px;
+  background: var(--raise); border: 1px solid var(--line); color: var(--ink); appearance: none; -webkit-appearance: none; box-sizing: border-box;
+}
+select.input {
+  padding-right: 34px; background-repeat: no-repeat; background-position: right 12px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+}
+.serif { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-in { animation: up 0.18s ease-out; }
+  @keyframes up { from { transform: translateY(24px); opacity: 0; } }
+}

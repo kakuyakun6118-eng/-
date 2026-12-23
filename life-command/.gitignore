@@ -1,0 +1,13 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# 個人データは絶対にコミットしない
+private/
+*.private.json
+life-command-2027-*.json
+*.csv
